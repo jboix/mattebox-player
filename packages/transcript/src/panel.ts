@@ -50,6 +50,8 @@ const OWNER = 'transcript';
 const DEBOUNCE_MS = 300;
 /** How long after the viewer's last scroll the list follows the playhead again. */
 const BROWSE_MS = 5000;
+/** How long the list may take to reach a match, in milliseconds. */
+const ARRIVE_MS = 1000;
 /** Seconds ahead of the playhead that are loaded while the panel is open. */
 const AHEAD = 30;
 /** The least time between two loads the playhead asks for, so a failing server is not asked at each tick. */
@@ -166,6 +168,12 @@ export class MbxTranscript extends TranscriptControl {
   declare private finder: TranscriptSearch | null;
   /** Whether the current match is brought into view at the next draw. */
   declare private jump: boolean;
+  /**
+   * Until when the list is on its way to the current match, as a clock time.
+   * A draw in between keeps the viewer's place, which stops the scroll where
+   * it is, so the draw sends the list on again.
+   */
+  declare private arriving: number;
   /** Until when the viewer is reading elsewhere in the list, as a clock time. */
   declare private browsing: number;
   /** When the playhead last asked for lines, as a clock time. */
@@ -200,6 +208,7 @@ export class MbxTranscript extends TranscriptControl {
     this.timer = undefined;
     this.finder = null;
     this.jump = false;
+    this.arriving = 0;
     this.browsing = 0;
     this.asked = 0;
     this.direction = 1;
@@ -351,6 +360,7 @@ export class MbxTranscript extends TranscriptControl {
     // The viewer reads elsewhere: the list stops following the playhead for a while.
     const browse = (): void => {
       this.browsing = Date.now() + BROWSE_MS;
+      this.arriving = 0;
     };
     for (const name of ['wheel', 'touchmove', 'pointerdown', 'keydown']) {
       this.list.addEventListener(name, browse, { passive: true });
@@ -778,6 +788,7 @@ export class MbxTranscript extends TranscriptControl {
     this.at = -1;
     this.searching = 'idle';
     this.jump = false;
+    this.arriving = 0;
     this.publish();
   }
 
@@ -1130,8 +1141,11 @@ export class MbxTranscript extends TranscriptControl {
     }
     const press = node?.querySelector('button') ?? null;
     press?.setAttribute('data-current', '');
-    if (this.jump && node !== null) {
+    if (node === null) return;
+    const now = Date.now();
+    if (this.jump || now < this.arriving) {
       this.jump = false;
+      this.arriving = now + ARRIVE_MS;
       this.show(node, true);
     }
   }

@@ -54,6 +54,8 @@ function fakeEngine(options: {
   tracks?: readonly FakeTrack[];
   cues?: Readonly<Record<string, readonly Cue[]>>;
   live?: boolean;
+  /** How long an answer takes, in milliseconds. Without it, a microtask. */
+  delay?: number;
 }) {
   const tracks = options.tracks ?? [EN];
   const cues = options.cues ?? { 'subs:en': english() };
@@ -82,7 +84,9 @@ function fakeEngine(options: {
         const start = range.start ?? 0;
         const end = range.end ?? Number.POSITIVE_INFINITY;
         asked.push({ id, start, end });
-        await Promise.resolve();
+        const delay = options.delay;
+        if (delay === undefined) await Promise.resolve();
+        else await new Promise((resolve) => setTimeout(resolve, delay));
         return (cues[id] ?? []).filter((cue) => cue.start < end && cue.end > start);
       },
     },
@@ -380,6 +384,32 @@ describe('<mbx-transcript>', () => {
     await source(null);
     expect(panel.hasAttribute('unavailable')).toBe(true);
     await expect.poll(() => button.hidden).toBe(true);
+  });
+
+  it('reaches the first match when the rest of the programme arrives on the way', async () => {
+    // Ten minutes, a line every five seconds, and one word far down the first part.
+    const cues = Array.from({ length: 120 }, (_, i) => ({
+      start: i * 5 + 1,
+      end: i * 5 + 4,
+      text: i === 16 ? 'The ferry docks.' : `Nothing is said in part ${i}.`,
+    }));
+    const fake = fakeEngine({ cues: { 'subs:en': cues }, delay: 60 });
+    const { panel } = await mount(fake, 600);
+    panel.setAttribute('open', '');
+    await expect.poll(() => lines(panel).length).toBeGreaterThanOrEqual(18);
+    const list = part(panel, 'list');
+    expect(list.scrollTop).toBe(0);
+
+    // The search loads every other part, and each arrives while the list is on its way.
+    type(panel, 'ferry');
+    await expect.poll(() => lines(panel).length).toBe(120);
+    expect(count(panel)).toBe('1 of 1');
+    const inView = (): boolean => {
+      const match = root(panel).querySelector('[data-current]')?.getBoundingClientRect();
+      const frame = list.getBoundingClientRect();
+      return match !== undefined && match.top >= frame.top && match.bottom <= frame.bottom;
+    };
+    await expect.poll(inView, { timeout: 3000 }).toBe(true);
   });
 
   it('keeps nothing of the last source', async () => {
