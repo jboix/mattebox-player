@@ -757,6 +757,13 @@ The sizes are percentages of the browser's own cue size, which follows the
 height of the video. A page that wants more writes its own
 `mattebox-player > video::cue` rule. That rule wins because it comes later.
 
+In Chrome on macOS, `subtitle-background` changes nothing. Chrome there
+takes the background of a cue from the caption style of macOS, and that
+background wins over the `::cue` rule of a page. It reads the style from
+System Settings, under Accessibility, Captions
+([`caption_style_mac.mm`](https://chromium.googlesource.com/chromium/src/+/main/ui/native_theme/caption_style_mac.mm)).
+`subtitle-size` works there, and Chrome on Windows applies both attributes.
+
 On a live stream, the seek bar shows the availability window and marks the
 edge. The live button seeks to the edge on a click. The time and the hover
 preview show the wall clock when the stream has an anchor (a program date
