@@ -61,7 +61,3 @@ example `tizen.tvinputdevice.registerKey` on Tizen. The player never does.
 
 The [player guide](https://github.com/jboix/mattebox-player/blob/main/docs/guide/06-tv.md)
 covers the elements in chapter 06.
-
-## License
-
-MIT

@@ -40,7 +40,3 @@ The package needs mattebox 0.17.
 
 The [player guide](https://github.com/jboix/mattebox-player/blob/main/docs/guide/08-preferences.md)
 explains the store and your own keys.
-
-## License
-
-MIT

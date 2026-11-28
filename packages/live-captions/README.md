@@ -34,7 +34,3 @@ npm install @mattebox/player-live-captions @mattebox/player mattebox
 
 The [guide chapter](https://github.com/jboix/mattebox-player/blob/main/docs/guide/15-live-captions.md)
 lists the attributes, the events and the limits.
-
-## License
-
-MIT
