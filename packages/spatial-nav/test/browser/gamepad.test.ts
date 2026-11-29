@@ -131,8 +131,12 @@ async function rig(extra = ''): Promise<MatteboxPlayerElement> {
     <mbx-gamepad-help manual></mbx-gamepad-help>
     <mbx-control-bar idle-ms="600000">${BAR}</mbx-control-bar>`;
   document.body.append(player);
+  // Until `canplay`, not `loadedmetadata` alone: WebKit ends a seek at 0 when it is made before
+  // the load's own events were dispatched, although `readyState` already reads as loaded.
+  const playable = once(player.media, 'canplay');
   player.setAttribute('src', silence(30));
   await once(player.media, 'loadedmetadata');
+  await playable;
   return player;
 }
 
