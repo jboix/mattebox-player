@@ -22,9 +22,11 @@ servers), `@mattebox/player-live-captions` (the browser's speech
 recognition over the video's sound, a package of its own because it
 rests on an experimental API only Chrome has), `@mattebox/player-360`
 (360° video drawn with WebGL, a package of its own because most
-programmes are flat) and `@mattebox/player-transcript` (the subtitles as
+programmes are flat), `@mattebox/player-transcript` (the subtitles as
 a list of lines with a search, a package of its own because it adds an
-engine stage). Read
+engine stage) and `@mattebox/player-subtitle-translation` (the subtitles
+translated by the browser's Translator API, a package of its own because
+it rests on an experimental API only Chrome and Edge have). Read
 `docs/architecture.md` before doing anything.
 
 The player exists for two reasons in this order. First, to put its author in
@@ -63,6 +65,11 @@ you had to reach around.
    the page places inside `<mattebox-player>`, and the browser's element
    registry is the one extension point: a page's own element inside the bar
    is a control.
+   A menu works the same way: an element inside a menu adds items to it
+   (`packages/player/src/menu-children.ts`). The player's elements know no
+   package. They do not read a package's attribute, hold its words or draw
+   its glyph. A package that needs a place in a menu ships the element
+   that adds it.
 
 7. **Do not fix the engine from here.** A missing engine surface is reported
    in the handoff, not hidden behind a workaround.
@@ -72,7 +79,7 @@ you had to reach around.
 
 9. **The floor is Chromium 76.** The core, the player, the spatial-nav and
    the preferences packages run on 2021 TVs: Samsung Tizen 6.0 (Chromium 76) and LG webOS 6 (Chromium 79).
-   The cast, the diagnostics, the live captions, the 360 and the transcript packages follow the same
+   The cast, the diagnostics, the live captions, the 360, the transcript and the subtitle translation packages follow the same
    floor, so one rule covers them all. Do not use a browser feature newer than Chromium 76 without a fallback in the
    same place.
    - The Biome plugins in `lint/floor/` fail the lint on the known ones, in

@@ -1,7 +1,7 @@
 {
   "name": "mattebox-player",
   "version": "0.0.0",
-  "description": "Workspace for @mattebox/player-core, @mattebox/player, @mattebox/player-diagnostics, @mattebox/player-cast, @mattebox/player-spatial-nav, @mattebox/player-playlist, @mattebox/player-preferences, @mattebox/player-ads, @mattebox/player-live-captions, @mattebox/player-360 and @mattebox/player-transcript",
+  "description": "Workspace for @mattebox/player-core, @mattebox/player, @mattebox/player-diagnostics, @mattebox/player-cast, @mattebox/player-spatial-nav, @mattebox/player-playlist, @mattebox/player-preferences, @mattebox/player-ads, @mattebox/player-live-captions, @mattebox/player-360, @mattebox/player-transcript and @mattebox/player-subtitle-translation",
   "private": true,
   "author": "Josep Boix Requesens",
   "repository": {
@@ -25,7 +25,8 @@
     "packages/ads",
     "packages/live-captions",
     "packages/360",
-    "packages/transcript"
+    "packages/transcript",
+    "packages/subtitle-translation"
   ],
   "devEngines": {
     "runtime": {

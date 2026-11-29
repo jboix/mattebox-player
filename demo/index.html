@@ -317,7 +317,7 @@
           <details>
             <summary><svg class="chevron" viewBox="0 0 12 8" aria-hidden="true"><path d="M1 1.5l5 5 5-5" /></svg><span class="section-title">Live captions</span><code class="section-tag">mbx-live-captions</code><span class="changed" hidden></span></summary>
             <div class="section-body">
-              <p class="hint">Chrome only. The subtitles menu turns them on, with a badge that says a machine wrote the words.</p>
+              <p class="hint">Chrome only. mbx-live-captions-item, inside the subtitles menu, turns them on, with a badge that says a machine wrote the words.</p>
               <label class="field" title="language on mbx-live-captions: the language the recognizer listens for. Auto takes the audio track&#x27;s language, then the page&#x27;s, then the browser&#x27;s. Set it when a stream labels its audio wrong or not at all.">
                 <span>Live captions language</span>
                 <select data-knob="live-captions-language">
@@ -334,7 +334,16 @@
               <label class="check" title="cloud on mbx-live-captions: Chrome may send the sound to its server when it cannot recognize the language on the device."><input type="checkbox" data-caption="cloud" /><span>Allow Chrome&#x27;s server</span></label>
             </div>
           </details>
-          <label class="switch" title="Puts mbx-live-captions in the player, from @mattebox/player-live-captions: in Chrome, the video's speech written word by word over the picture. The subtitles menu turns it on, with a badge that says a machine wrote the words."><input type="checkbox" data-screen="live-captions" aria-label="Live captions" /></label>
+          <label class="switch" title="Puts mbx-live-captions in the player and mbx-live-captions-item in the subtitles menu, from @mattebox/player-live-captions: in Chrome, the video's speech written word by word over the picture. The item in the menu turns it on, with a badge that says a machine wrote the words."><input type="checkbox" data-screen="live-captions" aria-label="Live captions" /></label>
+        </div>
+        <div class="section with-switch" data-section="subtitle-translation">
+          <details>
+            <summary><svg class="chevron" viewBox="0 0 12 8" aria-hidden="true"><path d="M1 1.5l5 5 5-5" /></svg><span class="section-title">Subtitle translation</span><code class="section-tag">mbx-subtitle-translation</code><span class="changed" hidden></span></summary>
+            <div class="section-body">
+              <p class="hint">From @mattebox/player-subtitle-translation: in Chrome and Edge on a desktop, the browser translates the subtitles on the device. mbx-subtitle-translation-items, inside the subtitles menu, adds a row named after the subtitle track that shows, such as Translate from English. Turn a subtitle track on to see it. The first use of a language downloads it.</p>
+            </div>
+          </details>
+          <label class="switch" title="Puts mbx-subtitle-translation in the player and mbx-subtitle-translation-items in the subtitles menu, from @mattebox/player-subtitle-translation: the menu offers the subtitles in languages the stream does not have, translated by the browser."><input type="checkbox" data-screen="subtitle-translation" aria-label="Subtitle translation" /></label>
         </div>
         <div class="section with-switch" data-section="360">
           <details>

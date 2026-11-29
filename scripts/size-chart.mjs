@@ -221,6 +221,10 @@ const FULL_ONLY = /[\\/]mattebox[\\/].*[\\/]presets[\\/](?!full[\\/])[^\\/]+[\\/
  */
 const PACKAGES = {
   'live-captions': { label: 'live captions', specifier: '@mattebox/player-live-captions' },
+  'subtitle-translation': {
+    label: 'subtitle translation',
+    specifier: '@mattebox/player-subtitle-translation',
+  },
   // Google's sender SDK loads from Google at run time, outside any bundle.
   cast: { label: 'Chromecast', specifier: '@mattebox/player-cast' },
   360: { label: '360° video', specifier: '@mattebox/player-360' },

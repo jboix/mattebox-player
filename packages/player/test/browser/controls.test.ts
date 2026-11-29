@@ -5,7 +5,7 @@
  * reads a session, a handler hands the element a fake engine. The
  * browser's own pipeline is media.test.ts's.
  */
-import type { MbxControlBar, MbxPlayButton } from '@mattebox/player';
+import type { MbxControlBar, MbxPlayButton, MenuAddition, MenuChild } from '@mattebox/player';
 import { MatteboxPlayerElement } from '@mattebox/player';
 import type { Handler } from '@mattebox/player-core';
 import { nativeHandler } from '@mattebox/player-core';
@@ -823,6 +823,45 @@ describe('the shortcuts', () => {
     expect(player.media.paused).toBe(false);
     (player.querySelector('video') as HTMLVideoElement).click();
     await once(player.media, 'pause');
+  });
+
+  /** A mouse on the video: the press, then the click the browser sends after it. */
+  function clickPicture(player: MatteboxPlayerElement): void {
+    const video = player.querySelector('video') as HTMLVideoElement;
+    video.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, composed: true }));
+    video.click();
+  }
+
+  it('closes an open menu on a click on the video, and does not play or pause', async () => {
+    const player = await ready(10);
+    const menu = control(player, 'mbx-speed-menu');
+    inner(menu).click();
+    expect(menu.hasAttribute('open')).toBe(true);
+    clickPicture(player);
+    expect(menu.hasAttribute('open')).toBe(false);
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(player.media.paused).toBe(true);
+    // Nothing is open any more: the next click plays.
+    clickPicture(player);
+    await once(player.media, 'play');
+  });
+
+  it('closes an open panel of the player on a click on the video, and does not play or pause', async () => {
+    const player = await ready(10);
+    // As a transcript or a playlist is: a child of the player that carries `open`.
+    const panel = document.createElement('test-open-panel');
+    panel.setAttribute('open', '');
+    // A page's own node with the attribute is not a panel of the player.
+    const details = document.createElement('details');
+    details.open = true;
+    player.append(panel, details);
+    clickPicture(player);
+    expect(panel.hasAttribute('open')).toBe(false);
+    expect(details.open).toBe(true);
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(player.media.paused).toBe(true);
+    clickPicture(player);
+    await once(player.media, 'play');
   });
 });
 
@@ -2546,6 +2585,28 @@ describe('chapters from the engine', () => {
   });
 });
 
+/** A child of a menu, as a package writes one: `addition` is what it adds. */
+class TestMenuChild extends HTMLElement implements MenuChild {
+  declare addition: () => MenuAddition | null;
+
+  menuAddition(): MenuAddition | null {
+    return this.addition();
+  }
+
+  /** Tells the menu the answer changed. */
+  changed(): void {
+    this.dispatchEvent(new Event('menuchange', { bubbles: true }));
+  }
+}
+customElements.define('test-menu-child', TestMenuChild);
+
+/** A new child, to append to a menu, that adds nothing yet. */
+function menuChild(): TestMenuChild {
+  const child = document.createElement('test-menu-child') as TestMenuChild;
+  child.addition = () => null;
+  return child;
+}
+
 /** Every item of a menu's popup. */
 function items(node: HTMLElement): HTMLButtonElement[] {
   return [
@@ -2935,13 +2996,23 @@ describe('a menu on a compact player with drawer', () => {
     expect(drawer(menu)).toBeNull();
   });
 
-  it('chooses a row, and closes', async () => {
+  it('chooses a row, and stays open until the viewer leaves', async () => {
     const [player, menu] = await paged();
     inner(menu).click();
     await expect.poll(() => popup(menu).hidden).toBe(false);
     const row = items(menu).find((item) => item.value === '2');
     row?.click();
     expect(player.media.playbackRate).toBe(2);
+    await expect
+      .poll(() =>
+        items(menu)
+          .find((item) => item.value === '2')
+          ?.getAttribute('aria-checked'),
+      )
+      .toBe('true');
+    expect(drawer(menu)).not.toBeNull();
+    // The device's Back leaves the drawer.
+    drawer(menu)?.dispatchEvent(new Event('cancel', { cancelable: true }));
     expect(drawer(menu)).toBeNull();
     expect(popup(menu).parentNode).toBe(menu.shadowRoot);
   });
@@ -3082,7 +3153,7 @@ describe('the menu primitive, through the speed menu', () => {
     expect(menu.shadowRoot?.activeElement).toBe(items(menu)[2]);
   });
 
-  it('moves with the arrows, chooses on click, returns focus, and closes on Escape or a pointer elsewhere', async () => {
+  it('moves with the arrows, chooses on click and stays open, and closes on Escape, its button or a pointer elsewhere', async () => {
     const player = await ready(10);
     const menu = control(player, 'mbx-speed-menu');
     const button = inner(menu);
@@ -3097,9 +3168,20 @@ describe('the menu primitive, through the speed menu', () => {
     (focused() as HTMLButtonElement).click();
     await once(player.media, 'ratechange');
     expect(player.media.playbackRate).toBe(0.5);
+    // A choice leaves the menu open: the check moves, and the focus stays on the item chosen.
+    expect(popup(menu).hidden).toBe(false);
+    expect(menu.hasAttribute('open')).toBe(true);
+    expect(items(menu)[0]?.getAttribute('aria-checked')).toBe('true');
+    expect(focused()).toBe(items(menu)[0]);
+    // The viewer may choose again at once.
+    items(menu)[2]?.click();
+    await once(player.media, 'ratechange');
+    expect(player.media.playbackRate).toBe(1);
+    expect(popup(menu).hidden).toBe(false);
+
+    // The button closes it.
+    button.click();
     expect(popup(menu).hidden).toBe(true);
-    expect(menu.hasAttribute('open')).toBe(false);
-    expect(focused()).toBe(button);
 
     button.click();
     press(popup(menu), 'Escape');
@@ -3196,9 +3278,9 @@ describe('the subtitles menu over a stubbed session', () => {
     items(menu)[1]?.click();
     expect(engine.chosen).toEqual(['t-en']);
     expect(shown(menu)).toBe('icon-on');
+    expect(popup(menu).hidden).toBe(false);
 
     // The Settings page has a Back at its top and an item per look, with the value chosen.
-    inner(menu).click();
     items(menu)[2]?.click();
     expect(menu.shadowRoot?.querySelector('[part~="title"]')).toBeNull();
     expect(items(menu)[0]?.getAttribute('part')?.split(' ')).toContain('back-item');
@@ -3218,9 +3300,12 @@ describe('the subtitles menu over a stubbed session', () => {
     expect(item('size', 'medium')?.getAttribute('aria-checked')).toBe('true');
     item('size', 'large')?.click();
     expect(player.getAttribute('subtitle-size')).toBe('large');
-    // A choice closes the menu back at its first page; the Settings page shows the choice.
-    inner(menu).click();
-    items(menu)[2]?.click();
+    // A choice leaves the menu open on the page it was made on, with the check moved.
+    expect(popup(menu).hidden).toBe(false);
+    expect(items(menu)[0]?.getAttribute('aria-label')).toBe('Back from Size');
+    expect(item('size', 'large')?.getAttribute('aria-checked')).toBe('true');
+    // Back to the Settings page, which shows the choice.
+    items(menu)[0]?.click();
     expect(detail(1)).toBe('Large');
     items(menu)[2]?.click();
     expect(item('background', 'dark')?.getAttribute('aria-checked')).toBe('true');
@@ -3228,55 +3313,232 @@ describe('the subtitles menu over a stubbed session', () => {
     expect(player.getAttribute('subtitle-background')).toBe('none');
   });
 
-  it('offers live captions after Off while the player carries `live-captions`', async () => {
-    // The badge keeps its words in the item, for a screen reader, after the name.
-    const live = 'Live captionsGenerated automatically from speech';
+  it('draws the items a child adds after Off, one choice checked among them all', async () => {
     const engine = tracksEngine(tracks);
     const player = await over([fakeHandler(engine)]);
     const menu = control(player, 'mbx-subtitles-menu');
-    expect(items(menu).map((item) => item.textContent)).toEqual(['Off', 'English', 'Settings']);
-    // A live captions package offers them by setting the attribute.
-    player.setAttribute('live-captions', 'off');
-    await expect
-      .poll(() => items(menu).map((item) => item.textContent))
-      .toEqual(['Off', live, 'English', 'Settings']);
-    // The badge is the sparkle glyph.
-    expect(items(menu)[1]?.querySelector('[part~="item-badge"] svg')).not.toBeNull();
-    // Choosing them turns the track off and writes on.
+    const texts = (): Array<string | null> => items(menu).map((item) => item.textContent);
+    expect(texts()).toEqual(['Off', 'English', 'Settings']);
+    const child = menuChild();
+    const calls: string[] = [];
+    let on = false;
+    const badge = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    child.addition = () => ({
+      items: [
+        {
+          value: 'spoken',
+          label: 'Spoken',
+          badges: [{ label: 'By a machine', glyph: () => badge }],
+        },
+      ],
+      value: on ? 'spoken' : null,
+      onSelect: (value) => {
+        calls.push(`select ${value}`);
+        on = true;
+      },
+      active: on,
+      clear: () => {
+        calls.push('clear');
+        on = false;
+      },
+    });
+    // A child that comes is read at once.
+    menu.append(child);
+    // The badge keeps its words in the item, for a screen reader, after the name.
+    await expect.poll(texts).toEqual(['Off', 'SpokenBy a machine', 'English', 'Settings']);
+    expect(items(menu)[1]?.querySelector('[part~="item-badge"] svg')).toBe(badge);
+    expect(items(menu)[1]?.getAttribute('part')?.split(' ')).toContain('track-item');
+    // Choosing it turns the track off, and the child gets its own value.
     inner(menu).click();
     items(menu)[1]?.click();
-    expect(player.getAttribute('live-captions')).toBe('on');
+    expect(calls).toEqual(['select spoken']);
     expect(engine.chosen).toEqual(['off']);
-    expect(shown(menu)).toBe('icon-on');
+    // The child says its answer changed, and the menu draws again.
+    child.changed();
     expect(items(menu)[1]?.getAttribute('aria-checked')).toBe('true');
-    // Choosing a track writes off.
+    expect(items(menu)[0]?.getAttribute('aria-checked')).toBe('false');
+    expect(shown(menu)).toBe('icon-on');
+    // Choosing a track clears the child.
     inner(menu).click();
     items(menu)[2]?.click();
-    expect(player.getAttribute('live-captions')).toBe('off');
+    expect(calls).toEqual(['select spoken', 'clear']);
     expect(engine.chosen).toEqual(['off', 't-en']);
-    // The page names the item.
-    menu.setAttribute('label-live', 'Subtítols automàtics');
-    menu.setAttribute('label-generated', 'Generats a partir de la veu');
-    expect(items(menu)[1]?.textContent).toBe('Subtítols automàticsGenerats a partir de la veu');
-    // Without the attribute the item goes.
-    player.removeAttribute('live-captions');
-    await expect
-      .poll(() => items(menu).map((item) => item.textContent))
-      .toEqual(['Off', 'English', 'Settings']);
+    // The event stays in the menu.
+    let escaped = false;
+    player.addEventListener('menuchange', () => {
+      escaped = true;
+    });
+    child.changed();
+    expect(escaped).toBe(false);
+    // A child that adds nothing, and a child that goes, leave the menu its own.
+    child.addition = () => null;
+    child.changed();
+    expect(texts()).toEqual(['Off', 'English', 'Settings']);
+    child.remove();
+    await expect.poll(texts).toEqual(['Off', 'English', 'Settings']);
   });
 
-  it('shows with live captions alone, when the stream has no subtitles', async () => {
+  it('clears the other children before it turns the track off for a child', async () => {
+    const engine = tracksEngine(tracks);
+    const player = await over([fakeHandler(engine)]);
+    const menu = control(player, 'mbx-subtitles-menu');
+    const spoken = menuChild();
+    spoken.addition = () => ({
+      items: [{ value: 'spoken', label: 'Spoken' }],
+      value: null,
+      onSelect: () => {},
+      active: false,
+      clear: () => {},
+    });
+    // A child that changes how the track reads, as a translation does: it follows the track.
+    const follower = menuChild();
+    const seen: string[][] = [];
+    follower.addition = () => ({
+      active: false,
+      clear: () => {
+        seen.push([...engine.chosen]);
+      },
+    });
+    menu.append(spoken, follower);
+    await expect.poll(() => items(menu).length).toBe(4);
+    inner(menu).click();
+    items(menu)[1]?.click();
+    // The follower was cleared while the track still showed, so it never saw its track go.
+    expect(seen).toEqual([[]]);
+    expect(engine.chosen).toEqual(['off']);
+  });
+
+  it('draws the lists and links a child adds after the tracks, before the settings', async () => {
+    const engine = tracksEngine(tracks);
+    const player = await over([fakeHandler(engine)]);
+    const menu = control(player, 'mbx-subtitles-menu');
+    const texts = (): Array<string | null> => items(menu).map((item) => item.textContent);
+    const calls: string[] = [];
+    let chosen: string | null = null;
+    const list = menuChild();
+    list.addition = () => ({
+      entries: [
+        {
+          name: 'dubbed',
+          label: 'Dubbed',
+          items: [{ value: 'de', label: 'German', ...(chosen === 'de' ? { detail: '40%' } : {}) }],
+          value: chosen,
+          onSelect: (value) => {
+            calls.push(`list ${value}`);
+            chosen = value;
+          },
+        },
+        {
+          name: 'more',
+          label: 'More',
+          entries: [
+            {
+              name: 'all',
+              label: 'All',
+              hideLabel: true,
+              items: [
+                { value: 'de', label: 'German' },
+                { value: 'ja', label: 'Japanese' },
+              ],
+              value: chosen,
+              onSelect: (value) => {
+                calls.push(`page ${value}`);
+                chosen = value;
+              },
+            },
+          ],
+        },
+      ],
+      active: chosen !== null,
+      clear: () => {
+        calls.push('list clear');
+        chosen = null;
+      },
+    });
+    const other = menuChild();
+    other.addition = () => ({
+      items: [{ value: 'x', label: 'Other' }],
+      value: null,
+      active: false,
+      clear: () => {
+        calls.push('other clear');
+      },
+    });
+    menu.append(list, other);
+    await expect.poll(texts).toEqual(['Off', 'Other', 'English', 'German', 'More', 'Settings']);
+    expect(menu.shadowRoot?.querySelector('[part~="dubbed-label"]')?.textContent).toBe('Dubbed');
+    expect(items(menu)[4]?.getAttribute('aria-haspopup')).toBe('menu');
+    // The link opens its page, with a Back at its top.
+    inner(menu).click();
+    items(menu)[4]?.click();
+    expect(texts()).toEqual(['More', 'German', 'Japanese']);
+    expect(items(menu)[0]?.getAttribute('aria-label')).toBe('Back from More');
+    // Choosing in a child's list clears the other children, and leaves the track alone.
+    items(menu)[2]?.click();
+    expect(calls).toEqual(['other clear', 'page ja']);
+    expect(engine.chosen).toEqual([]);
+    inner(menu).click();
+    items(menu)[3]?.click();
+    expect(calls).toEqual(['other clear', 'page ja', 'other clear', 'list de']);
+    list.changed();
+    // While a child's choice is in force, the track that shows is not checked.
+    engine.active = 't-en';
+    list.changed();
+    expect(items(menu)[3]?.getAttribute('aria-checked')).toBe('true');
+    expect(items(menu)[3]?.querySelector('[part~="item-detail"]')?.textContent).toBe('40%');
+    expect(items(menu)[2]?.getAttribute('aria-checked')).toBe('false');
+    expect(shown(menu)).toBe('icon-on');
+    // Choosing the menu's own item clears every child.
+    inner(menu).click();
+    items(menu)[0]?.click();
+    expect(calls.slice(4)).toEqual(['list clear', 'other clear']);
+    expect(engine.chosen).toEqual(['off']);
+  });
+
+  it('shows with a child alone, when the stream has no subtitles', async () => {
     const engine = tracksEngine([{ id: 'a-en', contentType: 'audio', lang: 'en', role: 'main' }]);
     const player = await over([fakeHandler(engine)]);
     const menu = control(player, 'mbx-subtitles-menu');
     expect(menu.hidden).toBe(true);
-    player.setAttribute('live-captions', 'off');
+    const child = menuChild();
+    child.addition = () => ({
+      items: [{ value: 'spoken', label: 'Spoken' }],
+      value: null,
+      active: false,
+      clear: () => {},
+    });
+    menu.append(child);
     await expect.poll(() => menu.hidden).toBe(false);
-    expect(items(menu).map((item) => item.textContent)).toEqual([
-      'Off',
-      'Live captionsGenerated automatically from speech',
-      'Settings',
-    ]);
+    expect(items(menu).map((item) => item.textContent)).toEqual(['Off', 'Spoken', 'Settings']);
+  });
+
+  it('reads a child of any menu: the speed menu draws a list after its rates', async () => {
+    const player = await over([fakeHandler(tracksEngine(tracks))]);
+    const menu = control(player, 'mbx-speed-menu');
+    const before = items(menu).length;
+    const child = menuChild();
+    let picked = '';
+    child.addition = () => ({
+      entries: [
+        {
+          name: 'pitch',
+          label: 'Pitch',
+          items: [{ value: 'kept', label: 'Kept' }],
+          value: null,
+          onSelect: (value) => {
+            picked = value;
+          },
+        },
+      ],
+      active: false,
+      clear: () => {},
+    });
+    menu.append(child);
+    await expect.poll(() => items(menu).length).toBe(before + 1);
+    expect(items(menu)[before]?.textContent).toBe('Kept');
+    inner(menu).click();
+    items(menu)[before]?.click();
+    expect(picked).toBe('kept');
   });
 
   it('reads a size the page set in markup, and every word from the attributes', async () => {

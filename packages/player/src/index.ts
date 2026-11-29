@@ -85,6 +85,14 @@ export type { Block, Chapter, PlayerAddon, PlayerHost } from './host.js';
 export type { DeviceIdOptions } from './ids.js';
 export { deviceId, sessionId } from './ids.js';
 export type { LocaleSource } from './locales.js';
+export type {
+  MenuAddition,
+  MenuBadge,
+  MenuChild,
+  MenuItem,
+  MenuLink,
+  MenuList,
+} from './menu-children.js';
 export type { Messages, PlayerMessages, Words } from './messages.js';
 export type {
   CastOptions,

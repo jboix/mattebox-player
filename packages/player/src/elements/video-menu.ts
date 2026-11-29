@@ -170,25 +170,23 @@ export class MbxVideoMenu extends MenuElement {
       this.word('label-track', 'track', 'Track'),
       player.locale || undefined,
     );
-    this.menu.fill([
-      {
-        name: 'track',
-        items,
-        value: value ?? '',
-        onSelect: (picked) => {
-          if (picked === SOURCE) player.selectVideoSource(null);
-          else if (picked.startsWith(SOURCE)) {
-            const version = versions[Number(picked.slice(SOURCE.length))];
-            if (version !== undefined) player.selectVideoSource(version);
-          } else if (tracks !== undefined) {
-            // Setting one track's `selected` clears the others'.
-            const track = tracks[Number(picked)];
-            if (track !== undefined) track.selected = true;
-          } else engine?.tracks.select(picked);
-          this.render();
-        },
+    const { added } = this.compose({
+      name: 'track',
+      items,
+      value: value ?? '',
+      onSelect: (picked) => {
+        if (picked === SOURCE) player.selectVideoSource(null);
+        else if (picked.startsWith(SOURCE)) {
+          const version = versions[Number(picked.slice(SOURCE.length))];
+          if (version !== undefined) player.selectVideoSource(version);
+        } else if (tracks !== undefined) {
+          // Setting one track's `selected` clears the others'.
+          const track = tracks[Number(picked)];
+          if (track !== undefined) track.selected = true;
+        } else engine?.tracks.select(picked);
+        this.render();
       },
-    ]);
-    this.hidden = items.length < 2;
+    });
+    this.hidden = items.length < 2 && !added;
   }
 }

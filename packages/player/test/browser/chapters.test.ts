@@ -303,7 +303,8 @@ describe('the chapters menu', () => {
     items(menu)[2]?.click();
     await once(player.media, 'seeked');
     expect(player.media.currentTime).toBe(7);
-    expect(menu.hasAttribute('open')).toBe(false);
+    // The menu stays open, with the check on the chapter chosen.
+    expect(menu.hasAttribute('open')).toBe(true);
     expect(items(menu)[2]?.getAttribute('aria-checked')).toBe('true');
   });
 

@@ -29,6 +29,11 @@
  * focused button, which is its own. A key another handler prevented is
  * left alone. A click on the video toggles play.
  *
+ * Not while something is open over the picture: a menu of the bar, or a
+ * child of the player that carries `open`, as a transcript panel does. The
+ * click then closes it and does nothing else. A menu closes itself on the
+ * press. A panel loses its `open`, which is how its own button closes it.
+ *
  * A tap is not a click. A finger on the picture shows the bar while it is
  * hidden and hides it while it shows, and never plays or pauses, as on a
  * phone's own players. The pointer's `pointerType` tells the two apart,
@@ -145,6 +150,17 @@ function end(video: HTMLVideoElement): number {
   return ranges.length > 0 ? ranges.end(ranges.length - 1) : video.currentTime;
 }
 
+/**
+ * The player's own children that are open over the picture, by their
+ * `open` attribute: a transcript, a playlist. Custom elements only, so a
+ * page's own <details open> is left alone.
+ */
+function panels(player: PlayerHost): Element[] {
+  return Array.from(player.children).filter(
+    (child) => child.hasAttribute('open') && child.localName.includes('-'),
+  );
+}
+
 function toggle(video: HTMLVideoElement): void {
   if (video.paused) video.play().catch(() => undefined);
   else video.pause();
@@ -167,6 +183,8 @@ export class MbxControlBar extends Component {
   declare private touch: boolean;
   /** Whether the bar showed when that press began, before the press woke it. */
   declare private shownAtPress: boolean;
+  /** Whether a menu or a panel was open when that press began: its click on the video only closes it. */
+  declare private openAtPress: boolean;
   declare private cues: CueLift | null;
   declare private screen: Fullscreen | null;
 
@@ -176,6 +194,7 @@ export class MbxControlBar extends Component {
     this.keyboard = false;
     this.touch = false;
     this.shownAtPress = false;
+    this.openAtPress = false;
     this.cues = null;
     this.screen = null;
     this.resizer = null;
@@ -396,9 +415,26 @@ export class MbxControlBar extends Component {
     const key = (event: Event): void => {
       this.key(player, event as KeyboardEvent);
     };
+    // On the window, in the capture phase: before a menu closes itself on the same press.
+    const before = (): void => {
+      this.openAtPress = this.querySelector('[open]') !== null || panels(player).length > 0;
+    };
+    window.addEventListener('pointerdown', before, true);
+    this.keep(() => {
+      window.removeEventListener('pointerdown', before, true);
+    });
     const click = (event: Event): void => {
+      const open = this.openAtPress;
+      this.openAtPress = false;
       // The video and nothing else: a control handles its own click.
       if (event.composedPath()[0] !== videoOf(player)) return;
+      // A press beside what is open closes it, and does nothing else: the viewer
+      // meant to leave the menu or the panel, not to pause. A menu closed itself already.
+      const shown = panels(player);
+      if (open || shown.length > 0) {
+        for (const panel of shown) panel.removeAttribute('open');
+        return;
+      }
       if (this.touch && !this.hasAttribute('tap-plays') && !player.hasAttribute('casting')) {
         // The press showed a hidden bar already; a tap on a shown one hides it.
         if (this.shownAtPress) this.rest(player);

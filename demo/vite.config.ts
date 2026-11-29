@@ -41,6 +41,12 @@ export default defineConfig({
         ),
       },
       {
+        find: /^@mattebox\/player-subtitle-translation\/locales\/(.+)$/,
+        replacement: fileURLToPath(
+          new URL('../packages/subtitle-translation/src/locales/$1.ts', import.meta.url),
+        ),
+      },
+      {
         find: /^@mattebox\/player\/locales\/(.+)$/,
         replacement: fileURLToPath(
           new URL('../packages/player/src/locales/$1.ts', import.meta.url),
@@ -100,6 +106,12 @@ export default defineConfig({
       {
         find: '@mattebox/player-transcript',
         replacement: fileURLToPath(new URL('../packages/transcript/src/index.ts', import.meta.url)),
+      },
+      {
+        find: '@mattebox/player-subtitle-translation',
+        replacement: fileURLToPath(
+          new URL('../packages/subtitle-translation/src/index.ts', import.meta.url),
+        ),
       },
       {
         find: '@mattebox/player',

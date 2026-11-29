@@ -481,7 +481,7 @@ describe('the menus over an engine session', () => {
     expect(control(player, 'mbx-subtitles-menu').hidden).toBe(true);
   });
 
-  it('opens the quality menu, pins a rendition on a choice, and closes', async () => {
+  it('opens the quality menu, pins a rendition on a choice, and stays open', async () => {
     const player = await engineReady('https://cdn.test/hls/master.m3u8');
     const quality = control(player, 'mbx-quality-menu');
     await expect.poll(() => quality.hidden).toBe(false);
@@ -495,11 +495,11 @@ describe('the menus over an engine session', () => {
 
     const choice = items(quality).find((item) => item.textContent === '720p');
     choice?.click();
-    expect(popup(quality).hidden).toBe(true);
+    expect(popup(quality).hidden).toBe(false);
     expect(player.engine?.quality.pinned).toBe(choice?.value);
-    button(quality).click();
-    const checked = popup(quality).querySelector('[aria-checked="true"]');
-    expect(checked?.textContent).toBe('720p');
+    await expect
+      .poll(() => popup(quality).querySelector('[aria-checked="true"]')?.textContent)
+      .toBe('720p');
   });
 
   it('walks the quality menu with the arrows inside the shadow root', async () => {

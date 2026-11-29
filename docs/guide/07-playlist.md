@@ -152,6 +152,7 @@ marks the item that plays.
 - Up and Down move between the rows.
 - Picking a row plays it and closes the list.
 - Escape closes the list. So does Back on a TV remote.
+- A click on the picture closes the list, and does not play or pause.
 - Closing returns focus to `<mbx-playlist-button>`.
 
 With `pause-on-open`, the video pauses while the list is open. It plays

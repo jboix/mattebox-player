@@ -45,7 +45,8 @@ A player shows, from the first that applies:
   change one word with `addLocale('de', { play: 'Abspielen' })`.
 - The ids and their English are in the `PlayerMessages` type, and in
   `PlaylistMessages`, `CastMessages`, `GamepadMessages`, `AdsMessages`,
-  `LiveCaptionsMessages` and `DiagnosticsMessages` for the packages. A
+  `LiveCaptionsMessages`, `SubtitleTranslationMessages` and
+  `DiagnosticsMessages` for the packages. A
   word set that misses an id fails to compile with `satisfies
   PlayerMessages`.
 - A control of your own reads a word with `player.message(id)`, and

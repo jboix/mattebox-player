@@ -2,8 +2,8 @@
  * <mbx-live-captions>: what is said, written word by word over the video.
  * It sits inside the player, like the ad elements. Where the browser can
  * recognize speech from the video's sound, it sets `live-captions="off"` on
- * the player, so the subtitles menu offers live captions.
- * `live-captions="on"` starts them, and `off` stops them.
+ * the player, so <mbx-live-captions-item> lists them in the subtitles
+ * menu. `live-captions="on"` starts them, and `off` stops them.
  *
  * The words roll up in lines of five words: the newest at the bottom, at
  * most two lines, older ones leaving at the top. In-progress words change until the recognizer

@@ -5,6 +5,8 @@
 import type { LiveCaptionsMessages } from '../messages.js';
 
 export default {
+  liveCaptions: '실시간 자막',
+  liveCaptionsGenerated: '음성에서 자동 생성됨',
   liveCaptionsPreparing: '실시간 자막을 준비하는 중',
   liveCaptionsLanguage: '이 언어에서는 실시간 자막을 사용할 수 없습니다',
   liveCaptionsDownload: '실시간 자막을 다운로드할 수 없습니다',

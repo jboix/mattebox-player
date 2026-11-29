@@ -5,6 +5,8 @@
 import type { LiveCaptionsMessages } from '../messages.js';
 
 export default {
+  liveCaptions: '实时字幕',
+  liveCaptionsGenerated: '根据语音自动生成',
   liveCaptionsPreparing: '正在准备实时字幕',
   liveCaptionsLanguage: '此语言不支持实时字幕',
   liveCaptionsDownload: '无法下载实时字幕',

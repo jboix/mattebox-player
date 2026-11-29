@@ -6,19 +6,20 @@ The [guide](guide/README.md) explains how to use them.
 
 ## The packages
 
-| Package                          | Owns                                                                              | Imports                                                      |
-| -------------------------------- | --------------------------------------------------------------------------------- | ------------------------------------------------------------ |
-| `@mattebox/player-core`          | Source resolution and connectors, the handler chain, the two handlers, the errors | The engine (peer)                                            |
-| `@mattebox/player`               | `<mattebox-player>`, the controls over the engine's namespaces                    | The core, the engine (peer)                                  |
-| `@mattebox/player-diagnostics`   | `<mbx-diagnostics>`, the stats, the charts, the browser's support and the report  | The player (peer, types only), the engine (peer)             |
-| `@mattebox/player-cast`          | `<mbx-cast-button>`, Chromecast over Google's sender SDK                          | The player (peer, types only), the engine (peer)             |
-| `@mattebox/player-spatial-nav`   | `<mbx-spatial-nav>`, focus moved by a remote, the TV key codes, Back              | The player (peer, types only)                                |
-| `@mattebox/player-playlist`      | The playlist, its controls and the up next card                                   | The player (peer, types only)                                |
-| `@mattebox/player-preferences`   | `<mbx-preferences>` and the store of the viewer's preferences                     | The player (peer, types only), the engine (peer)             |
-| `@mattebox/player-ads`           | The ads of each player, VAST and VMAP, the beacons, the three ad elements         | The player (peer, types only), the engine (peer)             |
-| `@mattebox/player-live-captions` | `<mbx-live-captions>`, the words the browser recognizes in the video's sound      | The player (peer, types only), the engine (peer, types only) |
-| `@mattebox/player-360`           | `<mbx-360>`, a 360° picture drawn on the inside of a sphere with WebGL            | The player (peer, types only), the engine (peer, types only) |
-| `@mattebox/player-transcript`    | `<mbx-transcript>`, the subtitles of a programme as a list of lines with a search | The player (peer), the engine (peer)                         |
+| Package                                 | Owns                                                                                                                                                                          | Imports                                                      |
+| --------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------ |
+| `@mattebox/player-core`                 | Source resolution and connectors, the handler chain, the two handlers, the errors                                                                                             | The engine (peer)                                            |
+| `@mattebox/player`                      | `<mattebox-player>`, the controls over the engine's namespaces                                                                                                                | The core, the engine (peer)                                  |
+| `@mattebox/player-diagnostics`          | `<mbx-diagnostics>`, the stats, the charts, the browser's support and the report                                                                                              | The player (peer, types only), the engine (peer)             |
+| `@mattebox/player-cast`                 | `<mbx-cast-button>`, Chromecast over Google's sender SDK                                                                                                                      | The player (peer, types only), the engine (peer)             |
+| `@mattebox/player-spatial-nav`          | `<mbx-spatial-nav>`, focus moved by a remote, the TV key codes, Back                                                                                                          | The player (peer, types only)                                |
+| `@mattebox/player-playlist`             | The playlist, its controls and the up next card                                                                                                                               | The player (peer, types only)                                |
+| `@mattebox/player-preferences`          | `<mbx-preferences>` and the store of the viewer's preferences                                                                                                                 | The player (peer, types only), the engine (peer)             |
+| `@mattebox/player-ads`                  | The ads of each player, VAST and VMAP, the beacons, the three ad elements                                                                                                     | The player (peer, types only), the engine (peer)             |
+| `@mattebox/player-live-captions`        | `<mbx-live-captions>`, the words the browser recognizes in the video's sound, and `<mbx-live-captions-item>`, their item in the subtitles menu                                | The player (peer, types only), the engine (peer, types only) |
+| `@mattebox/player-subtitle-translation` | `<mbx-subtitle-translation>`, the subtitles translated by the browser into a language the stream lacks, and `<mbx-subtitle-translation-items>`, its row in the subtitles menu | The player (peer, types only), the engine (peer, types only) |
+| `@mattebox/player-360`                  | `<mbx-360>`, a 360° picture drawn on the inside of a sphere with WebGL                                                                                                        | The player (peer, types only), the engine (peer, types only) |
+| `@mattebox/player-transcript`           | `<mbx-transcript>`, the subtitles of a programme as a list of lines with a search                                                                                             | The player (peer), the engine (peer)                         |
 
 The packages follow four rules:
 
@@ -87,6 +88,13 @@ A label the page did not set comes from the player's language:
 player. Each package ships its own words as `locales/<language>` entries, so
 the extensions need no runtime import of the player. A control renders again
 on `localechange`.
+
+A menu draws what its children add. An element inside a menu with a
+`menuAddition()` method adds items to the menu's main list, and lists and
+links after it. It dispatches `menuchange` when its answer changes. The six
+menus share this through `MenuElement`. The player's menus know no
+package: live captions and the translated subtitles reach the subtitles
+menu as elements of their own packages, placed inside it by the page.
 
 | Control                                                               | What it reads                                                                                           |
 | --------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |

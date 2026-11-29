@@ -22,6 +22,7 @@ import '@mattebox/player-360';
 import '@mattebox/player-live-captions';
 import '@mattebox/player-preferences';
 import '@mattebox/player-spatial-nav/gamepad';
+import '@mattebox/player-subtitle-translation';
 import { transcript } from '@mattebox/player-transcript';
 import full from 'mattebox/presets/full';
 import type { ChapterInput, ChaptersApi } from 'mattebox/stages/chapters';
@@ -794,9 +795,16 @@ function controlMarkup(name: string, row: Row): string {
   if (name === 'speed') own.rates = knob('rates');
   if (name === 'cast')
     own.receiver = castReceiver.value.trim() === '' ? null : castReceiver.value.trim();
-  if (name === 'volume') {
-    // The group's two parts, written out so a page sees where each word goes.
-    const inner = [tag('mbx-mute-button', {}), tag('mbx-volume-slider', {})];
+  // The group's two parts, written out so a page sees where each word goes.
+  const inner = name === 'volume' ? [tag('mbx-mute-button', {}), tag('mbx-volume-slider', {})] : [];
+  if (name === 'subtitles') {
+    // What a subtitle package adds to the menu is an element inside the menu.
+    const on = (id: string): boolean =>
+      screens.some((screen) => screen.dataset.screen === id && screen.checked);
+    if (on('live-captions')) inner.push(tag('mbx-live-captions-item', {}));
+    if (on('subtitle-translation')) inner.push(tag('mbx-subtitle-translation-items', {}));
+  }
+  if (inner.length > 0) {
     const open = tag(tagName, own);
     return `${open.slice(0, open.indexOf('></') + 1)}\n    ${inner.join('\n    ')}\n  </${tagName}>`;
   }
@@ -815,6 +823,7 @@ const SCREEN_TAGS: Readonly<Record<string, string>> = {
   'live-captions': 'mbx-live-captions',
   '360': 'mbx-360',
   transcript: 'mbx-transcript',
+  'subtitle-translation': 'mbx-subtitle-translation',
 };
 
 /** Where the demo's player keeps the viewer's choices, apart from the demo's own settings. */
@@ -1018,6 +1027,9 @@ function markupFor(element: MatteboxPlayerElement): string {
     ...(composed.includes('<mbx-live-captions')
       ? ["\n  import '@mattebox/player-live-captions';"]
       : []),
+    ...(composed.includes('<mbx-subtitle-translation')
+      ? ["\n  import '@mattebox/player-subtitle-translation';"]
+      : []),
     ...(composed.includes('<mbx-360') ? ["\n  import '@mattebox/player-360';"] : []),
     ...(composed.includes('<mbx-transcript ') || composed.includes('<mbx-transcript>')
       ? ["\n  import { transcript } from '@mattebox/player-transcript';"]
@@ -1078,6 +1090,7 @@ function markupFor(element: MatteboxPlayerElement): string {
       (name === '@mattebox/player-cast' && extra.includes(name)) ||
       (name === '@mattebox/player-diagnostics' && extra.includes(name)) ||
       (name === '@mattebox/player-live-captions' && extra.includes(name)) ||
+      (name === '@mattebox/player-subtitle-translation' && extra.includes(name)) ||
       (name === '@mattebox/player-transcript' && extra.includes(name)),
   );
   const words = used.map((name) =>

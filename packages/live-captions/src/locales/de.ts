@@ -5,6 +5,8 @@
 import type { LiveCaptionsMessages } from '../messages.js';
 
 export default {
+  liveCaptions: 'Live-Untertitel',
+  liveCaptionsGenerated: 'Automatisch aus der Sprache erzeugt',
   liveCaptionsPreparing: 'Live-Untertitel werden vorbereitet',
   liveCaptionsLanguage: 'Live-Untertitel sind in dieser Sprache nicht verfügbar',
   liveCaptionsDownload: 'Live-Untertitel konnten nicht heruntergeladen werden',

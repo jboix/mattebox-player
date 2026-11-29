@@ -57,15 +57,13 @@ export class MbxSpeedMenu extends MenuElement {
     ]);
     const current = String(video.playbackRate);
     if (!items.some(([id]) => id === current)) items.push([current, `${current}×`]);
-    this.menu.fill([
-      {
-        name: 'rate',
-        items,
-        value: current,
-        onSelect: (value) => {
-          video.playbackRate = Number(value);
-        },
+    this.compose({
+      name: 'rate',
+      items,
+      value: current,
+      onSelect: (value) => {
+        video.playbackRate = Number(value);
       },
-    ]);
+    });
   }
 }

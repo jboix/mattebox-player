@@ -5,6 +5,8 @@
 import type { LiveCaptionsMessages } from '../messages.js';
 
 export default {
+  liveCaptions: 'ترجمة مباشرة',
+  liveCaptionsGenerated: 'مُنشأة تلقائيًا من الكلام',
   liveCaptionsPreparing: 'جارٍ تجهيز الترجمة المباشرة',
   liveCaptionsLanguage: 'الترجمة المباشرة غير متاحة بهذه اللغة',
   liveCaptionsDownload: 'تعذّر تنزيل الترجمة المباشرة',

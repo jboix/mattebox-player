@@ -10,7 +10,9 @@ sound. It runs on the device: no sound leaves it unless you allow a server.
 <mattebox-player src="https://example.com/vod/master.m3u8" controls="custom">
   <mbx-live-captions></mbx-live-captions>
   <mbx-control-bar>
-    <mbx-subtitles-menu></mbx-subtitles-menu>
+    <mbx-subtitles-menu>
+      <mbx-live-captions-item></mbx-live-captions-item>
+    </mbx-subtitles-menu>
   </mbx-control-bar>
 </mattebox-player>
 
@@ -20,10 +22,14 @@ sound. It runs on the device: no sound leaves it unless you allow a server.
 </script>
 ```
 
-| Element              | What it does                                                                                                             |
-| -------------------- | ------------------------------------------------------------------------------------------------------------------------ |
-| `mbx-live-captions`  | Recognizes the speech and draws the words over the video. Place it inside the player, next to the video                  |
-| `mbx-subtitles-menu` | The player's own menu. It lists Live captions after Off while the player offers them, and the viewer turns them on there |
+| Element                  | What it does                                                                                                                                  |
+| ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| `mbx-live-captions`      | Recognizes the speech and draws the words over the video. Place it inside the player, next to the video                                       |
+| `mbx-live-captions-item` | The item that turns live captions on. Place it inside `mbx-subtitles-menu`. The menu lists it after Off while the player offers live captions |
+
+The package needs both elements. Without the item, the menu does not list
+live captions, and they start only when you set `live-captions="on"`
+yourself.
 
 The menu marks Live captions with a sparkle badge, "Generated automatically
 from speech", so no viewer takes the words for a person's.
@@ -72,14 +78,14 @@ import each other: they share the player's attribute.
 
 ## Attributes
 
-| Attribute                | On                   | What it does                                                                                                                                               |
-| ------------------------ | -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `language`               | `mbx-live-captions`  | The spoken language, which wins over the stream's. See [The language](#the-language)                                                                       |
-| `cloud`                  | `mbx-live-captions`  | Lets the browser send the sound to a server when the device cannot recognize the language                                                                  |
-| `hide`                   | `mbx-live-captions`  | Takes the offer back in the states it names, `unavailable`, `covered` or both. See [When live captions should not run](#when-live-captions-should-not-run) |
-| `live-captions-language` | the player           | The language the viewer wants live captions in. See [A choice in a language](#a-choice-in-a-language)                                                      |
-| `label-*`                | `mbx-live-captions`  | `label-preparing`, `label-language`, `label-download`, `label-source`, `label-error`: the notices                                                          |
-| `label-*`                | `mbx-subtitles-menu` | `label-live` names the item, and `label-generated` is the words of its badge                                                                               |
+| Attribute                  | On                       | What it does                                                                                                                                               |
+| -------------------------- | ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `language`                 | `mbx-live-captions`      | The spoken language, which wins over the stream's. See [The language](#the-language)                                                                       |
+| `cloud`                    | `mbx-live-captions`      | Lets the browser send the sound to a server when the device cannot recognize the language                                                                  |
+| `hide`                     | `mbx-live-captions`      | Takes the offer back in the states it names, `unavailable`, `covered` or both. See [When live captions should not run](#when-live-captions-should-not-run) |
+| `live-captions-language`   | the player               | The language the viewer wants live captions in. See [A choice in a language](#a-choice-in-a-language)                                                      |
+| `label-*`                  | `mbx-live-captions`      | `label-preparing`, `label-language`, `label-download`, `label-source`, `label-error`: the notices                                                          |
+| `label`, `label-generated` | `mbx-live-captions-item` | `label` names the item, and `label-generated` is the words of its badge                                                                                    |
 
 The size and the background follow `subtitle-size` and
 `subtitle-background` on the player, which the subtitles menu writes.

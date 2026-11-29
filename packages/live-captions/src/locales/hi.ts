@@ -5,6 +5,8 @@
 import type { LiveCaptionsMessages } from '../messages.js';
 
 export default {
+  liveCaptions: 'लाइव कैप्शन',
+  liveCaptionsGenerated: 'बोली से अपने आप बनाए गए',
   liveCaptionsPreparing: 'लाइव कैप्शन तैयार हो रहे हैं',
   liveCaptionsLanguage: 'इस भाषा में लाइव कैप्शन उपलब्ध नहीं हैं',
   liveCaptionsDownload: 'लाइव कैप्शन डाउनलोड नहीं हो सके',

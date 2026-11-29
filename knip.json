@@ -70,6 +70,10 @@
     "packages/transcript": {
       "entry": ["src/index.ts", "cdn/*.ts", "src/locales/*.ts"],
       "project": ["src/**/*.ts", "cdn/**/*.ts", "test/**/*.ts"]
+    },
+    "packages/subtitle-translation": {
+      "entry": ["src/index.ts", "cdn/*.ts", "src/locales/*.ts"],
+      "project": ["src/**/*.ts", "cdn/**/*.ts", "test/**/*.ts"]
     }
   }
 }

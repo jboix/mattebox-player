@@ -14,8 +14,6 @@
  * `label-background`, one per size and one per background, `label-sdh`
  * for the badge on subtitles for the deaf and hard of hearing, and
  * `label-cc` for the badge on closed captions carried in the video.
- * `label-live` names live captions, and `label-generated` is their badge, a
- * sparkle glyph that says a machine wrote them.
  * `label-track` also names a track that has no name and no language.
  *
  * Forced tracks are not listed. The engine's forced-subtitles stage shows
@@ -24,11 +22,12 @@
  * `captions` track carries the SDH badge: Safari gives that kind to the
  * subtitles that describe music and sound.
  *
- * Live captions: where a package such as `@mattebox/player-live-captions`
- * sets `live-captions` on the player, the menu lists them after Off.
- * Choosing them turns the selected track off and writes `on`; choosing a
- * track or Off writes `off`. The player only reads and writes the
- * attribute, and never knows the package.
+ * What a child adds: an element inside the menu adds items after Off,
+ * and lists and links after the tracks (`menu-children.ts`). The live
+ * captions and the translated subtitles come that way, each from its own
+ * package. Choosing a child's item in the list turns the selected track
+ * off. While a child's choice is in force the list checks no track, and
+ * the glyph is on.
  */
 import type { Mattebox } from 'mattebox';
 import { isSdh } from 'mattebox';
@@ -45,10 +44,6 @@ import { MenuElement } from './menu-element.js';
 import { show } from './shared.js';
 
 const OFF = 'off';
-/** The live captions' item, a value no track id or native index takes. */
-const LIVE = 'live-captions';
-/** The player's attribute a live captions package sets: absent, `off` or `on`. */
-const LIVE_CAPTIONS = 'live-captions';
 export const SUBTITLE_SIZE = 'subtitle-size';
 export const SUBTITLE_BACKGROUND = 'subtitle-background';
 
@@ -82,8 +77,6 @@ export class MbxSubtitlesMenu extends MenuElement<State> {
       'label-background',
       'label-sdh',
       'label-cc',
-      'label-live',
-      'label-generated',
       ...SIZES.map(([id]) => `label-${id}`),
       ...BACKGROUNDS.map(([id]) => `label-${id}`),
     ];
@@ -146,9 +139,6 @@ export class MbxSubtitlesMenu extends MenuElement<State> {
   }
 
   protected override attach(player: PlayerHost): void {
-    this.observe(player, [LIVE_CAPTIONS], () => {
-      this.render();
-    });
     this.follow(player, (engine) => {
       this.engine = engine;
       this.render();
@@ -208,29 +198,21 @@ export class MbxSubtitlesMenu extends MenuElement<State> {
             (track) => track.forced !== true,
           );
     const word = this.word('label-track', 'track', 'Track');
-    const live = player.getAttribute(LIVE_CAPTIONS);
-    // A badge says the live captions are a machine's, so no one takes them for a person's.
-    const generated = this.word(
-      'label-generated',
-      'liveCaptionsGenerated',
-      'Generated automatically from speech',
-    );
     const items: MenuGroup['items'] = [
       [OFF, this.word('label-off', 'subtitlesOff', 'Off')],
-      ...(live === null
-        ? []
-        : [
-            [
-              LIVE,
-              this.word('label-live', 'liveCaptions', 'Live captions'),
-              undefined,
-              undefined,
-              [generated],
-            ] as const,
-          ]),
       ...trackNames(tracks, word, player.locale || undefined),
     ];
-    this.menu.fill([
+    /** Shows `value`'s track, or none for Off. */
+    const choose = (value: string): void => {
+      if (listed !== undefined) {
+        // Off first, so two tracks never show at once.
+        for (const track of listed) track.mode = 'disabled';
+        const chosen = listed[Number(value)];
+        if (chosen !== undefined) chosen.mode = 'showing';
+      } else if (value === OFF) engine?.tracks.deselect('text');
+      else engine?.tracks.select(value);
+    };
+    const { added, active: taken } = this.compose(
       {
         name: 'track',
         label: word,
@@ -241,49 +223,50 @@ export class MbxSubtitlesMenu extends MenuElement<State> {
         badgeGlyphs: {
           [cc]: () => icon('closed-captions'),
           [sdh]: () => icon('sdh'),
-          [generated]: () => icon('generated'),
         },
-        value: live === 'on' ? LIVE : (active ?? OFF),
+        value: active ?? OFF,
         onSelect: (value) => {
-          if (live !== null) player.setAttribute(LIVE_CAPTIONS, value === LIVE ? 'on' : 'off');
-          if (listed !== undefined) {
-            // Off first, so two tracks never show at once.
-            for (const track of listed) track.mode = 'disabled';
-            const chosen = listed[Number(value)];
-            if (chosen !== undefined) chosen.mode = 'showing';
-          } else if (value === OFF || value === LIVE) engine?.tracks.deselect('text');
-          else engine?.tracks.select(value);
+          choose(value);
           this.render();
         },
       },
+      [
+        {
+          name: 'settings',
+          label: this.word('label-settings', 'subtitleSettings', 'Settings'),
+          entries: [
+            this.looks(
+              player,
+              SUBTITLE_SIZE,
+              'size',
+              'subtitleSize',
+              'Size',
+              SIZES,
+              'medium',
+              'text-size',
+            ),
+            this.looks(
+              player,
+              SUBTITLE_BACKGROUND,
+              'background',
+              'subtitleBackground',
+              'Background',
+              BACKGROUNDS,
+              'dark',
+              'text-background',
+            ),
+          ],
+        },
+      ],
+      // A child's item goes after Off, and choosing it turns the track off.
       {
-        name: 'settings',
-        label: this.word('label-settings', 'subtitleSettings', 'Settings'),
-        entries: [
-          this.looks(
-            player,
-            SUBTITLE_SIZE,
-            'size',
-            'subtitleSize',
-            'Size',
-            SIZES,
-            'medium',
-            'text-size',
-          ),
-          this.looks(
-            player,
-            SUBTITLE_BACKGROUND,
-            'background',
-            'subtitleBackground',
-            'Background',
-            BACKGROUNDS,
-            'dark',
-            'text-background',
-          ),
-        ],
+        at: 1,
+        off: () => {
+          choose(OFF);
+        },
       },
-    ]);
-    show(this.slots, active === null && live !== 'on' ? 'off' : 'on');
-    this.hidden = tracks.length === 0 && live === null;
+    );
+    show(this.slots, active === null && !taken ? 'off' : 'on');
+    this.hidden = tracks.length === 0 && !added;
   }
 }

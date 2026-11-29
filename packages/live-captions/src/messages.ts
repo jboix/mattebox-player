@@ -4,6 +4,10 @@
  * English text, which the elements carry themselves. Type only.
  */
 export interface LiveCaptionsMessages {
+  /** "Live captions": the item of <mbx-live-captions-item> in the subtitles menu. */
+  readonly liveCaptions: string;
+  /** "Generated automatically from speech": the badge of that item, so no one takes the words for a person's. */
+  readonly liveCaptionsGenerated: string;
   /** "Preparing live captions": while the language downloads. */
   readonly liveCaptionsPreparing: string;
   /** "Live captions are not available in this language". */

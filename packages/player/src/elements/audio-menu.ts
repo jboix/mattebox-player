@@ -165,24 +165,22 @@ export class MbxAudioMenu extends MenuElement {
       this.word('label-track', 'track', 'Track'),
       this.player?.locale || undefined,
     );
-    this.menu.fill([
-      {
-        name: 'track',
-        items,
-        // The audio description badge is the AD mark, named by `label-ad`.
-        badgeGlyphs: { [ad]: () => icon('audio-description') },
-        value: active ?? '',
-        onSelect: (value) => {
-          // One audio track plays at a time, so the others are turned off.
-          if (tracks !== undefined) {
-            tracks.forEach((track, index) => {
-              track.enabled = String(index) === value;
-            });
-          } else engine?.tracks.select(value);
-          this.render();
-        },
+    const { added } = this.compose({
+      name: 'track',
+      items,
+      // The audio description badge is the AD mark, named by `label-ad`.
+      badgeGlyphs: { [ad]: () => icon('audio-description') },
+      value: active ?? '',
+      onSelect: (value) => {
+        // One audio track plays at a time, so the others are turned off.
+        if (tracks !== undefined) {
+          tracks.forEach((track, index) => {
+            track.enabled = String(index) === value;
+          });
+        } else engine?.tracks.select(value);
+        this.render();
       },
-    ]);
-    this.hidden = items.length < 2;
+    });
+    this.hidden = items.length < 2 && !added;
   }
 }

@@ -99,7 +99,7 @@ interface Mounted {
   words(): string;
 }
 
-/** A player under custom controls, with the captions over the video and the subtitles menu in the bar. */
+/** A player under custom controls, with the captions over the video, and the subtitles menu in the bar with the live captions' item in it. */
 async function mount(attributes: Record<string, string> = {}): Promise<Mounted> {
   const player = new MatteboxPlayerElement({ handlers: [nativeHandler()] });
   player.setAttribute('controls', 'custom');
@@ -113,6 +113,7 @@ async function mount(attributes: Record<string, string> = {}): Promise<Mounted> 
   for (const [name, value] of Object.entries(attributes)) captions.setAttribute(name, value);
   const bar = document.createElement('mbx-control-bar');
   const menu = document.createElement('mbx-subtitles-menu');
+  menu.append(document.createElement('mbx-live-captions-item'));
   bar.append(menu);
   player.append(captions, bar);
   player.style.width = '640px';
@@ -209,6 +210,24 @@ describe('<mbx-live-captions>', () => {
     expect(live?.querySelector('[part~="item-badge"] svg')).not.toBeNull();
     expect(live?.textContent).toContain('Generated automatically from speech');
     expect(await violations(player)).toEqual([]);
+  });
+
+  it('lists live captions only where the page put their item in the menu, under the names it gives', async () => {
+    const { player, menu } = await mount();
+    const texts = (): Array<string | null> =>
+      [...(menu.shadowRoot?.querySelectorAll('[part~="popup"] button') ?? [])].map(
+        (item) => item.textContent,
+      );
+    const item = menu.querySelector('mbx-live-captions-item') as HTMLElement;
+    await expect.poll(texts).toContain('Live captionsGenerated automatically from speech');
+    // The page names the item and its badge on the item's element.
+    item.setAttribute('label', 'Subtítols automàtics');
+    item.setAttribute('label-generated', 'Generats a partir de la veu');
+    expect(texts()).toContain('Subtítols automàticsGenerats a partir de la veu');
+    // The menu knows nothing of live captions: without the element, no item.
+    item.remove();
+    await expect.poll(() => texts().some((text) => text?.startsWith('Subtítols'))).toBe(false);
+    expect(player.getAttribute('live-captions')).toBe('off');
   });
 
   it('recognizes the video’s sound in the language given, and writes the words as they come', async () => {

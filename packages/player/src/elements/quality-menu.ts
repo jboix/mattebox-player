@@ -78,19 +78,17 @@ export class MbxQualityMenu extends MenuElement {
       [AUTO, this.word('label-auto', 'qualityAuto', 'Auto'), this.playing],
       ...qualityNames(quality.selectable),
     ];
-    this.menu.fill([
-      {
-        name: 'rendition',
-        items,
-        value: quality.pinned ?? AUTO,
-        onSelect: (value) => {
-          if (value === AUTO) quality.auto();
-          else quality.pin(value);
-          this.render();
-        },
+    const { added } = this.compose({
+      name: 'rendition',
+      items,
+      value: quality.pinned ?? AUTO,
+      onSelect: (value) => {
+        if (value === AUTO) quality.auto();
+        else quality.pin(value);
+        this.render();
       },
-    ]);
-    this.hidden = items.length === 1;
+    });
+    this.hidden = items.length === 1 && !added;
   }
 
   /** The name of the rendition that plays, under Auto only: a pin names itself by its tick. */

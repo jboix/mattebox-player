@@ -10,8 +10,10 @@
  *
  * Open on click. Inside, the arrows move focus across every item, Home and
  * End jump, Enter and Space choose, Escape goes back a page or closes and
- * hands focus to the button. A choice closes the popup. A pointer down
- * anywhere else closes it too.
+ * hands focus to the button. A choice leaves the popup open, on the page
+ * it was made on, with the check moved: the viewer sees what was chosen
+ * and may choose again. A pointer down anywhere else closes it, and so
+ * does a press on the button.
  *
  * The popup never leaves the picture: on opening it takes the room above
  * the button up to the top of `picture()` as its height and scrolls past
@@ -310,9 +312,8 @@ export function menu(options: MenuOptions): Menu {
         }
       }
       for (const [id, text, detail, image, badges] of entry.items) {
+        // The menu stays open: the viewer sees the check move, and may choose again.
         const choice = item(`item ${entry.name}-item`, text, () => {
-          close();
-          button.focus();
           entry.onSelect(id);
         });
         for (const badge of badges ?? []) {
@@ -454,8 +455,25 @@ export function menu(options: MenuOptions): Menu {
     },
     fill(entries): void {
       first = entries;
+      // The page that is open stays open, by its name, where the new entries still have it:
+      // a choice fills the menu again, and must not send the viewer back to the first page.
+      const path = stack.slice(1).map((page) => page.name);
       stack = [{ name: 'menu', label: name, entries: first }];
+      for (const wanted of path) {
+        const next = stack[stack.length - 1]?.entries.find(
+          (entry): entry is MenuPage => isPage(entry) && entry.name === wanted,
+        );
+        if (next === undefined) break;
+        stack.push(next);
+      }
+      // The rows are drawn again: the focus and the scroll stay where the viewer left them.
+      const at = items().indexOf(focused() as HTMLButtonElement);
+      const scrolled = popup.scrollTop;
       render();
+      if (at === -1) return;
+      popup.scrollTop = scrolled;
+      const list = items();
+      list[Math.min(at, list.length - 1)]?.focus({ preventScroll: true });
     },
     close,
     dispose(): void {

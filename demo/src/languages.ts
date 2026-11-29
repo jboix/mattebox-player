@@ -28,6 +28,7 @@ export const WORD_PACKAGES = [
   '@mattebox/player-cast',
   '@mattebox/player-diagnostics',
   '@mattebox/player-live-captions',
+  '@mattebox/player-subtitle-translation',
   '@mattebox/player-transcript',
 ] as const;
 
@@ -38,6 +39,7 @@ const LOADERS: Readonly<Record<string, readonly LocaleSource[]>> = {
     () => import('@mattebox/player-cast/locales/ca'),
     () => import('@mattebox/player-diagnostics/locales/ca'),
     () => import('@mattebox/player-live-captions/locales/ca'),
+    () => import('@mattebox/player-subtitle-translation/locales/ca'),
     () => import('@mattebox/player-transcript/locales/ca'),
   ],
   es: [
@@ -46,6 +48,7 @@ const LOADERS: Readonly<Record<string, readonly LocaleSource[]>> = {
     () => import('@mattebox/player-cast/locales/es'),
     () => import('@mattebox/player-diagnostics/locales/es'),
     () => import('@mattebox/player-live-captions/locales/es'),
+    () => import('@mattebox/player-subtitle-translation/locales/es'),
     () => import('@mattebox/player-transcript/locales/es'),
   ],
   fr: [
@@ -54,6 +57,7 @@ const LOADERS: Readonly<Record<string, readonly LocaleSource[]>> = {
     () => import('@mattebox/player-cast/locales/fr'),
     () => import('@mattebox/player-diagnostics/locales/fr'),
     () => import('@mattebox/player-live-captions/locales/fr'),
+    () => import('@mattebox/player-subtitle-translation/locales/fr'),
     () => import('@mattebox/player-transcript/locales/fr'),
   ],
   de: [
@@ -62,6 +66,7 @@ const LOADERS: Readonly<Record<string, readonly LocaleSource[]>> = {
     () => import('@mattebox/player-cast/locales/de'),
     () => import('@mattebox/player-diagnostics/locales/de'),
     () => import('@mattebox/player-live-captions/locales/de'),
+    () => import('@mattebox/player-subtitle-translation/locales/de'),
     () => import('@mattebox/player-transcript/locales/de'),
   ],
   it: [
@@ -70,6 +75,7 @@ const LOADERS: Readonly<Record<string, readonly LocaleSource[]>> = {
     () => import('@mattebox/player-cast/locales/it'),
     () => import('@mattebox/player-diagnostics/locales/it'),
     () => import('@mattebox/player-live-captions/locales/it'),
+    () => import('@mattebox/player-subtitle-translation/locales/it'),
     () => import('@mattebox/player-transcript/locales/it'),
   ],
   pt: [
@@ -78,6 +84,7 @@ const LOADERS: Readonly<Record<string, readonly LocaleSource[]>> = {
     () => import('@mattebox/player-cast/locales/pt'),
     () => import('@mattebox/player-diagnostics/locales/pt'),
     () => import('@mattebox/player-live-captions/locales/pt'),
+    () => import('@mattebox/player-subtitle-translation/locales/pt'),
     () => import('@mattebox/player-transcript/locales/pt'),
   ],
   zh: [
@@ -86,6 +93,7 @@ const LOADERS: Readonly<Record<string, readonly LocaleSource[]>> = {
     () => import('@mattebox/player-cast/locales/zh'),
     () => import('@mattebox/player-diagnostics/locales/zh'),
     () => import('@mattebox/player-live-captions/locales/zh'),
+    () => import('@mattebox/player-subtitle-translation/locales/zh'),
     () => import('@mattebox/player-transcript/locales/zh'),
   ],
   ja: [
@@ -94,6 +102,7 @@ const LOADERS: Readonly<Record<string, readonly LocaleSource[]>> = {
     () => import('@mattebox/player-cast/locales/ja'),
     () => import('@mattebox/player-diagnostics/locales/ja'),
     () => import('@mattebox/player-live-captions/locales/ja'),
+    () => import('@mattebox/player-subtitle-translation/locales/ja'),
     () => import('@mattebox/player-transcript/locales/ja'),
   ],
   ko: [
@@ -102,6 +111,7 @@ const LOADERS: Readonly<Record<string, readonly LocaleSource[]>> = {
     () => import('@mattebox/player-cast/locales/ko'),
     () => import('@mattebox/player-diagnostics/locales/ko'),
     () => import('@mattebox/player-live-captions/locales/ko'),
+    () => import('@mattebox/player-subtitle-translation/locales/ko'),
     () => import('@mattebox/player-transcript/locales/ko'),
   ],
   hi: [
@@ -110,6 +120,7 @@ const LOADERS: Readonly<Record<string, readonly LocaleSource[]>> = {
     () => import('@mattebox/player-cast/locales/hi'),
     () => import('@mattebox/player-diagnostics/locales/hi'),
     () => import('@mattebox/player-live-captions/locales/hi'),
+    () => import('@mattebox/player-subtitle-translation/locales/hi'),
     () => import('@mattebox/player-transcript/locales/hi'),
   ],
   ar: [
@@ -118,6 +129,7 @@ const LOADERS: Readonly<Record<string, readonly LocaleSource[]>> = {
     () => import('@mattebox/player-cast/locales/ar'),
     () => import('@mattebox/player-diagnostics/locales/ar'),
     () => import('@mattebox/player-live-captions/locales/ar'),
+    () => import('@mattebox/player-subtitle-translation/locales/ar'),
     () => import('@mattebox/player-transcript/locales/ar'),
   ],
 };

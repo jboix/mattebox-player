@@ -5,6 +5,8 @@
 import type { LiveCaptionsMessages } from '../messages.js';
 
 export default {
+  liveCaptions: 'Sottotitoli in diretta',
+  liveCaptionsGenerated: 'Generati automaticamente dal parlato',
   liveCaptionsPreparing: 'Preparazione dei sottotitoli in diretta',
   liveCaptionsLanguage: 'I sottotitoli in diretta non sono disponibili in questa lingua',
   liveCaptionsDownload: 'Impossibile scaricare i sottotitoli in diretta',

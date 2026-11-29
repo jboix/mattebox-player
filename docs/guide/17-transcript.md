@@ -50,6 +50,8 @@ The panel covers the right of the player, over its whole height.
 - **Escape closes the language menu, then clears the search, then closes
   the panel.** The close button closes it too.
 - **Opening the panel closes an open playlist panel.**
+- **A click on the picture closes the panel.** It does not play or pause
+  (chapter 03).
 
 The panel loads the lines around the playhead when it opens, and more as the
 viewer scrolls. A part that is not loaded is one row, "Load more lines".

@@ -22,7 +22,9 @@ npm install @mattebox/player-live-captions @mattebox/player mattebox
   <mbx-live-captions></mbx-live-captions>
   <mbx-control-bar>
     <mbx-play-button></mbx-play-button>
-    <mbx-subtitles-menu></mbx-subtitles-menu>
+    <mbx-subtitles-menu>
+      <mbx-live-captions-item></mbx-live-captions-item>
+    </mbx-subtitles-menu>
   </mbx-control-bar>
 </mattebox-player>
 

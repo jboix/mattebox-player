@@ -110,11 +110,23 @@ module.exports = [
     disablePlugins: ['@size-limit/esbuild'],
     // The engine and the player are peers, read for their types alone. The
     // element, its language probe, the recognizer, the capture and the
-    // transcript measured 4.01 kB, and 4.5 kB with the language the viewer
-    // chose and the covered state.
+    // transcript measured 4.01 kB, 4.5 kB with the language the viewer
+    // chose and the covered state, and 4.87 kB with the item it adds to the
+    // subtitles menu, which the player held before.
     ignore: ['mattebox', '@mattebox/player'],
     brotli: true,
     limit: '5 kB',
+  },
+  {
+    name: '@mattebox/player-subtitle-translation',
+    path: 'packages/subtitle-translation/dist/cdn/mattebox-player-subtitle-translation.min.js',
+    disablePlugins: ['@size-limit/esbuild'],
+    // The engine and the player are peers, read for their types alone. The
+    // two elements, the translator, the cue text and the list of languages
+    // measured 5.74 kB on 2026-11-29.
+    ignore: ['mattebox', '@mattebox/player'],
+    brotli: true,
+    limit: '6.5 kB',
   },
   {
     name: '@mattebox/player-360',

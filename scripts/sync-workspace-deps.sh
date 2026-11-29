@@ -37,6 +37,7 @@ npm pkg set "devDependencies.@mattebox/player-core=^$core" -w packages/preferenc
 npm pkg set "devDependencies.@mattebox/player-core=^$core" -w packages/live-captions
 npm pkg set "devDependencies.@mattebox/player-core=^$core" -w packages/360
 npm pkg set "devDependencies.@mattebox/player-core=^$core" -w packages/transcript
+npm pkg set "devDependencies.@mattebox/player-core=^$core" -w packages/subtitle-translation
 
 player=$(node -p "require('./packages/player/package.json').version")
 npm pkg set "peerDependencies.@mattebox/player=>=$player" -w packages/diagnostics
@@ -48,6 +49,7 @@ npm pkg set "peerDependencies.@mattebox/player=>=$player" -w packages/ads
 npm pkg set "peerDependencies.@mattebox/player=>=$player" -w packages/live-captions
 npm pkg set "peerDependencies.@mattebox/player=>=$player" -w packages/360
 npm pkg set "peerDependencies.@mattebox/player=>=$player" -w packages/transcript
+npm pkg set "peerDependencies.@mattebox/player=>=$player" -w packages/subtitle-translation
 
 npm install --package-lock-only --ignore-scripts --no-audit --no-fund
 git add package-lock.json packages/*/package.json

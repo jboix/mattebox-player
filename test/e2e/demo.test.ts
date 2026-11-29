@@ -104,6 +104,8 @@ it('a new source replaces the title alone, so live captions and the bar keep the
   const { $, $$ } = await mount({ row: 'none' });
   await setChecked($('[data-screen="live-captions"]'), true);
   const captions = $('mattebox-player > mbx-live-captions');
+  // The item that turns them on is an element inside the subtitles menu.
+  expect($$('mbx-subtitles-menu > mbx-live-captions-item')).toHaveLength(1);
   const bar = $('mattebox-player > mbx-control-bar');
   const title = $('mattebox-player > mbx-title');
   await userEvent.click($('#open-content'));
@@ -207,6 +209,23 @@ it('the transcript is off by default, and its panel, its button and its add-on c
     "import { transcript } from '@mattebox/player-transcript';",
   );
   expect($('#markup').textContent).toContain('addons: [transcript()],');
+});
+
+it('the subtitle translation is off by default, and its import and its words come with it', async () => {
+  const { $, $$ } = await mount({ row: 'none' });
+  expect($$('mattebox-player > mbx-subtitle-translation')).toHaveLength(0);
+  expect($('#markup').textContent).not.toContain('@mattebox/player-subtitle-translation');
+  await setChecked($('[data-screen="subtitle-translation"]'), true);
+  expect($$('mattebox-player > mbx-subtitle-translation')).toHaveLength(1);
+  // The row that offers the languages is an element inside the subtitles menu.
+  expect($$('mbx-subtitles-menu > mbx-subtitle-translation-items')).toHaveLength(1);
+  expect($('#markup').textContent).toContain('<mbx-subtitle-translation>');
+  expect($('#markup').textContent).toContain('<mbx-subtitle-translation-items>');
+  expect($('#markup').textContent).toContain("import '@mattebox/player-subtitle-translation';");
+  await userEvent.selectOptions($<HTMLSelectElement>('#language'), 'ca');
+  expect($('#markup').textContent).toContain(
+    "import subtitleTranslationWords from '@mattebox/player-subtitle-translation/locales/ca';",
+  );
 });
 
 it('the diagnostics control is off by default, and its import comes with it', async () => {

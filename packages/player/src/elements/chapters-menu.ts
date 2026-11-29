@@ -58,19 +58,17 @@ export class MbxChaptersMenu extends MenuElement {
         ? [String(i), chapter.title, format(chapter.start), chapter.image]
         : [String(i), chapter.title, format(chapter.start)],
     );
-    const key = `${current}|${items.map((item) => item.slice(1).join(' ')).join('\n')}`;
+    const key = `${this.revision}|${current}|${items.map((item) => item.slice(1).join(' ')).join('\n')}`;
     if (key === this.drawn) return;
     this.drawn = key;
-    this.menu.fill([
-      {
-        name: 'chapter',
-        items,
-        value: current,
-        onSelect: (value) => {
-          const chapter = list[Number(value)];
-          if (chapter !== undefined) video.currentTime = chapter.start;
-        },
+    this.compose({
+      name: 'chapter',
+      items,
+      value: current,
+      onSelect: (value) => {
+        const chapter = list[Number(value)];
+        if (chapter !== undefined) video.currentTime = chapter.start;
       },
-    ]);
+    });
   }
 }
