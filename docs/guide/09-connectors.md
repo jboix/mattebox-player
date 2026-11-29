@@ -1,17 +1,18 @@
 # 09 Connectors
 
-A connector turns the id of a programme into what plays: the sources, the
-title and pictures, the chapters and markers, or the reason it does not
-play. You register one per source type, and you then load a programme by
-its id, or by the data you already have.
+A connector maps a programme id from your content API to what the player
+loads: the sources, the metadata, the chapters, the markers, or a block.
+You register one connector per source type. You then load a programme by
+its type and id, or by its type and data.
 
-Connectors are part of `@mattebox/player-core`. The core fetches and
-resolves the programme, and `<mattebox-player>` shows what the resolution
-says. You can use them with the core alone or through the element.
+Connectors are part of `@mattebox/player-core`. The core calls the
+connector, and `<mattebox-player>` applies the result. You can use them
+with `createPlayer` or with the element.
 
-## A connector
+## The Connector interface
 
-A connector is an object with a type, an optional `fetch` and a `resolve`:
+A `Connector` is an object with a `type`, an optional `fetch` and a
+`resolve`:
 
 ```ts
 import type { Connector } from '@mattebox/player-core';
@@ -41,24 +42,26 @@ export const tv: Connector<Episode> = {
 };
 ```
 
-| Member                  | What it does                                                                                |
-| ----------------------- | ------------------------------------------------------------------------------------------- |
-| `type`                  | The source type the connector takes, such as `srgssr/urn`. Use your own words, with a slash |
-| `fetch(id, signal)`     | Fetches the programme's data from your content API. Optional: without it, you give the data |
-| `resolve(data, signal)` | Turns the data into a resolution. It may fetch what each playback needs, such as a token    |
+| Member                  | What it does                                                                                                 |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------ |
+| `type`                  | The source type the connector handles, such as `srgssr/urn`. Any string of your choice that contains a slash |
+| `fetch(id, signal)`     | Fetches the programme's data from your content API. Optional: without it, the source must carry `data`       |
+| `resolve(data, signal)` | Returns the resolution for the data. It can be asynchronous, for example to fetch a token                    |
 
-A resolution has three fields:
+### The resolution
 
-| Field      | What it is                                                                                                        |
-| ---------- | ----------------------------------------------------------------------------------------------------------------- |
-| `sources`  | The sources to try in order, as a `sources` list. Each can carry `drm` and `videoTracks`                          |
-| `block`    | Why the programme does not play. A block wins: nothing loads                                                      |
-| `metadata` | What your API says of the programme: `title`, `subtitle`, `description`, `image`, `poster`, `chapters`, `markers` |
+`resolve` returns an object with three fields:
 
-## With the core
+| Field      | What it is                                                                                             |
+| ---------- | ------------------------------------------------------------------------------------------------------ |
+| `sources`  | The sources to try in order, as a `sources` list. Each can carry `drm` and `videoTracks`               |
+| `block`    | Why the programme does not play. A block wins: nothing loads                                           |
+| `metadata` | The programme's metadata: `title`, `subtitle`, `description`, `image`, `poster`, `chapters`, `markers` |
 
-You pass the connectors to `createPlayer`, and you load a programme by
-its type and id:
+## Connectors in createPlayer
+
+Pass the connectors to `createPlayer`, and load a programme by its type
+and id:
 
 ```ts
 import { createPlayer, matteboxHandler, nativeHandler } from '@mattebox/player-core';
@@ -83,10 +86,10 @@ await player.load({ type: 'example/episode', id: 'ep-1042' });
   unload.
 - A blocked programme loads nothing, and `load` rejects with `Blocked`.
 
-## With the element
+## Connectors in MatteboxPlayerElement.define
 
-You pass the same list in the element's options, once for every player of
-the page:
+Pass the same list in the element's options, once for every player of the
+page:
 
 ```ts
 import { MatteboxPlayerElement } from '@mattebox/player';
@@ -94,13 +97,13 @@ import { MatteboxPlayerElement } from '@mattebox/player';
 MatteboxPlayerElement.define({ connectors: [tv] });
 ```
 
-You then give the id as `src` and the connector's type as `type`:
+Then set the id as `src` and the connector's type as `type`:
 
 ```html
 <mattebox-player controls="custom" src="ep-1042" type="example/episode"></mattebox-player>
 ```
 
-From script, you set the same in `sources`:
+From a script, set the same in `sources`:
 
 ```ts
 player.sources = [{ type: 'example/episode', id: 'ep-1042' }];
@@ -112,6 +115,8 @@ player.sources = [{ type: 'example/episode', id: 'ep-1042' }];
 - `player.programme` and the `programmechange` event are the core's
   programme and `programme` event. `programmechange` fires before
   `sourcechange`.
+
+### How the element applies the metadata
 
 The element applies the resolution before the session starts:
 
@@ -126,10 +131,10 @@ The element applies the resolution before the session starts:
 A `block` shows on the error screen as `block()` shows it: see
 [chapter 11](11-blocks-and-markers.md).
 
-## Load with data you already have
+## Load with data: skip fetch
 
-You give the data instead of the id. The core calls `resolve` alone, and
-no request goes to your API:
+Set `data` on the source instead of an id. The core calls `resolve` only,
+and makes no request to your API:
 
 ```ts
 const episode = await myCache.get('ep-1042');
@@ -144,7 +149,7 @@ player.sources = [{ type: 'example/episode', id: 'ep-1042', data: episode }];
 - A connector is never required. A source of another type, or a plain URL,
   loads as before.
 
-## Preload the next programme
+## Preload a programme: player.preload()
 
 `preload` resolves a connector source ahead of its load: the connector
 fetches and resolves the programme, and the core preloads its first
@@ -175,9 +180,9 @@ player.sources = [next];
 - The playlist preloads its next item this way: see
   [chapter 07](07-playlist.md).
 
-## Errors
+## Error codes
 
-A connector's failure is a fatal `error` of category `connector`:
+A connector failure is a fatal `error` of category `connector`:
 
 | `code`                | When                                                   |
 | --------------------- | ------------------------------------------------------ |
@@ -188,7 +193,7 @@ A connector's failure is a fatal `error` of category `connector`:
 The context carries the `type` and the `id`. A programme that failed still
 fires `programme`, with no sources, so a tracker sees the error.
 
-## Rules
+## Abort signal, mixed source lists and CORS
 
 - A new load aborts the fetch in flight: the `signal` your `fetch` and
   `resolve` get fires. Pass it to your own requests.
@@ -197,13 +202,14 @@ fires `programme`, with no sources, so a tracker sees the error.
 - A connector runs in the page, so the browser's CORS rules apply to
   every request it makes.
 
-## In the demo
+## Demo connectors
 
 The demo's "Broadcasters" tab has a connector for each public broadcaster
-whose API answers other sites: SRG SSR, SVT, ARD, 3Cat and DW. SRG SSR
-and ARD have a search, 3Cat and DW list their latest videos, and SVT has
-a fixed list, because its listings answer no other site. Each one maps
-its broadcaster's data to a resolution, and its block reasons to words.
+whose API allows cross-origin requests: SRG SSR, SVT, ARD, 3Cat and DW.
+SRG SSR and ARD have a search, 3Cat and DW list their latest videos, and
+SVT has a fixed list, because its listing API does not allow cross-origin
+requests. Each connector maps the broadcaster's data to a resolution, and
+the broadcaster's block reasons to messages.
 "Show the data" fetches the data and lets you edit it, and "Play this
 data" plays it without a second fetch.
 

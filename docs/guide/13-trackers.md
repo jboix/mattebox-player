@@ -1,13 +1,13 @@
 # 13 Trackers
 
-A tracker follows each programme the player plays. You add the trackers
-your page needs and remove them when it no longer may use them. The player
-only starts and stops them.
+A tracker is an object the player starts at each programme and stops at
+its end, for analytics. You add and remove trackers from your page. The
+player has no tracking of its own.
 
 Trackers are part of `<mattebox-player>`. A tracker reads the programme a
 [connector](09-connectors.md) resolved, or the source a plain load gave.
 
-## A tracker
+## The Tracker interface
 
 A tracker is an object with a name and two methods:
 
@@ -48,7 +48,7 @@ function audience(send: (event: object) => void): Tracker {
 | `start(programme, player)` | Runs at the start of each programme. Listen to the player and the video here    |
 | `stop()`                   | Runs at the end of the programme, at an unload, and when you remove the tracker |
 
-## Add and remove trackers
+## player.trackers: add and delete
 
 ```ts
 const tracker = audience(sendToMyServer);
@@ -68,7 +68,7 @@ player.trackers.delete(tracker);
 - The player has no tracking switch and no consent logic. You decide when
   a tracker may run, and you add it then.
 
-## What a tracker reads
+## Data available in start()
 
 `start` gets the programme and the player. The programme's `data` is what
 your connector fetched or what you gave, so a tracker maps the labels your
@@ -93,7 +93,7 @@ From there, a tracker listens to what it needs: the video's own events
   so a tracker skips those events and counts one seek.
 - A click on the seek bar seeks once.
 
-## Session and device ids
+## sessionId() and deviceId()
 
 | Function                     | What it returns                                                                            |
 | ---------------------------- | ------------------------------------------------------------------------------------------ |
@@ -106,7 +106,7 @@ From there, a tracker listens to what it needs: the video's own events
   ids, and the report carries them as `trackers`. A viewer can give them
   to your support team, who find the session in your tracker's own data.
 
-## In the demo
+## Demo tracker
 
 The demo's log tracker lists what a media analytics tracker would send,
 and sends nothing: play, pause, seek, end, stop, and a heartbeat every 30

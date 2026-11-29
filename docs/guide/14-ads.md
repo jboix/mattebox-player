@@ -1,13 +1,18 @@
 # 14 Ads
 
-`@mattebox/player-ads` plays ads in the player. It reads the breaks the
-stream signals and the ones your ad server schedules, shows the ad controls,
-and sends the beacons advertisers count.
+`@mattebox/player-ads` plays ad breaks in the player.
 
-## The add-on
+- It reads the breaks a stream signals: HLS interstitials, DASH
+  alternative MPD and SCTE-35 cue-outs.
+- It reads the breaks an ad server schedules: VMAP and VAST.
+- It adds the ad controls: the ad label, the skip button and the
+  click-through link.
+- It sends the VAST and VMAP tracking beacons.
 
-You add `ads()` to every player of the page, then the three ad elements to
-the players that show ads:
+## Install: the ads() add-on
+
+Add `ads()` to the `addons` option of every player of the page. Then
+place the three ad elements in the players that show ads:
 
 ```html
 <mattebox-player controls="custom" src="https://example.com/vod/master.m3u8"
@@ -40,7 +45,7 @@ the players that show ads:
   Set `native-hls="on"` on a player to give Safari its own HLS back, with
   the ads as Safari plays them.
 
-## Where the ads come from
+## Ad sources: HLS interstitials, DASH, VMAP, VAST, SCTE-35
 
 | Source                                  | What you do                                             |
 | --------------------------------------- | ------------------------------------------------------- |
@@ -70,9 +75,9 @@ player.addEventListener('sourcechange', () => {
 adsOf(player).onOpportunity = ({ duration }) => `https://ads.example.com/live.xml?d=${duration}`;
 ```
 
-## How an ad plays
+## Media file selection: HLS, DASH, MP4
 
-| The ad has                    | It plays                                                                                                        |
+| The VAST `MediaFile`s have    | Playback                                                                                                        |
 | ----------------------------- | --------------------------------------------------------------------------------------------------------------- |
 | An HLS or DASH file           | On the player's own video, through the engine. The programme loads again after it                               |
 | A progressive file only (MP4) | On the player's own video too, through `player.interrupt`. The programme loads again after it, where it stopped |
@@ -89,10 +94,11 @@ adsOf(player).onOpportunity = ({ duration }) => `https://ads.example.com/live.xm
   stay. A package of your own can use them.
 - A VPAID or SIMID creative is not played.
 
-## While an ad plays
+## Player state and controls during an ad
 
-- The player carries `ad`, or `ad="stitched"` for a break the stream plays
-  itself that keeps the controls (see below).
+- The player has the `ad` attribute during an ad. The value is `stitched`
+  for a stitched break that keeps the controls (see
+  [Stitched breaks](#stitched-breaks-and-scte-35-segmentation-types)).
 - The seek bar, the times, the menus, the title and the up next card hide.
   Play, pause, volume and fullscreen stay, and drive the ad.
 - Outside an ad, the seek bar shows a tick at each mid-roll, and a span
@@ -114,10 +120,11 @@ adsOf(player).onOpportunity = ({ duration }) => `https://ads.example.com/live.xm
 | `<mbx-ad-skip-button>` | "Skip in 5", then "Skip ad" or "Skip promo". Hidden for an ad that cannot be skipped              | `label`, `label-promo`, `label-wait`                                      |
 | `<mbx-ad-link>`        | An info button: opens the advertiser's page, pauses the ad, reports the click. Named "Learn more" | `label`                                                                   |
 
-## A break the stream plays itself
+## Stitched breaks and SCTE-35 segmentation types
 
-A SCTE-35 cue-out, or an HLS cue the stream plays with no asset, is a
-break in the programme's own segments. The add-on shows it as an ad.
+A stitched break is a break in the programme's own segments, as
+server-side ad insertion (SSAI) produces: a SCTE-35 cue-out, or an HLS
+cue with no asset. The add-on shows it as an ad.
 
 | `stitched` option  | The break                                                                                                    |
 | ------------------ | ------------------------------------------------------------------------------------------------------------ |
@@ -143,7 +150,7 @@ The SCTE-35 `segmentation_type_id` of a span sets what it is:
 The credits markers sit beside the page's own markers, and come back when
 the page sets its markers again.
 
-## During a cast
+## AirPlay and Chromecast
 
 - Under AirPlay nothing changes: Safari plays the video, and the ads with it.
 - During a Chromecast session the page starts no ad. The receiver plays
@@ -174,13 +181,18 @@ player.addEventListener('sourcechange', (event) => {
   its `define()`: the sent sections are in the data of that programme.
 - A receiver page without the add-on ignores them, and plays no ad of the page.
 
-## Words
+## Localization and announcements
 
-A screen reader hears "Ad break, 30 seconds" when a break starts. The words
-come in the 11 languages of the player: register them with
+`<mbx-ad-info>` announces "Ad break, 30 seconds" to a screen reader when a
+break starts. `label-break` sets the text.
+
+The package ships its labels in the same languages as the player. Register
+them with
 `MatteboxPlayerElement.addLocale('fr', () => import('@mattebox/player-ads/locales/fr'))`.
+The message ids are in the `AdsMessages` type. See
+[chapter 10](10-languages.md).
 
-## Beacons
+## VAST and VMAP beacons and macros
 
 The add-on sends each beacon once, with `fetch` in `no-cors` mode:
 
@@ -200,9 +212,9 @@ The macros `[CACHEBUSTING]`, `[TIMESTAMP]`, `[ERRORCODE]`,
 `[MEDIAPLAYHEAD]`, `[CONTENTPLAYHEAD]`, `[ADPLAYHEAD]`, `[ASSETURI]`,
 `[BREAKPOSITION]` and `[PLAYERSIZE]` are filled. Another becomes `-1`.
 
-## Events
+## Events and adsOf(player).state
 
-The player fires these, with `{ breakId, index, ad, stitched }` as
+The player fires these events, with `{ breakId, index, ad, stitched }` as
 `detail`:
 
 | Event          | When                                        |
@@ -224,7 +236,7 @@ The player fires these, with `{ breakId, index, ad, stitched }` as
   VAST `ad`, with its `verifications` and `companions` for a page that
   loads a verification script or draws a banner.
 
-## In the demo
+## Demo
 
 The demo's Ads page plays the breaks the streams signal (HLS
 interstitials, DASH alternative MPD, cue-outs, SVTA2053) and an ad server's

@@ -20,7 +20,7 @@ From a script tag, load `dist/cdn/mattebox-player-playlist.min.js` after
 the engine and the player (see [04 CDN](04-cdn.md)). The global is
 `matteboxPlayerPlaylist`.
 
-## From markup
+## Markup: mbx-playlist
 
 Place `<mbx-playlist>` inside the player, with one `<mbx-playlist-item>`
 per item. The player needs no `src`: the playlist sets it.
@@ -55,10 +55,10 @@ the list follows. The item that plays keeps playing.
 | `repeat`                      | Sets the repeat mode: `none`, `all` or `one`. The default is `none`           |
 | `shuffle`                     | Plays the items in a random order                                             |
 | `autoadvance`                 | `autoadvance="off"` stops at the end of each item. The default plays the next |
-| `open`                        | Shows the list. See [The list](#the-list)                                     |
+| `open`                        | Shows the list. See [The list panel](#the-list-panel)                         |
 | `pause-on-open`               | Pauses the video while the list is open                                       |
 
-## An item
+## mbx-playlist-item attributes
 
 An item writes the player's own attributes, so the engine and a native
 session play it the same way.
@@ -73,7 +73,7 @@ session play it the same way.
 | `markers`                                                                    | Sets the item's markers, as JSON                                            |
 
 `markers` takes the list that `player.markers.set()` takes (see
-[11 Blocks and markers](11-blocks-and-markers.md#markers)):
+[11 Blocks and markers](11-blocks-and-markers.md#markers-playermarkers)):
 
 ```html
 <mbx-playlist-item
@@ -86,7 +86,7 @@ session play it the same way.
 A `markers` value that is not JSON is ignored, and the item plays without
 markers.
 
-## What plays next
+## Advance, repeat, shuffle and preload
 
 - The end of an item plays the next one. `autoadvance="off"` stops there.
 - `repeat="all"` goes from the last item to the first. `repeat="one"` plays the same item again.
@@ -115,7 +115,7 @@ The system's media keys, a lock screen and a TV remote go to next and
 previous through the Media Session API. The system shows the item's
 `heading`, `subheading` and `artwork`, or its `poster` without artwork.
 
-## The controls
+## Playlist elements
 
 | Element                 | What it does                                                                              |
 | ----------------------- | ----------------------------------------------------------------------------------------- |
@@ -141,7 +141,7 @@ previous through the Media Session API. The system shows the item's
 
 The three buttons show a tooltip, like the player's buttons.
 
-### The list
+### The list panel
 
 The list takes the player's height. It has shuffle, repeat, previous and
 next at the top, then one row per item with its artwork, heading,
@@ -164,7 +164,7 @@ press there closes the list. The heading, the controls and Close share one
 row there, so the list keeps the height. A heading too long for the row is
 cut. On a larger player, and in fullscreen, the
 list is over the picture again. See
-[Size tiers](03-the-element.md#size-tiers).
+[Layout tiers](03-the-element.md#layout-tiers-compact-regular-wide).
 
 With `drawer` on the player or on `<mbx-playlist>`, a compact player opens
 the list in a drawer over the page, from the bottom of the viewport, where
@@ -173,7 +173,7 @@ more of the list is in view. The list is then in a `<dialog>`, which is the
 
 Without children, `<mbx-playlist>` shows the list a script loaded.
 
-### The up next card
+### mbx-up-next
 
 `<mbx-up-next>` shows inside the item's closing-credits marker, and in its
 last 10 seconds. It shows the next item's artwork and heading.
@@ -189,7 +189,7 @@ hides inside closing credits and leaves them to the card.
 The card sits above the bar, and stays there when the bar hides, so it
 stays under the pointer.
 
-## From a script
+## Script: createPlaylist
 
 `createPlaylist(player, options?)` returns the playlist of a player. It
 makes one if the player has none, and otherwise applies `repeat`, `shuffle`
@@ -254,7 +254,7 @@ playlist. To set them on a page with `<mbx-playlist>`, call
 of your own listens for `playlist` on the player, then reads
 `playlistOf(player)`.
 
-## Labels, parts, tokens
+## Labels, CSS parts and custom properties
 
 | Element                                                               | Attribute                                                  | Default                                  |
 | --------------------------------------------------------------------- | ---------------------------------------------------------- | ---------------------------------------- |
@@ -268,11 +268,11 @@ of your own listens for `playlist` on the player, then reads
 
 `{seconds}` in `label-countdown` becomes the seconds left.
 
-The package ships these words in the player's languages, as
-`@mattebox/player-playlist/locales/<language>`. You register them with the
-player's words: `MatteboxPlayerElement.addLocale('de', words, playlistWords)`.
-The ids are in the `PlaylistMessages` type. See the player guide, chapter
-03, "Languages".
+The package ships these labels in the player's languages, as
+`@mattebox/player-playlist/locales/<language>`. Register them with the
+player's: `MatteboxPlayerElement.addLocale('de', de, playlistDe)`. The
+message ids are in the `PlaylistMessages` type. See
+[chapter 10](10-languages.md).
 
 The icon of a bar button is its `icon` slot. The button shows its own icon
 when the slot is empty.

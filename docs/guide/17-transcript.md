@@ -1,13 +1,15 @@
 # 17 Transcript
 
-`@mattebox/player-transcript` shows the subtitles of a programme as a list
-of lines, in a panel over the player. The viewer reads along, searches the
-lines, and presses a line to play from it.
+`@mattebox/player-transcript` lists the cues of a subtitle track in a
+panel over the player. The viewer can search the cues and seek to one.
+The package reads the cues with the engine's `transcript` stage, so it
+works for on-demand streams with segmented subtitles.
 
-## The add-on
+## Install: the transcript() add-on
 
-You add `transcript()` to every player of the page, then the panel and its
-button to the players that show a transcript:
+Add `transcript()` to the `addons` option of every player of the page.
+Then place the panel and its button in the players that show a
+transcript:
 
 ```html
 <mattebox-player controls="custom" src="https://example.com/vod/master.m3u8">
@@ -38,9 +40,9 @@ button to the players that show a transcript:
   track apart from playback.
 - The lines are kept in memory only. A new source clears them.
 
-## The panel
+## The mbx-transcript panel
 
-The panel covers the right of the player, over its whole height.
+The panel covers the right side of the player, over its whole height.
 
 - **One line per cue**, in time order, with its time and its speaker where
   the subtitles name one.
@@ -60,26 +62,27 @@ In a compact player the panel is a sheet at the foot of the player. With
 `drawer` on the player it opens over the page (see
 [chapter 03](03-the-element.md#the-drawer)).
 
-## Where it is offered
+## Availability by source
 
-The panel sets `unavailable` on itself where it cannot work, and the button
-hides.
+The panel sets `unavailable` on itself when the source has no transcript.
+`<mbx-transcript-button>` is then hidden.
 
-| Source                                          | Offered |
-| ----------------------------------------------- | ------- |
-| Subtitles with segments of their own, on demand | Yes     |
-| No subtitles, or only forced subtitles          | No      |
-| Only in-band captions (CEA-608, CEA-708)        | No      |
-| A live stream                                   | No      |
-| Safari's own HLS                                | No      |
+| Source                                          | Available |
+| ----------------------------------------------- | --------- |
+| Subtitles with segments of their own, on demand | Yes       |
+| No subtitles, or only forced subtitles          | No        |
+| Only in-band captions (CEA-608, CEA-708)        | No        |
+| A live stream                                   | No        |
+| Safari's own HLS                                | No        |
 
-Safari's own HLS has no engine, so nothing can read the cues there.
-`transcript({ engine: true })` keeps HLS on the engine in Safari
-(ManagedMediaSource on iOS 17.1 and later), as `ads()` does in
-[chapter 14](14-ads.md#the-add-on). Set `native-hls="on"` on a player to
-give Safari its own HLS back, without a transcript.
+Safari's native HLS runs without the engine, so the `transcript` stage
+cannot read the cues. `transcript({ engine: true })` keeps HLS on the
+engine in Safari (ManagedMediaSource on iOS 17.1 and later), as `ads()`
+does in [chapter 14](14-ads.md#install-the-ads-add-on). Set
+`native-hls="on"` on a player to use Safari's native HLS again, without a
+transcript.
 
-## The language
+## Language selection
 
 The header has a language menu. The panel picks a language in this order:
 
@@ -108,10 +111,11 @@ The field searches the lines, ignoring case and accents.
   the playhead first. Until the last part arrives, the panel says that the
   search covers the lines loaded so far.
 
-## A search of your own
+## Custom search: the search property
 
-Set `search` on the panel to answer a search from your server. The panel
-then does not load the whole programme for a search.
+Set the `search` property of the panel to a function that returns the
+matches, for example from your server. The panel then does not load every
+cue of the programme for a search.
 
 ```js
 const panel = document.querySelector('mbx-transcript');
@@ -140,11 +144,11 @@ line where it does not.
   from your `catch` to search the lines instead.
 - Set `search` to `null` for the panel's own search again.
 
-## Ranges that must not play
+## Blocked ranges
 
-A range the page marks as blocked (see
-[chapter 11](11-blocks-and-markers.md)) is one row in the list, "This part
-is not available", with its times.
+A range with a `blocked` marker (see
+[chapter 11](11-blocks-and-markers.md#markers-playermarkers)) is one row in the list,
+"This part is not available", with its start and end times.
 
 - The lines of the range are dropped as they arrive. They are never in the
   page.
@@ -153,17 +157,17 @@ is not available", with its times.
 
 ## Attributes
 
-| Attribute     | On               | What it does                                                          |
-| ------------- | ---------------- | --------------------------------------------------------------------- |
-| `open`        | `mbx-transcript` | The panel shows. Set or remove it yourself to open or close           |
-| `unavailable` | `mbx-transcript` | Set by the panel where no transcript can show. Read it, do not set it |
-| `label`       | both             | The heading and the button's name, "Transcript"                       |
-| `label-*`     | `mbx-transcript` | The other words, one attribute per word of the table below            |
+| Attribute     | On               | What it does                                                              |
+| ------------- | ---------------- | ------------------------------------------------------------------------- |
+| `open`        | `mbx-transcript` | The panel shows. Set or remove it yourself to open or close               |
+| `unavailable` | `mbx-transcript` | Set by the panel where no transcript can show. Read it, do not set it     |
+| `label`       | both             | The heading and the button's name, "Transcript"                           |
+| `label-*`     | `mbx-transcript` | The other labels. See [Labels and localization](#labels-and-localization) |
 
-## Words
+## Labels and localization
 
-The package has the words in the player's languages. Add them with the
-player's own, as [chapter 10](10-languages.md) describes:
+The package ships its labels in the same languages as the player. Register
+them with the player's, as [chapter 10](10-languages.md) describes:
 
 ```js
 MatteboxPlayerElement.addLocale(
@@ -172,6 +176,8 @@ MatteboxPlayerElement.addLocale(
   () => import('@mattebox/player-transcript/locales/de'),
 );
 ```
+
+Each label is also an attribute of `mbx-transcript`:
 
 | Attribute             | English                                                      |
 | --------------------- | ------------------------------------------------------------ |
@@ -195,9 +201,9 @@ MatteboxPlayerElement.addLocale(
 | `label-choose`        | Choose a language to read the transcript.                    |
 | `label-empty`         | This language has no lines.                                  |
 
-## Styling
+## CSS parts
 
-The panel takes the player's tokens. Its parts:
+The panel reads the `--mbx-*` custom properties of the player. Its parts:
 
 | Part                                             | What it is                                           |
 | ------------------------------------------------ | ---------------------------------------------------- |
@@ -206,7 +212,7 @@ The panel takes the player's tokens. Its parts:
 | `tools`, `search`, `field`, `count`              | The search row                                       |
 | `list`, `line`, `time`, `speaker`, `text`        | The lines                                            |
 | `match`, `hit`                                   | The matched text in a line, and a line matched whole |
-| `blocked`, `blocked-text`, `blocked-range`       | The row of a range that must not play                |
+| `blocked`, `blocked-text`, `blocked-range`       | The row of a blocked range                           |
 | `gap`, `more`, `note`, `status`                  | The parts not loaded and the notices                 |
 
 The seek bar draws the matches as `spot` parts, in the colour of

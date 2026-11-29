@@ -2,7 +2,7 @@
 
 This chapter explains how to use the player from a script tag.
 
-## Two tags
+## Script tags
 
 The page loads two bundles: the engine first, then the player. The player's
 bundle contains the core and the element, and reads the engine from the
@@ -30,8 +30,8 @@ release, and the code can change under a published page.
 | -------------------------------------- | ---------------------------------- |
 | `matteboxPlayer.MatteboxPlayerElement` | The element class, already defined |
 
-A language is a plain module with no imports, so the browser loads it from
-the CDN as it is:
+A locale file is a module with no imports, so the browser loads it from
+the CDN unchanged:
 
 ```html
 <script>
@@ -44,7 +44,7 @@ the CDN as it is:
 The `preset` attribute takes a preset the engine bundle contains. A CDN
 engine bundle contains one preset, `mattebox.preset`.
 
-## Integrity
+## Subresource integrity
 
 A pinned URL can have a subresource integrity hash. A page with a content
 security policy needs one. Compute the hash from the published file.

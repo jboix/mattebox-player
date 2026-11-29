@@ -6,30 +6,30 @@ over the picture under `controls="custom"`.
 
 ## Attributes
 
-| Attribute                 | What it does                                                                                                                                                                 |
-| ------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `src`                     | Sets the source URL. A new value loads the new source. The same value again loads it again                                                                                   |
-| `type`                    | Sets the MIME type of the source. Optional when the extension is known                                                                                                       |
-| `preset`                  | Names the engine preset. The default is `full`                                                                                                                               |
-| `license-url`             | Sets the DRM license URL. The player gives it to `engine.drm.setLicenseUrl`, or to `attachEme` for a native session                                                          |
-| `certificate-url`         | Sets the FairPlay application certificate URL. The player gives it to `engine.drm.setCertificateUrl`, or to `attachEme` for a native session.                                |
-| `native-hls`              | `off` keeps HLS on the engine in Safari, `on` plays it natively. Unset, Safari plays it, unless something needs the engine. Changes reload the source                        |
-| `tooltips`                | `off` hides the name each button shows over itself on hover and keyboard focus. The name is the button's label, so a translated label translates it                          |
-| `announce`                | `off` silences the live region, for a page that announces changes itself. See [Labels](#labels)                                                                              |
-| `language`                | Names the language of the words, over the nearest `lang`. See [Languages](#languages). Changing it never reloads                                                             |
-| `thumbnails`              | Sets a thumbnail track URL. The player gives it to `engine.thumbnails.load`                                                                                                  |
-| `chapters`                | Sets a chapters file URL. A session with `engine.chapters` loads it there. Any other session gets a hidden `<track kind="chapters">` on the video. Changing it never reloads |
-| `controls`                | Selects the controls: `native` (the default), `custom` for the control elements inside the player, or `none` to hide every child but the video. Changing it never reloads    |
-| `subtitle-size`           | Sets the subtitle size: `small`, `medium`, `large` or `xlarge`. The subtitles menu writes it. The default is `medium`                                                        |
-| `subtitle-background`     | Sets the subtitle background: `none` (transparent), `dark` (60% black) or `solid` (black). The default is `dark`                                                             |
-| `layout`                  | The size tier the controls draw for: `compact`, `regular` or `wide`. The player sets it from its own size. A value you write stays. See [Size tiers](#size-tiers)            |
-| `drawer`                  | Opens a compact player's menus and playlist in a drawer over the page. A control takes it too. See [The drawer](#the-drawer)                                                 |
-| `playsinline`             | Plays inline on an iPhone. On by default. `playsinline="false"` lets the iPhone go to fullscreen on play. Changing it never reloads                                          |
-| `autoplay`                | Copied onto the video as an attribute                                                                                                                                        |
-| `muted`                   | Copied onto the video, as an attribute and as the muted state. The player also writes the video's muted state back to it                                                     |
-| `poster`                  | Copied onto the video as an attribute                                                                                                                                        |
-| `crossorigin`             | Copied onto the video as an attribute. A chapters track from another origin needs it                                                                                         |
-| `disablepictureinpicture` | Copied onto the video as an attribute. The browser's own picture-in-picture toggle, which Firefox draws over the video, goes away, and so does `<mbx-pip-button>`            |
+| Attribute                 | What it does                                                                                                                                                                               |
+| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `src`                     | Sets the source URL. A new value loads the new source. The same value again loads it again                                                                                                 |
+| `type`                    | Sets the MIME type of the source. Optional when the extension is known                                                                                                                     |
+| `preset`                  | Names the engine preset. The default is `full`                                                                                                                                             |
+| `license-url`             | Sets the DRM license URL. The player gives it to `engine.drm.setLicenseUrl`, or to `attachEme` for a native session                                                                        |
+| `certificate-url`         | Sets the FairPlay application certificate URL. The player gives it to `engine.drm.setCertificateUrl`, or to `attachEme` for a native session.                                              |
+| `native-hls`              | `off` keeps HLS on the engine in Safari, `on` plays it natively. Unset, Safari plays it, unless something needs the engine. Changes reload the source                                      |
+| `tooltips`                | `off` hides the name each button shows over itself on hover and keyboard focus. The name is the button's label, so a translated label translates it                                        |
+| `announce`                | `off` silences the live region, for a page that announces changes itself. See [Labels](#labels)                                                                                            |
+| `language`                | Sets the locale of the labels. It overrides the nearest `lang`. See [Localization](#localization). Changing it never reloads                                                               |
+| `thumbnails`              | Sets a thumbnail track URL. The player gives it to `engine.thumbnails.load`                                                                                                                |
+| `chapters`                | Sets a chapters file URL. A session with `engine.chapters` loads it there. Any other session gets a hidden `<track kind="chapters">` on the video. Changing it never reloads               |
+| `controls`                | Selects the controls: `native` (the default), `custom` for the control elements inside the player, or `none` to hide every child but the video. Changing it never reloads                  |
+| `subtitle-size`           | Sets the subtitle size: `small`, `medium`, `large` or `xlarge`. The subtitles menu writes it. The default is `medium`                                                                      |
+| `subtitle-background`     | Sets the subtitle background: `none` (transparent), `dark` (60% black) or `solid` (black). The default is `dark`                                                                           |
+| `layout`                  | The size tier the controls draw for: `compact`, `regular` or `wide`. The player sets it from its own size. A value you write stays. See [Layout tiers](#layout-tiers-compact-regular-wide) |
+| `drawer`                  | Opens a compact player's menus and playlist in a drawer over the page. A control takes it too. See [The drawer](#the-drawer)                                                               |
+| `playsinline`             | Plays inline on an iPhone. On by default. `playsinline="false"` lets the iPhone go to fullscreen on play. Changing it never reloads                                                        |
+| `autoplay`                | Copied onto the video as an attribute                                                                                                                                                      |
+| `muted`                   | Copied onto the video, as an attribute and as the muted state. The player also writes the video's muted state back to it                                                                   |
+| `poster`                  | Copied onto the video as an attribute                                                                                                                                                      |
+| `crossorigin`             | Copied onto the video as an attribute. A chapters track from another origin needs it                                                                                                       |
+| `disablepictureinpicture` | Copied onto the video as an attribute. The browser's own picture-in-picture toggle, which Firefox draws over the video, goes away, and so does `<mbx-pip-button>`                          |
 
 The player reports its state as attributes on itself, for the page's
 stylesheet and for the controls. `mattebox-player[playing]` matches while
@@ -101,11 +101,11 @@ tries them in their order, as a video does.
 
 [Chapter 02](02-handlers.md#several-sources) has the rules of the list.
 
-## Versions of the picture
+## Video versions
 
-A source can name other versions of its picture, such as a sign-language
+A source can declare other versions of its video, such as a sign-language
 version, with `<mbx-video-track>` children. See
-[chapter 12](12-fallback-and-versions.md#versions-of-the-picture).
+[chapter 12](12-fallback-and-versions.md#video-versions-mbx-video-track).
 
 ## Properties
 
@@ -122,14 +122,14 @@ version, with `<mbx-video-track>` children. See
 | `spots`        | The moments a package points at, such as the matches of a search in the transcript, which the seek bar draws as ticks. `spots.set(owner, list)` sets one owner's list, each spot a `time` and an optional `current` |
 | `interrupted`  | True while `interrupt()` plays a source in the programme's place                                                                                                                                                    |
 | `blocked`      | What `block()` set, or null: see [Blocks](#blocks)                                                                                                                                                                  |
-| `programme`    | What the current load resolved: see [chapter 09](09-connectors.md#with-the-element)                                                                                                                                 |
+| `programme`    | What the current load resolved: see [chapter 09](09-connectors.md#connectors-in-matteboxplayerelementdefine)                                                                                                        |
 | `trackers`     | The page's trackers: see [chapter 13](13-trackers.md)                                                                                                                                                               |
-| `videoSources` | The versions of the picture the source names: see [Versions of the picture](#versions-of-the-picture)                                                                                                               |
+| `videoSources` | The video versions the source declares: see [Video versions](#video-versions)                                                                                                                                       |
 | `videoSource`  | The version that plays, or null for the source itself                                                                                                                                                               |
 | `projection`   | How the picture maps onto a sphere, or null for a flat one: see [chapter 16](16-360-video.md)                                                                                                                       |
 | `framePacking` | How the frame holds a picture for each eye, or null for one picture: see [chapter 16](16-360-video.md#frame-packing)                                                                                                |
-| `language`     | The `language` attribute, or empty. Setting it changes the words at once                                                                                                                                            |
-| `locale`       | The language tag the words come from: `language`, else the nearest `lang`. Empty without either                                                                                                                     |
+| `language`     | The `language` attribute, or empty. Setting it updates the labels at once                                                                                                                                           |
+| `locale`       | The language tag of the locale in use: `language`, else the nearest `lang`. Empty without either                                                                                                                    |
 
 `selectVideoSource(version)` plays a version of `videoSources`, or the
 source itself for null. It fires `videosourcechange`, whose `detail` is the
@@ -157,10 +157,10 @@ await player.interrupt({ url: 'https://ads.example.com/ad.mp4', type: 'video/mp4
 player.media.addEventListener('ended', () => player.resume(), { once: true });
 ```
 
-`message(id)` answers the word of `id` in the player's language, or
-undefined where the control's English applies.
-`MatteboxPlayerElement.addLocale(language, ...sources)` registers words for
-every player. See [Languages](#languages).
+`message(id)` returns the message of `id` in the player's locale, or
+undefined when the control's built-in English applies.
+`MatteboxPlayerElement.addLocale(language, ...sources)` registers a locale
+for every player. See [Localization](#localization).
 
 `retry()` loads the sources again, in the order a load reads them: the
 `src` attribute, the `sources` property, then the `<source>` children. On
@@ -183,7 +183,7 @@ player.addEventListener('error', (event) => {
 `layoutchange` fires when the size tier changes. Its `detail` is the new
 tier.
 
-`localechange` fires when the words change: a new `language` or `lang`, a
+`localechange` fires when the locale changes: a new `language` or `lang`, a
 language that finished loading, or an `addLocale` call. Its `detail` is the
 language tag, empty for English.
 
@@ -211,14 +211,14 @@ negative. A cancelled `seekkey` does not seek. The seek bar cancels it under
 ## Markers
 
 Markers are ranges you name from your content API: credits to skip, and
-parts that must not play. See [chapter 11](11-blocks-and-markers.md#markers).
+parts that must not play. See [chapter 11](11-blocks-and-markers.md#markers-playermarkers).
 
 ## Blocks
 
 `block()` shows why a programme does not play, in the player's language,
-and stops the load. See [chapter 11](11-blocks-and-markers.md#blocks).
+and stops the load. See [chapter 11](11-blocks-and-markers.md#blocks-playerblock).
 
-## Stages
+## define() options: stages, config, drm, connectors
 
 With attributes only, the player uses the preset the `preset` attribute
 names, and `full` by default. `full` has every stage the engine ships, so
@@ -262,9 +262,9 @@ load. See [chapter 09](09-connectors.md).
 
 ## Native HLS in Safari
 
-Safari plays an HLS source itself, through `video.src`. The engine does not
-run. FairPlay, AirPlay, Low-Latency HLS and the iPhone's fullscreen then work
-as Apple built them.
+Safari plays an HLS source natively, through `video.src`. The engine does
+not run. FairPlay, AirPlay, Low-Latency HLS and the iPhone's fullscreen are
+then Safari's own.
 
 The player prefers native HLS when all of these hold:
 
@@ -332,7 +332,7 @@ MatteboxPlayerElement.define({
 });
 ```
 
-## The controls
+## Custom controls
 
 `controls="custom"` removes the browser's controls from the video. The
 controls are then elements placed inside the player, next to the video.
@@ -362,9 +362,9 @@ its icon through a slot.
 </mattebox-player>
 ```
 
-The player appends nothing under `custom`. A player with no controls
-inside stays empty, so the composition is always the page's. A composition
-to start from, with most of the controls:
+Under `custom` the player adds no control of its own. A player with no
+control elements shows only the video. A starting markup with most of the
+controls:
 
 ```html
 <mbx-title></mbx-title>
@@ -399,7 +399,7 @@ The bar has two rows: the seek row above the buttons row.
 - Every other child goes in the buttons row, in its order.
 - `<mbx-spacer>` pushes the controls after it to the right.
 
-### Import only what you use
+### Per-control imports
 
 The root entry registers every element, and the CDN bundle contains them
 all. A page on a bundler imports the player alone and one entry per control
@@ -416,7 +416,7 @@ Each control entry registers its element and the player.
 
 An element the page did not import renders nothing.
 
-### The elements
+### Control elements
 
 Each element reads and writes the video from outside, as a page would. It
 reads the engine's namespaces through the player.
@@ -426,36 +426,36 @@ native session shows no quality menu and no live button. Its audio and
 subtitles menus read the video's own track lists. See
 [Native HLS in Safari](#native-hls-in-safari).
 
-| Element                 | Attributes                                                                   | Labels                                                                                                                                                                                                                                  | Icon slots                               | What it does                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
-| ----------------------- | ---------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `mbx-control-bar`       | `idle-ms`, `seek-step`, `tap-plays`                                          |                                                                                                                                                                                                                                         |                                          | Lays out the controls over the picture. It fades, handles the shortcuts, the click and the tap on the video, and moves the subtitles above itself                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
-| `mbx-spacer`            |                                                                              |                                                                                                                                                                                                                                         |                                          | Takes the free room in a row                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
-| `mbx-play-button`       |                                                                              | `label-play`, `label-pause`, `label-replay`                                                                                                                                                                                             | `icon-play`, `icon-pause`, `icon-replay` | Plays and pauses. Replays after the end                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
-| `mbx-mute-button`       |                                                                              | `label-mute`, `label-unmute`                                                                                                                                                                                                            | `icon-mute`, `icon-low`, `icon-high`     | Mutes and unmutes. The icon shows the level. Sets `aria-pressed`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
-| `mbx-volume-slider`     | `step`, `page`                                                               | `label`                                                                                                                                                                                                                                 |                                          | Sets the volume. It shows zero while muted, and a level above zero unmutes. Has `dragging` during a drag                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
-| `mbx-volume`            |                                                                              |                                                                                                                                                                                                                                         |                                          | Groups the mute button with a slider that unfolds under the pointer or on focus. It fills itself with both when left empty                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
-| `mbx-skip-button`       | `seconds`, negative for back                                                 | `label` with `{seconds}`                                                                                                                                                                                                                | `icon`                                   | Moves the playhead by `seconds`, within the range the video can seek                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
-| `mbx-scan-button`       | `direction`, `forward` or `backward`; `rates`, space-separated, each above 2 | `label`                                                                                                                                                                                                                                 | `icon`                                   | Scans through the I-frame track with `engine.trick.setRate`. Each press steps up through `rates`, and a press past the last plays at normal speed. Hidden without an I-frame track. Has `scanning` and `aria-pressed` while it scans                                                                                                                                                                                                                                                                                                                                                                  |
-| `mbx-current-time`      |                                                                              |                                                                                                                                                                                                                                         |                                          | Shows the position, such as "1:23". On live, it shows the wall clock or the distance behind the edge. Hidden on a live stream that is not seekable                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
-| `mbx-duration`          |                                                                              |                                                                                                                                                                                                                                         |                                          | Shows the duration, such as "4:56". Hidden on live                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
-| `mbx-remaining-time`    |                                                                              |                                                                                                                                                                                                                                         |                                          | Shows the time left, such as "-4:53". Hidden on live. The one for a bar that shows a single number                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
-| `mbx-seek-bar`          | `step`, `page`, `live-window`, `chapters`, `scrub`, `preview`, `key-mode`    | `label`, `label-of` with `{current}` and `{duration}`, `label-behind` with `{time}`, `label-blocked`                                                                                                                                    |                                          | Shows the position, the buffered ranges, the live window and its edge, and the preview. It is divided at the chapters, and the preview names the chapter. `chapters` takes `divided`, `titles`, both (the default), or `none`. A drag scrubs through the I-frame track when there is one. `scrub="false"` turns that off. `preview` orders the preview's picture sources, `frames tiles` by default. `key-mode="preview"` makes the keys aim a target instead of seeking. Sets `live`, `seekable` and `scrubbing` on the player. Has `dragging` during a drag                                         |
-| `mbx-live-button`       |                                                                              | `text`, `label-live`, `label-at-edge`                                                                                                                                                                                                   |                                          | Shows on a live stream and seeks to the edge. Disabled at the edge, where it has `at-edge`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
-| `mbx-speed-menu`        | `rates`, space-separated                                                     | `label`, `label-normal`, `label-back` with `{page}`                                                                                                                                                                                     | `icon`                                   | Sets `video.playbackRate`. Works for every session. Hidden during a cast                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
-| `mbx-chapters-menu`     |                                                                              | `label`, `label-back`                                                                                                                                                                                                                   | `icon`                                   | Lists the chapters with their start times, and checks the current one. Each item shows the chapter's picture when every chapter has one. A choice seeks. Hidden without chapters. Works for every session                                                                                                                                                                                                                                                                                                                                                                                             |
-| `mbx-quality-menu`      |                                                                              | `label`, `label-auto`, `label-back`                                                                                                                                                                                                     | `icon`                                   | Pins a rendition through `engine.quality`. Auto means no pin                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
-| `mbx-audio-menu`        |                                                                              | `label`, `label-back`, `label-ad`, `label-original`, `label-track`                                                                                                                                                                      | `icon`                                   | Selects the audio track through `engine.tracks`, or `video.audioTracks` in a native session. Lists only tracks the engine can play. Shown when there is more than one. Marks an audio description track and the original language with a badge                                                                                                                                                                                                                                                                                                                                                        |
-| `mbx-video-menu`        |                                                                              | `label`, `label-back`, `label-track`, `label-main`, `label-alternative`, `label-sign`, `label-captions`, `label-subtitles`, `label-commentary`                                                                                          | `icon`                                   | Selects the version of the picture: a video track through `engine.tracks`, or `video.videoTracks` in a native session, or a version at its own URL through `selectVideoSource`. One entry per version: the same picture in another codec is one entry. Not the quality menu: each version has its own bitrates. Shown when there is more than one                                                                                                                                                                                                                                                     |
-| `mbx-subtitles-menu`    |                                                                              | `label`, `label-back`, `label-off`, `label-track`, `label-settings`, `label-size`, `label-background`, `label-small`, `label-medium`, `label-large`, `label-xlarge`, `label-none`, `label-dark`, `label-solid`, `label-sdh`, `label-cc` | `icon`, `icon-on`                        | Selects the text track, or off, through `engine.tracks`, or `video.textTracks` in a native session. Draws what its children add: live captions after Off (chapter 15), the translation of the track that shows, after the tracks (chapter 18), or [items of your own](#items-of-your-own-in-a-menu). Lists only tracks the engine can play, in-band captions included. Forced tracks are not listed, and the menu reads off while one shows. Marks SDH subtitles with a badge. Its Settings page sets the size and the background, and writes `subtitle-size` and `subtitle-background` on the player |
-| `mbx-drm-badge`         |                                                                              | `label` with `{system}` and `{keys}`, `label-key` and `label-keys` with `{count}` and `{statuses}`, `label-no-key`                                                                                                                      | `icon`                                   | Shows a lock for `engine.drm`, or `session.eme.drm` in a native session, with a tooltip on hover and on focus                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
-| `mbx-airplay-button`    |                                                                              | `label`, `label-active`                                                                                                                                                                                                                 | `icon`, `icon-active`                    | Opens Safari's AirPlay picker. Hidden without AirPlay and while the video offers no target. Sets `airplay` on the player                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
-| `mbx-pip-button`        |                                                                              | `label-enter`, `label-exit`                                                                                                                                                                                                             | `icon-enter`, `icon-exit`                | Toggles picture in picture. Hidden without the API. Sets `pip` on the player                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
-| `mbx-fullscreen-button` |                                                                              | `label-enter`, `label-exit`                                                                                                                                                                                                             | `icon-enter`, `icon-exit`                | Toggles fullscreen on the player. Hidden without the API. Sets `fullscreen` on the player                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
-| `mbx-start-button`      |                                                                              | `label-play`, `label-replay`                                                                                                                                                                                                            | `icon-play`, `icon-replay`               | Shows a large play button over the picture while paused, and a replay after the end. Hidden while playing, behind an error, and in a box too short to keep it above the bar. A seek keeps the state from before it                                                                                                                                                                                                                                                                                                                                                                                    |
-| `mbx-marker-button`     |                                                                              | `label-opening-credits`, `label-closing-credits`, `label-skip`                                                                                                                                                                          |                                          | Shows a skip button over the picture inside a marker the page set, other than `blocked`. A press moves to the marker's end. It sits above the bar, stays there when the bar hides, and hides once the media has ended. While the player carries `upnext`, a card such as the playlist's `<mbx-up-next>` covers the closing credits, and the button leaves them to it                                                                                                                                                                                                                                  |
-| `mbx-error-screen`      |                                                                              | `label-title`, `label-retry`, `label-blocked`, `label-diagnostics`                                                                                                                                                                      |                                          | Shows a fatal error over the picture, with the category, the code and a retry that calls the player's `retry()`. With `mbx-diagnostics` in the player, a second button opens its panel. Shows the page's block, with its title and message and no retry                                                                                                                                                                                                                                                                                                                                               |
-| `mbx-spinner`           |                                                                              | `label`                                                                                                                                                                                                                                 | `icon`                                   | Shows a turning ring in the place of the start button while the video plays and the player has `waiting`. A wait while paused, such as a seek, keeps the start button                                                                                                                                                                                                                                                                                                                                                                                                                                 |
-| `mbx-title`             | `heading`, `subheading`, `artwork`                                           |                                                                                                                                                                                                                                         |                                          | Shows the artwork next to the heading and subheading, above the bar. Beside artwork, a long heading wraps to three lines, or two above a subheading; without artwork it keeps one line. Shown while the video is paused, including before the first play. A seek while playing does not show it. Has `playing` for the page's own rule                                                                                                                                                                                                                                                                |
+| Element                 | Attributes                                                                   | Labels                                                                                                                                                                                                                                  | Icon slots                               | What it does                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| ----------------------- | ---------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `mbx-control-bar`       | `idle-ms`, `seek-step`, `tap-plays`                                          |                                                                                                                                                                                                                                         |                                          | Lays out the controls over the picture. It fades, handles the shortcuts, the click and the tap on the video, and moves the subtitles above itself                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| `mbx-spacer`            |                                                                              |                                                                                                                                                                                                                                         |                                          | Takes the free room in a row                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| `mbx-play-button`       |                                                                              | `label-play`, `label-pause`, `label-replay`                                                                                                                                                                                             | `icon-play`, `icon-pause`, `icon-replay` | Plays and pauses. Replays after the end                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| `mbx-mute-button`       |                                                                              | `label-mute`, `label-unmute`                                                                                                                                                                                                            | `icon-mute`, `icon-low`, `icon-high`     | Mutes and unmutes. The icon shows the level. Sets `aria-pressed`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| `mbx-volume-slider`     | `step`, `page`                                                               | `label`                                                                                                                                                                                                                                 |                                          | Sets the volume. It shows zero while muted, and a level above zero unmutes. Has `dragging` during a drag                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| `mbx-volume`            |                                                                              |                                                                                                                                                                                                                                         |                                          | Groups the mute button with a slider that unfolds under the pointer or on focus. It fills itself with both when left empty                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| `mbx-skip-button`       | `seconds`, negative for back                                                 | `label` with `{seconds}`                                                                                                                                                                                                                | `icon`                                   | Moves the playhead by `seconds`, within the range the video can seek                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| `mbx-scan-button`       | `direction`, `forward` or `backward`; `rates`, space-separated, each above 2 | `label`                                                                                                                                                                                                                                 | `icon`                                   | Scans through the I-frame track with `engine.trick.setRate`. Each press steps up through `rates`, and a press past the last plays at normal speed. Hidden without an I-frame track. Has `scanning` and `aria-pressed` while it scans                                                                                                                                                                                                                                                                                                                                                                   |
+| `mbx-current-time`      |                                                                              |                                                                                                                                                                                                                                         |                                          | Shows the position, such as "1:23". On live, it shows the wall clock or the distance behind the edge. Hidden on a live stream that is not seekable                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| `mbx-duration`          |                                                                              |                                                                                                                                                                                                                                         |                                          | Shows the duration, such as "4:56". Hidden on live                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| `mbx-remaining-time`    |                                                                              |                                                                                                                                                                                                                                         |                                          | Shows the time left, such as "-4:53". Hidden on live. The one for a bar that shows a single number                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| `mbx-seek-bar`          | `step`, `page`, `live-window`, `chapters`, `scrub`, `preview`, `key-mode`    | `label`, `label-of` with `{current}` and `{duration}`, `label-behind` with `{time}`, `label-blocked`                                                                                                                                    |                                          | Shows the position, the buffered ranges, the live window and its edge, and the preview. It is divided at the chapters, and the preview names the chapter. `chapters` takes `divided`, `titles`, both (the default), or `none`. A drag scrubs through the I-frame track when there is one. `scrub="false"` turns that off. `preview` orders the preview's picture sources, `frames tiles` by default. `key-mode="preview"` makes the keys aim a target instead of seeking. Sets `live`, `seekable` and `scrubbing` on the player. Has `dragging` during a drag                                          |
+| `mbx-live-button`       |                                                                              | `text`, `label-live`, `label-at-edge`                                                                                                                                                                                                   |                                          | Shows on a live stream and seeks to the edge. Disabled at the edge, where it has `at-edge`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| `mbx-speed-menu`        | `rates`, space-separated                                                     | `label`, `label-normal`, `label-back` with `{page}`                                                                                                                                                                                     | `icon`                                   | Sets `video.playbackRate`. Works for every session. Hidden during a cast                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| `mbx-chapters-menu`     |                                                                              | `label`, `label-back`                                                                                                                                                                                                                   | `icon`                                   | Lists the chapters with their start times, and checks the current one. Each item shows the chapter's picture when every chapter has one. A choice seeks. Hidden without chapters. Works for every session                                                                                                                                                                                                                                                                                                                                                                                              |
+| `mbx-quality-menu`      |                                                                              | `label`, `label-auto`, `label-back`                                                                                                                                                                                                     | `icon`                                   | Pins a rendition through `engine.quality`. Auto means no pin                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| `mbx-audio-menu`        |                                                                              | `label`, `label-back`, `label-ad`, `label-original`, `label-track`                                                                                                                                                                      | `icon`                                   | Selects the audio track through `engine.tracks`, or `video.audioTracks` in a native session. Lists only tracks the engine can play. Shown when there is more than one. Marks an audio description track and the original language with a badge                                                                                                                                                                                                                                                                                                                                                         |
+| `mbx-video-menu`        |                                                                              | `label`, `label-back`, `label-track`, `label-main`, `label-alternative`, `label-sign`, `label-captions`, `label-subtitles`, `label-commentary`                                                                                          | `icon`                                   | Selects the version of the picture: a video track through `engine.tracks`, or `video.videoTracks` in a native session, or a version at its own URL through `selectVideoSource`. One entry per version: the same picture in another codec is one entry. Not the quality menu: each version has its own bitrates. Shown when there is more than one                                                                                                                                                                                                                                                      |
+| `mbx-subtitles-menu`    |                                                                              | `label`, `label-back`, `label-off`, `label-track`, `label-settings`, `label-size`, `label-background`, `label-small`, `label-medium`, `label-large`, `label-xlarge`, `label-none`, `label-dark`, `label-solid`, `label-sdh`, `label-cc` | `icon`, `icon-on`                        | Selects the text track, or off, through `engine.tracks`, or `video.textTracks` in a native session. Draws what its children add: live captions after Off (chapter 15), the translation of the track that shows, after the tracks (chapter 18), or [items you add](#add-items-to-a-menu-menuaddition). Lists only tracks the engine can play, in-band captions included. Forced tracks are not listed, and the menu reads off while one shows. Marks SDH subtitles with a badge. Its Settings page sets the size and the background, and writes `subtitle-size` and `subtitle-background` on the player |
+| `mbx-drm-badge`         |                                                                              | `label` with `{system}` and `{keys}`, `label-key` and `label-keys` with `{count}` and `{statuses}`, `label-no-key`                                                                                                                      | `icon`                                   | Shows a lock for `engine.drm`, or `session.eme.drm` in a native session, with a tooltip on hover and on focus                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| `mbx-airplay-button`    |                                                                              | `label`, `label-active`                                                                                                                                                                                                                 | `icon`, `icon-active`                    | Opens Safari's AirPlay picker. Hidden without AirPlay and while the video offers no target. Sets `airplay` on the player                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| `mbx-pip-button`        |                                                                              | `label-enter`, `label-exit`                                                                                                                                                                                                             | `icon-enter`, `icon-exit`                | Toggles picture in picture. Hidden without the API. Sets `pip` on the player                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| `mbx-fullscreen-button` |                                                                              | `label-enter`, `label-exit`                                                                                                                                                                                                             | `icon-enter`, `icon-exit`                | Toggles fullscreen on the player. Hidden without the API. Sets `fullscreen` on the player                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| `mbx-start-button`      |                                                                              | `label-play`, `label-replay`                                                                                                                                                                                                            | `icon-play`, `icon-replay`               | Shows a large play button over the picture while paused, and a replay after the end. Hidden while playing, behind an error, and in a box too short to keep it above the bar. A seek keeps the state from before it                                                                                                                                                                                                                                                                                                                                                                                     |
+| `mbx-marker-button`     |                                                                              | `label-opening-credits`, `label-closing-credits`, `label-skip`                                                                                                                                                                          |                                          | Shows a skip button over the picture inside a marker the page set, other than `blocked`. A press moves to the marker's end. It sits above the bar, stays there when the bar hides, and hides once the media has ended. While the player carries `upnext`, a card such as the playlist's `<mbx-up-next>` covers the closing credits, and the button leaves them to it                                                                                                                                                                                                                                   |
+| `mbx-error-screen`      |                                                                              | `label-title`, `label-retry`, `label-blocked`, `label-diagnostics`                                                                                                                                                                      |                                          | Shows a fatal error over the picture, with the category, the code and a retry that calls the player's `retry()`. With `mbx-diagnostics` in the player, a second button opens its panel. Shows the page's block, with its title and message and no retry                                                                                                                                                                                                                                                                                                                                                |
+| `mbx-spinner`           |                                                                              | `label`                                                                                                                                                                                                                                 | `icon`                                   | Shows a turning ring in the place of the start button while the video plays and the player has `waiting`. A wait while paused, such as a seek, keeps the start button                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| `mbx-title`             | `heading`, `subheading`, `artwork`                                           |                                                                                                                                                                                                                                         |                                          | Shows the artwork next to the heading and subheading, above the bar. Beside artwork, a long heading wraps to three lines, or two above a subheading; without artwork it keeps one line. Shown while the video is paused, including before the first play. A seek while playing does not show it. Has `playing` for the page's own rule                                                                                                                                                                                                                                                                 |
 
 The title's content comes from its attributes, because the stream has none
 of it. It goes first among the screens, so its band paints under the start
@@ -571,19 +571,21 @@ loses a seek made before the first frame of a source it plays itself, as
 on an iPhone before the viewer plays, and no later seek works.
 `player.media` keeps such a seek and makes it at the first frame, and its
 `currentTime` reads the time kept until then.
-[Chapter 2](02-handlers.md#a-seek-before-the-first-frame) has the detail.
+[Chapter 02](02-handlers.md#seek-before-the-first-frame-webkit-bug-261512) has the detail.
 
-### Languages
+### Localization
 
-The controls speak 11 languages besides English, and follow the page's
-`lang` or the player's `language`. [Chapter 10](10-languages.md) explains
-how you register a language and how the player picks one.
+The controls ship their labels in English and in 11 other languages. A
+player takes its locale from its `language` attribute, or from the nearest
+`lang`. [Chapter 10](10-languages.md) explains how you register a locale
+and how the player picks one.
 
 ### Labels
 
-Every text a control shows, and every name it gives itself, is an attribute
-of that control. The attribute wins over the player's language. Each state
-has its own attribute: `label-play`, `label-pause`, `label-replay`.
+Every text a control shows, and every accessible name it has, is a
+`label` attribute of that control. The attribute overrides the player's
+locale. Each state has its own attribute: `label-play`, `label-pause`,
+`label-replay`.
 
 A label can contain a value in braces: `label="Enrere {seconds} segons"`. A
 name in braces the control does not know stays as written.
@@ -594,12 +596,14 @@ name in braces the control does not know stays as written.
 <mbx-seek-bar label="Cerca" label-of="{current} de {duration}"></mbx-seek-bar>
 ```
 
+#### Track names
+
 The audio and subtitles menus name a track by the first of these it has:
 
 1. The name in the manifest (HLS `NAME`, DASH `Label`), or the label of a
    native track.
-2. The language's name in the player's language (see
-   [Languages](#languages)), else the page's (`lang` on `<html>`), else the
+2. The language's name in the player's locale (see
+   [Localization](#localization)), else the page's (`lang` on `<html>`), else the
    browser's. This needs `Intl.DisplayNames`, which Chromium 76 and 79 do
    not have.
 3. The language code.
@@ -609,6 +613,8 @@ The role `main` is not shown. Two tracks that read the same take a hint in
 parentheses: the audio channel layout ("Stereo", "5.1") when the engine
 gives one, then the role, then the place in the list. "Mono" and "Stereo"
 come from `label-mono` and `label-stereo` on the audio menu.
+
+#### Track badges
 
 A badge after the name marks a standard characteristic, from the engine's
 track functions.
@@ -623,11 +629,17 @@ track functions.
 The player draws `AD`, `SDH` and `CC` as a glyph. The label is the glyph's
 tooltip, and the text a screen reader says.
 
-The player says what changes in a live region that a screen reader reads:
-a play, a pause, a wait of over a second, a fatal error and a track change.
-It says a track change only after the first play. It says no error while
-an `mbx-error-screen` is inside, because the screen is an alert itself.
-Its phrases are attributes of the player, over its language.
+#### Live region announcements
+
+The player has an ARIA live region for screen readers. It announces a
+play, a pause, a wait of over a second, a fatal error and a track change.
+
+- It announces a track change only after the first play.
+- It announces no error while an `mbx-error-screen` is inside the player,
+  because the screen is an alert itself.
+- Each announcement is a `label` attribute of the player, which overrides
+  its locale.
+- `announce="off"` on the player turns the live region off.
 
 | Attribute             | English              | Said when                                 |
 | --------------------- | -------------------- | ----------------------------------------- |
@@ -640,6 +652,8 @@ Its phrases are attributes of the player, over its language.
 | `label-subtitles-off` | `Subtitles off`      | No subtitle shows. A forced one reads off |
 
 `{track}` is the track's name in the stream, else its language's name.
+
+#### Quality names
 
 The quality menu lists `engine.quality.selectable`, best first: what the
 browser can play, one entry per video stream. A name grows only as far as
@@ -675,7 +689,7 @@ screen reader reads it.
 The player's own icons are Mattebox's drawings: one filled path each, on a
 32-unit grid, so they scale to any size and take the text colour.
 
-### A control of your own
+### Write your own control
 
 Any element inside the bar is a control. It shows in the row where the page
 put it. It finds its player the way the player's own controls do:
@@ -686,19 +700,18 @@ put it. It finds its player the way the player's own controls do:
 - `open` on itself while it shows a popup, so the bar does not fade.
 - A real `<button>` for anything Space must activate. The bar leaves Space to a focused button.
 
-A control gets nothing else, and the player's own controls use nothing
-else. A control of the player that needed more would be a bug in this API.
+The player's own controls use only this API.
 
 `@mattebox/player-diagnostics` and `@mattebox/player-cast` are controls
 written this way, in packages of their own. Chapter 05 covers the
 diagnostics, and [Casting](#casting) covers the cast.
 
-### Items of your own in a menu
+### Add items to a menu: menuAddition()
 
-A menu draws what its children add. Put an element inside
+A menu renders the items its child elements return. Put an element inside
 `<mbx-subtitles-menu>`, or inside any other menu, and give it a
-`menuAddition()` method. The menu draws the items as it draws its own: the
-same keys, the same check mark, the same part names.
+`menuAddition()` method. The menu renders the items like its own: the same
+keys, the same check mark, the same part names.
 
 ```html
 <mbx-subtitles-menu>
@@ -748,9 +761,11 @@ customElements.define('my-sign-language', MySignLanguage);
 
 `@mattebox/player-live-captions` and
 `@mattebox/player-subtitle-translation` add to the subtitles menu this way.
-The menu knows neither of them.
+The menu imports neither package.
 
-### The bar
+### The control bar
+
+#### Auto-hide
 
 The bar fades on one timer. Any pointer movement or press, any key, and the
 start of playback restart the timer for `idle-ms`. When the timer ends, the
@@ -763,6 +778,8 @@ bar hides, except in four cases:
 
 The bar never tracks whether the pointer is over it. The fade respects
 `prefers-reduced-motion`.
+
+#### Responsive collapse: the priority attribute
 
 A narrow bar hides controls from its buttons row instead of overflowing.
 Each child has a `priority`, and the bar hides the highest number first:
@@ -794,11 +811,15 @@ control. `mbx-speed-menu[collapsed]` is therefore the page's to style. A
 page with its own breakpoints sets every priority to 0 and writes container
 queries on the player.
 
+#### Fullscreen
+
 Fullscreen goes on the player itself. Every control placed inside stays
 visible, and `mattebox-player:fullscreen` matches. The player also sets
 `fullscreen` on itself, for the Safari versions that only have the prefixed
 API. `mattebox-player[fullscreen] > video` is where a page lifts a height
 limit it set on the video.
+
+#### Subtitle position and style
 
 The subtitles are the browser's own cues on the video. The bar moves the
 active cues above itself while it shows. When it hides, they rest one line
@@ -822,6 +843,8 @@ System Settings, under Accessibility, Captions
 ([`caption_style_mac.mm`](https://chromium.googlesource.com/chromium/src/+/main/ui/native_theme/caption_style_mac.mm)).
 `subtitle-size` works there, and Chrome on Windows applies both attributes.
 
+#### Live streams
+
 On a live stream, the seek bar shows the availability window and marks the
 edge. The live button seeks to the edge on a click. The time and the hover
 preview show the wall clock when the stream has an anchor (a program date
@@ -831,6 +854,8 @@ edge.
 A window shorter than `live-window` buffer goals gets no seek bar, because
 the viewer has no range to seek in. The live button then stays red and
 disabled.
+
+#### Keyboard shortcuts
 
 Every control is reachable with the keyboard, and every control has a name.
 The sliders announce their value in words. While focus is inside the
@@ -848,12 +873,16 @@ player, these keys work from every control:
 | Up, Down, Page keys, Home, End | On a slider, moves it by its step, by its page, or to its end                 |
 | Up, Down, Home, End, Escape    | In a menu, moves the selection. Escape goes back a page, then closes the menu |
 
+#### Click and tap on the video
+
 A click on the video plays or pauses. A tap does not: on a touch screen, a
 tap on the picture shows the bar while it is hidden and hides it while it
 shows, as on a phone's own players. The player tells a tap from a click by
 the pointer's type, not by the device, so a laptop with a touch screen
 gets both. `tap-plays` on the bar gives a tap the click's play and pause
 back. During a cast a tap plays and pauses, since the bar stays.
+
+#### Menus and panels
 
 A menu stays open after a choice, on the page the choice was made on, and
 the check moves. It closes on Escape, on a press on its button, or on a
@@ -864,6 +893,8 @@ nothing else: it does not play or pause. A panel is a child of the player
 that carries `open`, as `<mbx-transcript>` and `<mbx-playlist>` do. The bar
 removes the attribute. Give a panel of your own the same attribute and it
 closes the same way.
+
+#### Focus and key handling
 
 Under `custom` the player sets
 `tabindex="0"` on itself, so the shortcuts still work after a click on the
@@ -894,11 +925,15 @@ The live button needs more than its namespace. `full` has both live stages,
 so `engine.live` exists for a VOD stream too. A stream is live when it has
 an availability window, so the button shows only after `edge` is set.
 
+## Thumbnails
+
 Native controls do not report the scrub position, so thumbnails have no
 preview there.
 
 - Under `controls="native"`, the `thumbnails` attribute loads the track and the player draws nothing. The app calls `engine.thumbnails.at(time)`.
 - Under `controls="custom"`, the preview of the seek bar shows a picture above the pointer, scaled to `--mbx-preview-width`, 160px by default.
+
+## Seek keys: the key-mode attribute
 
 On a TV, a seek per key press stutters. `key-mode="preview"` on the seek
 bar makes the keys aim instead:
@@ -909,6 +944,8 @@ bar makes the keys aim instead:
 - Escape, Back, or a click outside the seek bar drops the target.
 
 The default, `key-mode="instant"`, seeks on every key.
+
+## Seek preview pictures: the preview attribute
 
 The preview's picture comes from the sources in the seek bar's `preview`
 attribute, in order of preference. The first one that answers for
@@ -926,6 +963,8 @@ chapter.
 A decoded I-frame comes from `engine.trick.frameAt`. It needs an I-frame
 track, WebCodecs, and clear fMP4. A tile comes from `engine.thumbnails`.
 
+## Trick play: scrub and scan
+
 A drag on the seek bar scrubs when the session has an I-frame track. The
 video pauses and shows the I-frame at each position, and the release seeks
 there. `scrub="false"` on the seek bar turns this off. Without scrubbing,
@@ -941,6 +980,8 @@ direction around the play button:
 <mbx-play-button></mbx-play-button>
 <mbx-scan-button></mbx-scan-button>
 ```
+
+## Chapters
 
 Chapters come from the engine when the session holds some, and from a text
 track of kind `chapters` on the video otherwise. There are four ways to add
@@ -999,7 +1040,7 @@ Two rules make this work:
 Part names are public API. A release can add names. A name is only renamed
 in a major version.
 
-### Size
+### Font size scaling
 
 Every size in the controls is an em of the player's font size, which is
 16 pixels. One rule scales the whole interface: the buttons, the bar, the
@@ -1013,11 +1054,12 @@ mattebox-player {
 
 Borders and outlines stay one or two pixels at every size.
 
-### Size tiers
+### Layout tiers: compact, regular, wide
 
 The player measures its own box and sets `layout` on itself. The controls
-draw for that tier. The box decides, not the screen: a small embed on a
-desktop page is compact, and a phone in fullscreen is not.
+draw for that tier. The tier depends on the player's box, not on the
+screen: a small embed on a desktop page is compact, and a phone in
+fullscreen is not.
 
 | Tier      | When                                     | What the controls do                                                                                                                                                                          |
 | --------- | ---------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -1093,7 +1135,7 @@ when there is no drawer, and the control then draws its own sheet.
 const close = player.drawer([list], { label: 'Episodes', dismiss: () => close?.() });
 ```
 
-### Tokens
+### CSS custom properties
 
 Custom properties set on the player are inherited by every control:
 `--mbx-surface`, `--mbx-text`, `--mbx-muted`, `--mbx-accent`, `--mbx-error`,

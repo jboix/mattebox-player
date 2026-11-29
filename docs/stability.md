@@ -21,7 +21,7 @@ You can rely on these, within the rules above:
 | Surface                                                                   | Where                                                 |
 | ------------------------------------------------------------------------- | ----------------------------------------------------- |
 | The `<mattebox-player>` attributes, properties, and events                | [Chapter 03](guide/03-the-element.md)                 |
-| The control elements, their attributes, parts, and CSS custom properties  | [Chapter 03](guide/03-the-element.md#the-controls)    |
+| The control elements, their attributes, parts, and CSS custom properties  | [Chapter 03](guide/03-the-element.md#custom-controls) |
 | The handler chain and the `Handler` contract of `@mattebox/player-core`   | [Chapter 02](guide/02-handlers.md)                    |
 | The CDN file names, the `matteboxPlayer` global, and the integrity hashes | [Chapter 04](guide/04-cdn.md)                         |
 | The diagnostics elements and the report format                            | [Chapter 05](guide/05-diagnostics.md)                 |

@@ -20,7 +20,7 @@ From a script tag, load `dist/cdn/mattebox-player-preferences.min.js` after
 the engine and the player (see [04 CDN](04-cdn.md)). The global is
 `matteboxPlayerPreferences`.
 
-## The element
+## The mbx-preferences element
 
 Place `<mbx-preferences>` anywhere inside the player. It renders nothing.
 
@@ -91,7 +91,7 @@ The entry is JSON with a version, `{ "version": 1, "values": { … } }`. An
 entry of another version is ignored. Every storage call sits in `try`, so a
 browser that blocks storage keeps the choices in memory.
 
-## The store
+## The store: preferences()
 
 `preferences()` gives the store. The same key gives the same object, so every
 player and element of the page share it.
@@ -118,7 +118,7 @@ preferencesOf(document.querySelector('mattebox-player'));
 `storage` takes any object with `getItem` and `setItem`: sessionStorage, or
 your own, such as one over a cookie or a server.
 
-## Keys of your own
+## Custom keys
 
 An element of your own adds its keys to the `Preferences` type through
 declaration merging, under a prefix of its name:

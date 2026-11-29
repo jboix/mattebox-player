@@ -15,7 +15,7 @@ npm install @mattebox/player-diagnostics @mattebox/player mattebox
 the player's public types only, like a control of the page's own in
 chapter 03. The import registers `<mbx-diagnostics>` and nothing else.
 
-## In the bar
+## Button in the control bar
 
 ```html
 <mattebox-player src="https://example.com/vod/master.m3u8" controls="custom">
@@ -45,7 +45,7 @@ Escape closes the panel, and so does a pointer press outside it.
   beside Retry. It opens the panel over the error, so you can copy the
   report of the error that just happened.
 
-## Under the video
+## Inline panel
 
 Anywhere else inside the player, the element is the panel itself: open,
 and in the flow of the page. Under native controls, that puts it under the
@@ -59,7 +59,7 @@ picture:
 
 The element has `inline` in that position.
 
-## The pages
+## Panel pages
 
 | Page     | What it shows                                                                                                                                                                                                                                                                                                                                                                                                                                    |
 | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -76,11 +76,11 @@ without the panel.
 The sampler runs twice a second while the element is attached, panel open
 or closed. The counts therefore cover the whole session.
 
-A native session has no engine, and the element does not invent one. The
+A native session has no engine. The
 playback page and the buffer, stall and frame charts read the video. The
 other pages and charts say that there is no engine.
 
-## The report
+## report() and the report event
 
 `element.report()` returns one plain object with:
 
@@ -92,7 +92,7 @@ other pages and charts say that there is no engine.
 - The browser's support, when the element probed it.
 - The trace of the session, as the element kept it.
 - The page's trackers, with their session and device ids. See
-  [chapter 13](13-trackers.md#session-and-device-ids).
+  [chapter 13](13-trackers.md#sessionid-and-deviceid).
 
 The Copy button puts the same report on the clipboard.
 
@@ -120,7 +120,7 @@ player.addEventListener('report', (event) => {
 });
 ```
 
-## Attributes, parts, tokens
+## Attributes, CSS parts and custom properties
 
 | Attribute      | What it does                                                                          |
 | -------------- | ------------------------------------------------------------------------------------- |
@@ -133,10 +133,10 @@ player.addEventListener('report', (event) => {
 The keys on the pages and the names of the tabs are technical English, with
 no attribute. The panel is for an integrator, and a viewer never opens it.
 
-The four attributes above also come in the player's languages, as
-`@mattebox/player-diagnostics/locales/<language>`, which you register with
-the player's words. The ids are in the `DiagnosticsMessages` type. See the
-player guide, chapter 03, "Languages".
+The package ships the four labels above in the player's languages, as
+`@mattebox/player-diagnostics/locales/<language>`. Register them with the
+player's locales. The message ids are in the `DiagnosticsMessages` type.
+See [chapter 10](10-languages.md).
 
 The icon is the `icon` slot. The element shows its own icon when the slot
 is empty.

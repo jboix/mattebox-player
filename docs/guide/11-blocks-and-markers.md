@@ -1,14 +1,17 @@
 # 11 Blocks and markers
 
-Your content API knows things a stream does not carry: where the credits
-are, which parts must not play, and why a programme does not play at all.
-Markers name ranges of a programme. A block replaces the whole programme
-with the reason, in the viewer's language.
+Markers and blocks are data from your content API that a stream does not
+carry.
+
+- A marker is a time range of the programme with a kind: opening credits,
+  closing credits, or a range that must not play.
+- A block stops the load and shows a title and a message in the player's
+  locale, such as a geoblock.
 
 A [connector](09-connectors.md) can return both, and the player
 applies them for you.
 
-## Markers
+## Markers: player.markers
 
 Markers are ranges of the media that you name from your own content API:
 the opening and closing credits, a recap, or a part that must not play.
@@ -28,7 +31,7 @@ player.markers.set([
 | `opening-credits` | `<mbx-marker-button>` shows "Skip intro" inside the range                                                                                                             |
 | `closing-credits` | `<mbx-marker-button>` shows "Skip credits" inside the range, unless the player carries `upnext`                                                                       |
 | `blocked`         | Playback never enters the range: the player moves past its end. The seek bar shows a hollow in the track there, and its preview shows the `label`, or "Not available" |
-| Any other word    | `<mbx-marker-button>` shows "Skip" and the marker's `label`                                                                                                           |
+| Any other value   | `<mbx-marker-button>` shows "Skip" and the marker's `label`                                                                                                           |
 
 - Set the markers after `src`: a new source clears them.
 - `player.markers.list` gives them by start, and `player.markers.within(time)`
@@ -36,14 +39,13 @@ player.markers.set([
 - `markerschange` fires when the list changes, with the list as `detail`.
 - `blocked` fires each time the player moves past a blocked range, with
   the marker as `detail`. Show a notice there if your viewers need one.
-- A `label` can be given by language, as a block's words are: see
-  [Blocks](#blocks).
+- A `label` takes a string or an object of strings by language tag, as a
+  block's title does. See [Blocks](#blocks-playerblock).
 
-## Blocks
+## Blocks: player.block()
 
-`block()` shows why the programme does not play, such as a geographic or an
-age restriction, and stops the load. Your content API gives the reason, and
-you give the player its words:
+`block()` stops the load and shows why the programme does not play, such
+as a geographic or an age restriction. Pass the title and the message:
 
 ```ts
 player.block({
@@ -58,12 +60,12 @@ player.block({
 
 - `<mbx-error-screen>` shows the title and the message, with no retry.
   Under native controls, the row under the video shows them.
-- Each text is a string, or the same words by language tag. The player
-  reads them in its own language: the tag, then its language alone, then
-  `en`, then the first entry. They change with `language`, as the
-  controls' words do.
-- Without a `title`, the title is the player's word for "Not available",
-  in the player's language.
+- `title` and `message` each take a string, or an object of strings by
+  language tag. The player picks an entry in this order: its full tag, the
+  language subtag, `en`, then the first entry. The text updates when
+  `language` changes, as the labels do.
+- Without a `title`, the title is the player's "Not available" message, in
+  the player's locale.
 - A new `src` or `sources` clears the block, as it clears the markers.
   `unblock()` clears it too. Nothing plays until a source loads: set one,
   or call `retry()`.

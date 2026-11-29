@@ -4,7 +4,7 @@ This chapter explains the handler chain: how the core decides the type of
 a source, how a handler takes a source, and what happens when the engine
 refuses one.
 
-## A source
+## The Source type
 
 A source is a URL and, when known, a MIME type. It can carry its own DRM
 servers.
@@ -39,7 +39,7 @@ unknown extension gives no type. The core never sends a HEAD request.
 
 `inferType(url)` is exported for a page that resolves sources itself.
 
-## The chain
+## The handler chain
 
 The core asks the handlers in order. A handler answers `canHandle` like
 `canPlayType`: `probably`, `maybe`, or the empty string. The first handler
@@ -73,7 +73,7 @@ resolved. The result is the `Session` that the player holds and that
 A control reads what is playing from `session.source`. The `src` attribute
 of the element is the page's input, and it has no type.
 
-## The two handlers
+## matteboxHandler and nativeHandler
 
 | Handler           | `canHandle`                                                                               | `handle`                                                                       |
 | ----------------- | ----------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
@@ -112,7 +112,7 @@ The handler builds the engine at the first `canHandle`, because `accepts`
 is a method of the engine instance. That first call therefore builds every
 stage.
 
-## Native HLS
+## Native HLS: nativeHandler options
 
 `nativeHandler` takes two options.
 
@@ -149,7 +149,7 @@ With `drm`, the handler calls `attachEme(video, drm)` before it sets `src`.
 attachment as `session.eme`, and the core reports its errors on the `error`
 event.
 
-### A seek before the first frame
+### Seek before the first frame (WebKit bug 261512)
 
 Apple's WebKit loses a seek made before the first frame of a source it
 plays itself. Playback then starts at 0, and no later seek moves it.
@@ -197,7 +197,7 @@ The target must play the URL without the engine. A FairPlay stream does not
 play on the target: the key session the engine opens does not answer the
 target's own key request.
 
-## Fallthrough
+## Fallthrough on MANIFEST_UNSUPPORTED
 
 The engine reports `MANIFEST_UNSUPPORTED` in three cases:
 
@@ -258,7 +258,7 @@ The handlers apply the `drm` of a source over their own options:
 Each source is a new attach, so no setting of a failed source reaches the
 next one.
 
-## Loading replaces
+## Concurrent loads
 
 `load` disposes the current session before it runs the chain. A player
 that switches streams only calls `load`.
@@ -270,7 +270,7 @@ is the one `player.session` returns.
 
 Read `player.session`, not the resolved value, when two loads can overlap.
 
-## Errors
+## The error event
 
 Every error arrives on one event with one shape: the engine's errors and
 the `MediaError` of the video.

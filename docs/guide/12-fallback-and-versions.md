@@ -1,11 +1,11 @@
 # 12 Fallback and versions
 
-A programme can have more than one source: the same picture in two
-formats, at two CDNs, or in another version such as sign language. The
-player tries the sources in order until one plays, and offers the versions
-in its video menu.
+A programme can have several sources: the same video in two formats or at
+two CDNs, and other versions of the video such as sign language. The
+player tries the sources in order until one plays. It lists the versions
+in `<mbx-video-menu>`.
 
-## Fallback
+## Source fallback
 
 You list the sources in order, as `<source>` children or in the `sources`
 property. The player plays the first one a handler takes. A source that
@@ -31,10 +31,10 @@ player.sources = [
 [chapter 03](03-the-element.md#several-sources) the attributes of a
 `<source>`.
 
-## Versions of the picture
+## Video versions: mbx-video-track
 
-A source can name other versions of its picture at their own URLs, such as
-a sign-language version. `<mbx-video-menu>` lists them after the video
+A source can declare other versions of its video at their own URLs, such
+as a sign-language version. `<mbx-video-menu>` lists them after the video
 tracks of the manifest. You declare them as `<mbx-video-track>` children,
 which apply to the `src` attribute and the `<source>` children:
 

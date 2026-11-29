@@ -16,7 +16,7 @@ The [guide](guide/README.md) explains how to use them.
 | `@mattebox/player-playlist`             | The playlist, its controls and the up next card                                                                                                                               | The player (peer, types only)                                |
 | `@mattebox/player-preferences`          | `<mbx-preferences>` and the store of the viewer's preferences                                                                                                                 | The player (peer, types only), the engine (peer)             |
 | `@mattebox/player-ads`                  | The ads of each player, VAST and VMAP, the beacons, the three ad elements                                                                                                     | The player (peer, types only), the engine (peer)             |
-| `@mattebox/player-live-captions`        | `<mbx-live-captions>`, the words the browser recognizes in the video's sound, and `<mbx-live-captions-item>`, their item in the subtitles menu                                | The player (peer, types only), the engine (peer, types only) |
+| `@mattebox/player-live-captions`        | `<mbx-live-captions>`, the captions the browser's speech recognition generates from the video's audio, and `<mbx-live-captions-item>`, their item in the subtitles menu       | The player (peer, types only), the engine (peer, types only) |
 | `@mattebox/player-subtitle-translation` | `<mbx-subtitle-translation>`, the subtitles translated by the browser into a language the stream lacks, and `<mbx-subtitle-translation-items>`, its row in the subtitles menu | The player (peer, types only), the engine (peer, types only) |
 | `@mattebox/player-360`                  | `<mbx-360>`, a 360° picture drawn on the inside of a sphere with WebGL                                                                                                        | The player (peer, types only), the engine (peer, types only) |
 | `@mattebox/player-transcript`           | `<mbx-transcript>`, the subtitles of a programme as a list of lines with a search                                                                                             | The player (peer), the engine (peer)                         |
@@ -82,10 +82,10 @@ lists in a native session, and the DRM badge reads `session.eme`. The player ref
 control takes its parameters and its labels as attributes, and its icon
 through a slot.
 
-A label the page did not set comes from the player's language:
-`player.message(id)`, from the words a page registered with
+A label the page did not set comes from the player's locale:
+`player.message(id)`, from the locales a page registered with
 `MatteboxPlayerElement.addLocale`. The registry is one per page, inside the
-player. Each package ships its own words as `locales/<language>` entries, so
+player. Each package ships its own locales as `locales/<language>` entries, so
 the extensions need no runtime import of the player. A control renders again
 on `localechange`.
 

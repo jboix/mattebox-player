@@ -4,14 +4,15 @@
 </h1>
 
 Live captions for the
-[Mattebox player](https://github.com/jboix/mattebox-player): the browser
-recognizes what is said in the video and writes it over the picture.
+[Mattebox player](https://github.com/jboix/mattebox-player). It generates
+captions from the video's audio with the browser's speech recognition
+(Web Speech API) and draws them over the video.
 
-- The words appear as they are said and roll up, five words a line, two lines at most.
-- Recognition runs on the device. No sound leaves it unless you allow a server.
-- The viewer turns live captions on from the subtitles menu, where a badge says a machine wrote them.
-- They follow the subtitle size and background chosen in the subtitles menu.
-- Chrome is the one browser that recognizes speech from a video today. Elsewhere nothing shows.
+- The captions are roll-up captions: two lines at most, five words per line.
+- Recognition runs on the device. The browser sends the audio to a server only when you set `cloud`.
+- The viewer turns live captions on in the subtitles menu. The item has a badge, "Generated automatically from speech".
+- `subtitle-size` and `subtitle-background` on the player apply.
+- Chrome is the only browser that recognizes speech from a media track today. In other browsers the menu has no item.
 
 ```sh
 npm install @mattebox/player-live-captions @mattebox/player mattebox

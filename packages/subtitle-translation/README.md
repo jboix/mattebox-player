@@ -4,15 +4,16 @@
 </h1>
 
 Subtitle translation for the
-[Mattebox player](https://github.com/jboix/mattebox-player): the browser
-translates the subtitles into a language the stream does not have.
+[Mattebox player](https://github.com/jboix/mattebox-player). It translates
+the subtitle track that shows into another language with the browser's
+Translator API.
 
-- The translation runs on the device, with the browser's Translator API. No text leaves it.
-- The subtitles menu gains one row, named after the track that shows: "Translate from English". The bar gains no button.
-- The row is there only while a track that can be translated shows, and that track stays checked.
-- A notice over the picture says a machine translated the words.
-- The subtitles stay the browser's own cues, in the size and background chosen in the menu.
-- Chrome 138 and Edge 148 have the API, on a desktop. Elsewhere the menu shows no row.
+- The translation runs on the device. The page sends no subtitle text to a server.
+- The subtitles menu gets one row for the showing track, such as "Translate from English". The bar gets no button.
+- The row shows only while a translatable track shows. That track stays checked.
+- A notice over the video says that the browser translated the subtitles automatically.
+- The cues are translated in place, so `subtitle-size` and `subtitle-background` still apply.
+- Chrome 138 and Edge 148 have the Translator API, on desktop only. In other browsers the menu has no row.
 
 ```sh
 npm install @mattebox/player-subtitle-translation @mattebox/player mattebox
@@ -36,4 +37,4 @@ npm install @mattebox/player-subtitle-translation @mattebox/player mattebox
 ```
 
 The [guide chapter](https://github.com/jboix/mattebox-player/blob/main/docs/guide/18-subtitle-translation.md)
-lists the attributes, the languages and the limits.
+lists the attributes, the target languages and the limits.
