@@ -165,6 +165,8 @@ export class Mbx360 extends HTMLElement {
   declare private failed: Unavailable | null;
   /** The subtitles the caption layer shows for the view. */
   declare private said: string;
+  /** The cues behind the words said, kept while a browser drops them from `activeCues`. */
+  declare private cues: TextTrackCue[];
   /** The canvas holds a frame of the current source. */
   declare private drawn: boolean;
   /** The source played or seeked since it loaded: a video then no longer shows its poster. */
@@ -213,6 +215,7 @@ export class Mbx360 extends HTMLElement {
     this.encrypted = false;
     this.failed = null;
     this.said = '';
+    this.cues = [];
     this.drawn = false;
     this.started = false;
     this.device = null;
@@ -964,13 +967,26 @@ export class Mbx360 extends HTMLElement {
    * caption layer, as plain text. None on the split screen.
    */
   private subtitles(media: HTMLMediaElement): void {
-    const lines: string[] = [];
+    let cues: TextTrackCue[] = [];
     for (const track of Array.from(this.split ? [] : media.textTracks)) {
       if (track.mode !== 'showing') continue;
-      for (const cue of Array.from(track.activeCues ?? [])) {
-        const text = (cue as TextTrackCue & { text?: string }).text;
-        if (text !== undefined) lines.push(text.replace(/<[^>]*>/g, ''));
-      }
+      cues.push(...Array.from(track.activeCues ?? []));
+    }
+    // WebKit takes a cue out of `activeCues` for a moment when the player
+    // moves its line, as the bar shows and hides. The cue is still on its
+    // showing track and in its time, so the view keeps it, and the text
+    // does not blink.
+    if (cues.length === 0 && !this.split) {
+      const time = media.currentTime;
+      cues = this.cues.filter(
+        (cue) => cue.track?.mode === 'showing' && cue.startTime <= time && time < cue.endTime,
+      );
+    }
+    this.cues = cues;
+    const lines: string[] = [];
+    for (const cue of cues) {
+      const text = (cue as TextTrackCue & { text?: string }).text;
+      if (text !== undefined) lines.push(text.replace(/<[^>]*>/g, ''));
     }
     this.say(lines.join('\n'));
   }
