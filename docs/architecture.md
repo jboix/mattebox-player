@@ -77,7 +77,8 @@ picture. The player appends nothing in any mode: `native` is the video with
 the browser's controls and nothing else, and `none` hides every child but
 the video.
 
-Each control finds the nearest player above it. It reads `video`, `engine`,
+Each control finds the nearest player above it, or the one its `for`
+attribute names when the page places it outside the player. It reads `video`, `engine`,
 `player` and `error` from the player, and listens to `sourcechange`. It
 uses nothing else. A page's own element inside the bar is a control in the
 same way.

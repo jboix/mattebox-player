@@ -32,7 +32,7 @@ transcript:
 
 | Element                 | What it does                                                                   |
 | ----------------------- | ------------------------------------------------------------------------------ |
-| `mbx-transcript`        | The panel. Place it inside the player, next to the video                       |
+| `mbx-transcript`        | The panel. Place it inside the player, next to the video, or beside the player |
 | `mbx-transcript-button` | Opens and closes the panel. Place it in the bar. It hides where no panel works |
 
 - `transcript()` adds the engine's `transcript` stage to the stack, whatever
@@ -61,6 +61,66 @@ viewer scrolls. A part that is not loaded is one row, "Load more lines".
 In a compact player the panel is a sheet at the foot of the player. With
 `drawer` on the player it opens over the page (see
 [chapter 03](03-the-element.md#the-drawer)).
+
+## The transcript beside the video
+
+Place `<mbx-transcript>` outside the player and name the player with `for`.
+The panel is then a box of your page, shown all the time.
+
+```html
+<div class="watch">
+  <mattebox-player id="main" src="…" controls="custom">
+    <mbx-control-bar>
+      <mbx-play-button></mbx-play-button>
+      <mbx-seek-bar></mbx-seek-bar>
+    </mbx-control-bar>
+  </mattebox-player>
+  <mbx-transcript for="main"></mbx-transcript>
+</div>
+```
+
+```css
+.watch { display: grid; grid-template-columns: minmax(0, 1fr) 22em; }
+.watch > mbx-transcript { height: 0; min-height: 100%; }
+```
+
+- Your CSS gives the panel its place and its size. The two rules above give it the height of the video. See [A panel beside the video](03-the-element.md#a-panel-beside-the-video).
+- The panel has `outside` on itself. It has no Close button, takes no focus, and covers nothing.
+- It loads the lines without a press, follows the spoken line, and seeks on a press on a line.
+- A search marks its matches on the seek bar of the player it names.
+- `open` does nothing there. Escape closes the language menu, then clears the search, and is your page's key after that.
+- `<mbx-transcript-button>` hides, because the panel already shows.
+- Where the source has no transcript, and while the player it names is not in the page, the panel shows "No transcript is available." in place of the lines. `label-unavailable` changes the words. `mbx-transcript[unavailable] { display: none }` hides the panel instead.
+- Fullscreen shows the player alone. See [Fullscreen with a panel outside](03-the-element.md#fullscreen-with-a-panel-outside).
+
+The panel is dark, as the player is, whatever the page. `color-scheme` on
+the element chooses:
+
+```css
+mbx-transcript { color-scheme: light; }
+mbx-transcript { color-scheme: inherit; } /* light or dark, as your page */
+```
+
+The light colours need `light-dark()`: Chrome 123, Safari 17.5, Firefox 120.
+An older browser keeps the dark panel.
+
+The player's custom properties do not reach a panel outside it. The
+panel sets these on itself, and a rule of yours on the element replaces
+them:
+
+| Custom property | What it colours              | Dark                        | Light                     |
+| --------------- | ---------------------------- | --------------------------- | ------------------------- |
+| `--mbx-surface` | The ground                   | `#1c1c20`                   | `#ffffff`                 |
+| `--mbx-text`    | The text                     | `#f3ede4`                   | `#1c1c20`                 |
+| `--mbx-muted`   | The times and the notices    | `#aaa49a`                   | `#5f5c5a`                 |
+| `--mbx-accent`  | The dot and the focus ring   | `#e0543c`                   | `#b23a23`                 |
+| `--mbx-tint`    | The spoken line, the field   | `rgba(255, 255, 255, 0.1)`  | `rgba(28, 28, 32, 0.07)`  |
+| `--mbx-line`    | The rules and the scrollbar  | `rgba(255, 255, 255, 0.16)` | `rgba(28, 28, 32, 0.16)`  |
+| `--mbx-mark`    | The matched text of a search | `rgba(243, 237, 228, 0.3)`  | `rgba(224, 84, 60, 0.28)` |
+
+`--mbx-radius` and `--mbx-font` apply too. Inside the player, `--mbx-tint`,
+`--mbx-line` and `--mbx-mark` are read from the player when you set them there. The
+parts have the same names inside and outside.
 
 ## Availability by source
 
@@ -160,6 +220,8 @@ A range with a `blocked` marker (see
 | Attribute     | On               | What it does                                                              |
 | ------------- | ---------------- | ------------------------------------------------------------------------- |
 | `open`        | `mbx-transcript` | The panel shows. Set or remove it yourself to open or close               |
+| `for`         | both             | The `id` of the player, for an element outside it                         |
+| `outside`     | `mbx-transcript` | Set by the panel while `for` places it outside its player. Read it        |
 | `unavailable` | `mbx-transcript` | Set by the panel where no transcript can show. Read it, do not set it     |
 | `label`       | both             | The heading and the button's name, "Transcript"                           |
 | `label-*`     | `mbx-transcript` | The other labels. See [Labels and localization](#labels-and-localization) |
@@ -200,10 +262,14 @@ Each label is also an attribute of `mbx-transcript`:
 | `label-partial`       | Loading more lines. A search covers the lines loaded so far. |
 | `label-choose`        | Choose a language to read the transcript.                    |
 | `label-empty`         | This language has no lines.                                  |
+| `label-unavailable`   | No transcript is available.                                  |
 
 ## CSS parts
 
-The panel reads the `--mbx-*` custom properties of the player. Its parts:
+The panel reads the `--mbx-*` custom properties of the player. Outside the
+player it sets its own. See
+[The transcript beside the video](#the-transcript-beside-the-video). Its
+parts:
 
 | Part                                             | What it is                                           |
 | ------------------------------------------------ | ---------------------------------------------------- |

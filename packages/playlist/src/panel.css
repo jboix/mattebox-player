@@ -18,19 +18,26 @@
 :host([open]) {
   display: flex;
 }
-/* The heading and Close, then the controls on a row of their own. */
+/* The heading, the controls and Close share one row, in every place the
+   list is shown. A long heading is cut. */
 [part~="header"] {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
   padding: 0.2857em 0.5714em;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+  border-bottom: 1px solid var(--mbx-line, rgba(255, 255, 255, 0.12));
 }
 [part~="controls"] {
   display: flex;
-  flex: 0 0 100%;
+  flex: none;
   align-items: center;
-  padding-top: 0.5714em;
+}
+/* A line between the controls and Close: one acts on the list, the other leaves it. */
+[part~="controls"]::after {
+  content: "";
+  width: 1px;
+  height: 1.7143em;
+  margin: 0 0.2857em;
+  background: var(--mbx-line, rgba(255, 255, 255, 0.16));
 }
 /* The panel's text is a size under the bar's, and its buttons keep the bar's measure. */
 [part~="button"] {
@@ -80,7 +87,7 @@
   cursor: pointer;
 }
 [part~="item"]:hover {
-  background: rgba(255, 255, 255, 0.12);
+  background: var(--mbx-tint, rgba(255, 255, 255, 0.12));
 }
 /* The item that plays carries a dot, as the checked item of the player's
    menus does; every row keeps the dot's room, so the rows line up. */
@@ -109,7 +116,7 @@
   margin-right: 0.7143em;
   border-radius: 2px;
   object-fit: cover;
-  background: rgba(255, 255, 255, 0.08);
+  background: var(--mbx-tint, rgba(255, 255, 255, 0.08));
 }
 [part~="item-text"] {
   display: flex;
@@ -148,27 +155,16 @@
 :host([layout="compact"]) [part~="list"] {
   background: rgb(28, 28, 32);
 }
-/* A compact player is short, and the list needs its height: the heading,
-   the controls and Close share one row, Close last. A long heading is cut. */
+/* A compact player is short, and the list needs its height: the header is
+   thinner, and round at the top of the sheet. */
 :host([layout="compact"]) [part~="header"] {
-  flex-wrap: nowrap;
   padding: 0.125em 0.375em;
   border-radius: 0.75em 0.75em 0 0;
 }
-:host([layout="compact"]) [part~="controls"] {
-  flex: none;
-  padding-top: 0;
-}
-/* A line between the controls and Close: one acts on the list, the other leaves it. */
+/* The line keeps its measure at the sheet's text size. */
 :host([layout="compact"]) [part~="controls"]::after {
-  content: "";
-  width: 1px;
   height: 1.5em;
   margin: 0 0.25em;
-  background: rgba(255, 255, 255, 0.16);
-}
-:host([layout="compact"]) [part~="close"] {
-  order: 1;
 }
 /* A finger's measure, 44 pixels at the sheet's text size. */
 :host([layout="compact"]) [part~="button"] {
@@ -185,4 +181,43 @@
    covers the player still, and shows nothing of its own. */
 :host([in-drawer]) {
   background: none;
+}
+
+/* Outside the player, with `for`, the list is a box of the page: in the
+   flow, shown all the time, as wide and as tall as the page makes it. It
+   has no Close, since nothing closes it. */
+:host([outside]) {
+  position: static;
+  z-index: auto;
+  display: flex;
+  width: auto;
+  max-width: none;
+  background: var(--mbx-surface);
+  /* The player's tokens do not inherit outside it: the list sets them on
+     itself. A rule of the page on the element wins over these. */
+  --mbx-surface: #1c1c20;
+  --mbx-text: #f3ede4;
+  --mbx-muted: #aaa49a;
+  --mbx-accent: #e0543c;
+  --mbx-radius: 0.25em;
+  --mbx-font: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --mbx-tint: rgba(255, 255, 255, 0.1);
+  --mbx-line: rgba(255, 255, 255, 0.16);
+  /* Dark as the player is, whatever the page: `color-scheme: light` on the
+     element takes the light tokens below, where the browser has light-dark(). */
+  color-scheme: dark;
+}
+@supports (color: light-dark(#000, #fff)) {
+  :host([outside]) {
+    --mbx-surface: light-dark(#ffffff, #1c1c20);
+    --mbx-text: light-dark(#1c1c20, #f3ede4);
+    --mbx-muted: light-dark(#5f5c5a, #aaa49a);
+    --mbx-accent: light-dark(#b23a23, #e0543c);
+    --mbx-tint: light-dark(rgba(28, 28, 32, 0.07), rgba(255, 255, 255, 0.1));
+    --mbx-line: light-dark(rgba(28, 28, 32, 0.16), rgba(255, 255, 255, 0.16));
+  }
+}
+:host([outside]) [part~="close"],
+:host([outside]) [part~="controls"]::after {
+  display: none;
 }

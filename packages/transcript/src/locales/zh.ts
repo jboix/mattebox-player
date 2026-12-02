@@ -24,4 +24,5 @@ export default {
   transcriptPartial: '正在加载更多行。搜索范围为已加载的行。',
   transcriptChoose: '选择一种语言以阅读文字记录。',
   transcriptEmpty: '此语言没有内容。',
+  transcriptUnavailable: '没有可用的文字记录。',
 } satisfies TranscriptMessages;

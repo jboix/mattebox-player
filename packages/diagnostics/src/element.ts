@@ -28,7 +28,7 @@ import { CHART_TABS, createCharts } from './charts.js';
 import { setChildren } from './dom.js';
 import { bitrate, clock, fixed, ranges, rendition, share } from './format.js';
 import type { PlayerError, PlayerHost } from './host.js';
-import { findPlayer, whenPlayer } from './host.js';
+import { followPlayer } from './host.js';
 import { icon } from './icon.js';
 import type {} from './messages.js';
 import type { DiagnosticsReport, QoeFigures } from './report.js';
@@ -271,12 +271,10 @@ export class MbxDiagnostics extends HTMLElement {
   connectedCallback(): void {
     // In the bar, a button and a popup; anywhere else, the panel in flow.
     this.toggleAttribute('inline', this.parentElement?.localName !== 'mbx-control-bar');
-    const found = findPlayer(this);
-    if (found === null) return;
     this.cancel?.();
-    this.cancel = whenPlayer(found, (player) => {
-      if (!this.isConnected) return;
-      this.attach(player);
+    this.cancel = followPlayer(this, (player) => {
+      this.detach();
+      if (player !== null) this.attach(player);
     });
   }
 

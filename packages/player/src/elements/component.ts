@@ -1,12 +1,13 @@
 /**
  * What every control shares: finding its player, and letting go of it.
  *
- * A control attaches when it is connected inside a player, once the player
- * is defined and upgraded, and detaches when it is removed. Every listener
- * a control adds goes through `listen`, so detaching drops them all. A
- * control connected outside a player is inert. Moving one to another
- * player detaches and attaches again, so a framework that reorders
- * children is safe.
+ * A control attaches when it is connected and has a player, once the player
+ * is defined and upgraded, and detaches when it is removed or loses the
+ * player. Its player is the nearest one above it, or the one `for` names
+ * (`followPlayer`). Every listener a control adds goes through `listen`, so
+ * detaching drops them all. A control without a player is inert. Moving
+ * one to another player detaches and attaches again, so a framework that
+ * reorders children is safe.
  *
  * No class fields: the ES2015 build would lower them into helpers, and the
  * emit check bans helpers. State is declared, then assigned in the
@@ -14,11 +15,11 @@
  */
 import type { Mattebox } from 'mattebox';
 import type { PlayerHost } from '../host.js';
-import { findPlayer } from '../host.js';
+import { followPlayer } from '../host.js';
 import type { Messages } from '../messages.js';
-import { PLAYER } from '../tags.js';
 import type { Text } from '../text.js';
 import { textIn } from '../text.js';
+import OUTSIDE_STYLE from './outside.css?inline';
 
 export abstract class Component extends HTMLElement {
   declare protected player: PlayerHost | null;
@@ -31,33 +32,28 @@ export abstract class Component extends HTMLElement {
    */
   declare protected leaves: 'device' | 'remote' | null;
   declare private offs: Array<() => void>;
-  /** Bumped on every connect and disconnect, so a late upgrade attaches only to the current connection. */
-  declare private epoch: number;
+  /** Stops following the player, while the control is connected. */
+  declare private unfollow: (() => void) | null;
 
   constructor() {
     super();
     this.player = null;
     this.leaves = null;
     this.offs = [];
-    this.epoch = 0;
+    this.unfollow = null;
   }
 
   connectedCallback(): void {
-    const found = findPlayer(this);
-    if (found === null) return;
-    this.epoch += 1;
-    const epoch = this.epoch;
-    const attach = (): void => {
-      if (epoch !== this.epoch || !this.isConnected) return;
-      // Defined, and this instance upgraded: `media` is on the prototype.
-      customElements.upgrade(found);
-      if (!('media' in found)) return;
-      this.player = found as PlayerHost;
+    this.unfollow = followPlayer(this, (found, outside) => {
+      this.release();
+      if (found === null) return;
+      this.player = found;
       // The player's size tier, on the control itself: a shadow tree cannot
       // match an attribute of an ancestor in every browser, and with it
       // here a control's stylesheet says `:host([layout="compact"])`.
+      // Outside the player the page lays the control out, so it has no tier.
       const tier = (): void => {
-        const layout = found.getAttribute('layout');
+        const layout = outside ? null : found.getAttribute('layout');
         if (layout === null) this.removeAttribute('layout');
         else this.setAttribute('layout', layout);
       };
@@ -79,16 +75,29 @@ export abstract class Component extends HTMLElement {
         cast();
         this.render();
       });
+      // The player's tokens do not inherit outside it: the control sets them on itself.
+      if (outside && this.shadowRoot !== null) {
+        const tokens = document.createElement('style');
+        tokens.textContent = OUTSIDE_STYLE;
+        this.shadowRoot.prepend(tokens);
+        this.offs.push(() => {
+          tokens.remove();
+        });
+      }
       tier();
       cast();
-      this.attach(this.player);
-    };
-    if ('media' in found) attach();
-    else void customElements.whenDefined(PLAYER).then(attach);
+      this.attach(found);
+    });
   }
 
   disconnectedCallback(): void {
-    this.epoch += 1;
+    this.unfollow?.();
+    this.unfollow = null;
+    this.release();
+  }
+
+  /** Lets go of the player: every listener, then what the control undoes itself. */
+  private release(): void {
     for (const off of this.offs) off();
     this.offs = [];
     const player = this.player;

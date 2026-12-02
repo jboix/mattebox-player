@@ -24,4 +24,5 @@ export default {
   transcriptPartial: '読み込み中です。検索の対象は読み込み済みの行です。',
   transcriptChoose: '文字起こしを読む言語を選んでください。',
   transcriptEmpty: 'この言語には行がありません。',
+  transcriptUnavailable: '利用できる文字起こしはありません。',
 } satisfies TranscriptMessages;

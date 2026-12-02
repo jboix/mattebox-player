@@ -112,7 +112,9 @@ module.exports = [
     // element, its language probe, the recognizer, the capture and the
     // transcript measured 4.01 kB, 4.5 kB with the language the viewer
     // chose and the covered state, and 4.87 kB with the item it adds to the
-    // subtitles menu, which the player held before.
+    // subtitles menu, which the player held before. 4.16 kB once the
+    // player's caption layer drew the words, and 4.48 kB with the lookup
+    // that follows a `for` attribute, which every package carries a copy of.
     ignore: ['mattebox', '@mattebox/player'],
     brotli: true,
     limit: '5 kB',

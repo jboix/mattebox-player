@@ -14,6 +14,8 @@
  * - An item's `markers` attribute is its markers as JSON, such as
  *   `[{"start":640,"end":734,"kind":"closing-credits"}]`.
  * - Without children, the list is a script's, and the element shows it.
+ * - Outside the player, with `for`, the list is a box of the page. It shows
+ *   all the time, `open` and `pause-on-open` do nothing, and it has no Close.
  */
 import type { Messages } from '@mattebox/player';
 import BUTTON_STYLE from './button.css?inline';
@@ -114,7 +116,7 @@ export class MbxPlaylist extends PlaylistControl {
     this.close = this.control('close', () => {
       this.dismiss();
     });
-    // The header's own part name: a compact player draws it after the controls.
+    // The header's own part name: the list outside the player hides it.
     this.close.setAttribute('part', 'button close');
     const controls = el('div', 'controls');
     this.shuffle = this.control('shuffle', () => {
@@ -132,10 +134,9 @@ export class MbxPlaylist extends PlaylistControl {
       this.playlist?.next();
     });
     controls.append(this.shuffle, this.repeat, this.previous, this.next);
-    // The controls are in the header: a row under the heading on a large
-    // player, and the same row as the heading on a compact one, where the
-    // list needs the height.
-    header.append(this.heading, this.close, controls);
+    // The heading, the controls and Close share one row, in the order a
+    // viewer reads and tabs through them.
+    header.append(this.heading, controls, this.close);
     this.list = el('ol', 'list');
     this.list.addEventListener('keydown', (event) => {
       this.step(event);
@@ -147,6 +148,8 @@ export class MbxPlaylist extends PlaylistControl {
     });
     this.addEventListener('keydown', (event) => {
       if (event.key !== 'Escape' && event.key !== 'GoBack') return;
+      // Outside the player nothing closes: the key is the page's.
+      if (this.outside()) return;
       event.preventDefault();
       event.stopPropagation();
       this.dismiss();
@@ -159,6 +162,17 @@ export class MbxPlaylist extends PlaylistControl {
     node.append(icon(glyph));
     node.addEventListener('click', act);
     return node;
+  }
+
+  /** Whether the list is outside its player, where the page places it and it shows all the time. */
+  private outside(): boolean {
+    return this.hasAttribute('outside');
+  }
+
+  override connectedCallback(): void {
+    super.connectedCallback();
+    // A list beside the video may wait for its player: it shows its words until then.
+    if (this.player === null) this.render();
   }
 
   protected override attach(): void {
@@ -178,7 +192,7 @@ export class MbxPlaylist extends PlaylistControl {
     // A list open before its player was found, or across a change of tier,
     // goes where the player shows it now.
     const place = (): void => {
-      if (this.hasAttribute('open')) this.place(true);
+      if (this.hasAttribute('open') && !this.outside()) this.place(true);
     };
     const player = this.player;
     player?.addEventListener('layoutchange', place);
@@ -191,7 +205,7 @@ export class MbxPlaylist extends PlaylistControl {
 
   override attributeChangedCallback(name: string): void {
     if (name === 'repeat' || name === 'shuffle' || name === 'autoadvance') this.options();
-    else if (name === 'open') {
+    else if (name === 'open' && !this.outside()) {
       if (this.hasAttribute('open')) this.opened();
       else this.closed();
     }
@@ -241,6 +255,7 @@ export class MbxPlaylist extends PlaylistControl {
    * picked item plays by itself, so nothing resumes.
    */
   private dismiss(picked = false): void {
+    if (this.outside()) return;
     if (picked) this.paused = false;
     this.removeAttribute('open');
     const opener = this.player?.querySelector('mbx-playlist-button');

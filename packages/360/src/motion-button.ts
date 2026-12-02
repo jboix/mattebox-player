@@ -20,7 +20,7 @@ import BUTTON_CSS from './button.css?inline';
 import type { Mbx360 } from './element.js';
 import type { Shape } from './glyph.js';
 import { glyph } from './glyph.js';
-import { findPlayer, PLAYER } from './host.js';
+import { followPlayer } from './host.js';
 import type {} from './messages.js';
 
 /** A phone, its screen cut out: a filled path on a 32-unit viewBox. */
@@ -41,8 +41,8 @@ export class MbxMotionButton extends HTMLElement {
 
   declare private player: PlayerHost | null;
   declare private offs: Array<() => void>;
-  /** Bumped on every connect and disconnect, so a late upgrade attaches only to the current connection. */
-  declare private epoch: number;
+  /** Stops following the player, while the button is connected. */
+  declare private unfollow: (() => void) | null;
   declare private readonly button: HTMLButtonElement;
   declare private readonly on: HTMLSlotElement;
   declare private readonly off: HTMLSlotElement;
@@ -51,7 +51,7 @@ export class MbxMotionButton extends HTMLElement {
     super();
     this.player = null;
     this.offs = [];
-    this.epoch = 0;
+    this.unfollow = null;
     const root = this.attachShadow({ mode: 'open' });
     const style = document.createElement('style');
     style.textContent = BUTTON_CSS;
@@ -73,26 +73,26 @@ export class MbxMotionButton extends HTMLElement {
     // Hidden until a view and its sensors are there. Not in the
     // constructor, which may not set attributes.
     this.hidden = true;
-    const found = findPlayer(this);
-    if (found === null) return;
-    this.epoch += 1;
-    const epoch = this.epoch;
-    const attach = (): void => {
-      if (epoch !== this.epoch || !this.isConnected) return;
-      customElements.upgrade(found);
-      if (!('media' in found)) return;
-      this.player = found as PlayerHost;
-      this.attach(this.player);
-    };
-    if ('media' in found) attach();
-    else void customElements.whenDefined(PLAYER).then(attach);
+    this.unfollow = followPlayer(this, (found) => {
+      this.release();
+      if (found === null) return;
+      this.player = found;
+      this.attach(found);
+    });
   }
 
   disconnectedCallback(): void {
-    this.epoch += 1;
+    this.unfollow?.();
+    this.unfollow = null;
+    this.release();
+  }
+
+  /** Lets go of the player, and hides until the next one has a view. */
+  private release(): void {
     for (const off of this.offs) off();
     this.offs = [];
     this.player = null;
+    this.hidden = true;
   }
 
   attributeChangedCallback(): void {

@@ -4,12 +4,13 @@
  * class: a control of the page's own implements the contract from outside
  * (player guide, chapter 03), and so does this package.
  *
- * A control attaches when it is connected inside a player, once the player
- * is defined and upgraded, and detaches when it is removed. Every listener
- * a control adds goes through `listen`, so detaching drops them all. A
- * control connected outside a player is inert. Moving one to another
- * player detaches and attaches again, so a framework that reorders
- * children is safe.
+ * A control attaches when it is connected and has a player, once the player
+ * is defined and upgraded, and detaches when it is removed or loses the
+ * player. Its player is the nearest one above it, or the one `for` names
+ * (`followPlayer`). Every listener a control adds goes through `listen`, so
+ * detaching drops them all. A control without a player is inert. Moving
+ * one to another player detaches and attaches again, so a framework that
+ * reorders children is safe.
  *
  * No class fields: the ES2015 build would lower them into helpers, and the
  * emit check bans helpers. State is declared, then assigned in the
@@ -19,44 +20,42 @@
 import type { Messages } from '@mattebox/player';
 import type { Mattebox } from 'mattebox';
 import type { PlayerHost } from './host.js';
-import { findPlayer, PLAYER } from './host.js';
+import { followPlayer } from './host.js';
 import type {} from './messages.js';
 
 export abstract class Component extends HTMLElement {
   declare protected player: PlayerHost | null;
   declare private offs: Array<() => void>;
-  /** Bumped on every connect and disconnect, so a late upgrade attaches only to the current connection. */
-  declare private epoch: number;
+  /** Stops following the player, while the element is connected. */
+  declare private unfollow: (() => void) | null;
 
   constructor() {
     super();
     this.player = null;
     this.offs = [];
-    this.epoch = 0;
+    this.unfollow = null;
   }
 
   connectedCallback(): void {
-    const found = findPlayer(this);
-    if (found === null) return;
-    this.epoch += 1;
-    const epoch = this.epoch;
-    const attach = (): void => {
-      if (epoch !== this.epoch || !this.isConnected) return;
-      // Defined, and this instance upgraded: `media` is on the prototype.
-      customElements.upgrade(found);
-      if (!('media' in found)) return;
-      this.player = found as PlayerHost;
+    this.unfollow = followPlayer(this, (found) => {
+      this.release();
+      if (found === null) return;
+      this.player = found;
       this.listen(found, ['localechange'], () => {
         this.render();
       });
-      this.attach(this.player);
-    };
-    if ('media' in found) attach();
-    else void customElements.whenDefined(PLAYER).then(attach);
+      this.attach(found);
+    });
   }
 
   disconnectedCallback(): void {
-    this.epoch += 1;
+    this.unfollow?.();
+    this.unfollow = null;
+    this.release();
+  }
+
+  /** Lets go of the player: every listener, then what the element undoes itself. */
+  private release(): void {
     for (const off of this.offs) off();
     this.offs = [];
     const player = this.player;

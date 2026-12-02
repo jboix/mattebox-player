@@ -39,3 +39,11 @@
 slot[hidden] {
   display: none;
 }
+
+/* Outside the player, with `for`, the player's tokens do not inherit: the
+   button sets the ones it reads on itself. A rule of the page on the
+   element wins over these. */
+:host([outside]) {
+  --mbx-accent: #e0543c;
+  --mbx-radius: 0.25em;
+}

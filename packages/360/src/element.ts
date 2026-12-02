@@ -53,7 +53,7 @@
  * constructor.
  */
 import type { PlayerHost } from '@mattebox/player';
-import { findPlayer, PLAYER } from './host.js';
+import { followPlayer } from './host.js';
 import { FULLSCREEN_EVENTS, fill, filling, fills, landscape, unfill, upright } from './screen.js';
 import { Sphere } from './sphere.js';
 import type { FramePacking, Projection, View } from './view.js';
@@ -142,8 +142,10 @@ export class Mbx360 extends HTMLElement {
 
   declare private player: PlayerHost | null;
   declare private offs: Array<() => void>;
-  /** Bumped on every connect and disconnect, so a late upgrade attaches only to the current connection. */
+  /** Bumped each time the view lets go of its player, so a late answer about headsets is dropped. */
   declare private epoch: number;
+  /** Stops following the player, while the view is connected. */
+  declare private unfollow: (() => void) | null;
   declare private canvas: HTMLCanvasElement;
   declare private sphere: Sphere | null;
   declare private view: View;
@@ -199,6 +201,7 @@ export class Mbx360 extends HTMLElement {
     this.player = null;
     this.offs = [];
     this.epoch = 0;
+    this.unfollow = null;
     this.sphere = null;
     this.view = { yaw: 0, pitch: 0, fov: DEFAULT_FOV };
     this.frame = 0;
@@ -390,22 +393,22 @@ export class Mbx360 extends HTMLElement {
   }
 
   connectedCallback(): void {
-    const found = findPlayer(this);
-    if (found === null) return;
-    this.epoch += 1;
-    const epoch = this.epoch;
-    const attach = (): void => {
-      if (epoch !== this.epoch || !this.isConnected) return;
-      customElements.upgrade(found);
-      if (!('media' in found)) return;
-      this.player = found as PlayerHost;
-      this.attach(this.player);
-    };
-    if ('media' in found) attach();
-    else void customElements.whenDefined(PLAYER).then(attach);
+    this.unfollow = followPlayer(this, (found) => {
+      this.release();
+      if (found === null) return;
+      this.player = found;
+      this.attach(found);
+    });
   }
 
   disconnectedCallback(): void {
+    this.unfollow?.();
+    this.unfollow = null;
+    this.release();
+  }
+
+  /** Lets go of the player and of what the view drew for it. */
+  private release(): void {
     this.epoch += 1;
     for (const off of this.offs) off();
     this.offs = [];

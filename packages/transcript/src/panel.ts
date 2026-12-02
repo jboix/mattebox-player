@@ -24,6 +24,10 @@
  * The element carries `unavailable` where there is nothing it can read:
  * no text track with segments of its own, a live stream, Safari's own HLS.
  * It does not open then, and its button hides.
+ *
+ * Outside the player, with `for`, the panel is a box of the page. It shows
+ * all the time, `open` does nothing, and it has no Close. It says so when
+ * there is nothing to read.
  */
 import type { Messages, PlayerHost } from '@mattebox/player';
 import type { Mattebox } from 'mattebox';
@@ -115,6 +119,7 @@ export class MbxTranscript extends TranscriptControl {
       'label-partial',
       'label-choose',
       'label-empty',
+      'label-unavailable',
     ];
   }
 
@@ -281,21 +286,32 @@ export class MbxTranscript extends TranscriptControl {
       this.search = own;
     }
     super.connectedCallback();
-  }
-
-  override disconnectedCallback(): void {
-    this.player?.spots.set(OWNER, []);
-    super.disconnectedCallback();
-    this.forget();
-    this.engine = null;
+    // A panel beside the video may wait for its player: it shows its words until then.
+    if (this.player === null) this.idle();
   }
 
   override attributeChangedCallback(name: string): void {
-    if (name === 'open') {
+    if (name === 'open' && !this.outside()) {
       if (this.hasAttribute('open')) this.opened();
       else this.closed();
     }
     super.attributeChangedCallback(name);
+  }
+
+  /** Whether the panel is outside its player, where the page places it and it shows all the time. */
+  private outside(): boolean {
+    return this.hasAttribute('outside');
+  }
+
+  /** Whether the viewer sees the panel: open over the player, or outside it. */
+  private showing(): boolean {
+    return this.hasAttribute('open') || this.outside();
+  }
+
+  /** Without a player there is nothing to read. */
+  private idle(): void {
+    this.setAttribute('unavailable', '');
+    this.render();
   }
 
   /** A button of the panel with its glyph, doing `act` on a press. */
@@ -314,10 +330,13 @@ export class MbxTranscript extends TranscriptControl {
     });
     this.addEventListener('keydown', (event) => {
       if (event.key !== 'Escape' && event.key !== 'GoBack') return;
+      const typed = this.field.value !== '' && event.composedPath().includes(this.field);
+      // Outside the player nothing closes: with no menu and no search to leave, the key is the page's.
+      if (this.outside() && this.popup.hidden && !typed) return;
       event.preventDefault();
       event.stopPropagation();
       if (!this.popup.hidden) this.unfold(false, true);
-      else if (this.field.value !== '' && event.composedPath().includes(this.field)) {
+      else if (typed) {
         this.field.value = '';
         this.typed();
       } else this.dismiss();
@@ -423,7 +442,7 @@ export class MbxTranscript extends TranscriptControl {
       this.arrived();
     };
     const place = (): void => {
-      if (this.hasAttribute('open')) this.place(true);
+      if (this.hasAttribute('open') && !this.outside()) this.place(true);
     };
     media.addEventListener('timeupdate', tick);
     media.addEventListener('seeked', tick);
@@ -439,6 +458,10 @@ export class MbxTranscript extends TranscriptControl {
       player.removeEventListener('markerschange', marked);
       player.removeEventListener('layoutchange', place);
       this.place(false);
+      // The lines and the matches were this player's.
+      this.forget();
+      this.engine = null;
+      this.idle();
     });
     run();
     place();
@@ -529,7 +552,7 @@ export class MbxTranscript extends TranscriptControl {
             this.arrived();
           },
         );
-        if (this.hasAttribute('open')) this.near();
+        if (this.showing()) this.near();
       }
       // The matches were of the other language.
       this.typed();
@@ -563,7 +586,7 @@ export class MbxTranscript extends TranscriptControl {
     this.mark(true);
     const loader = this.loader;
     const player = this.player;
-    if (loader === null || player === null || !this.hasAttribute('open')) return;
+    if (loader === null || player === null || !this.showing()) return;
     const time = player.media.currentTime;
     const ahead = { start: time, end: Math.min(this.length, time + AHEAD) };
     if (missing(ahead, loader.loaded).length === 0) return;
@@ -623,6 +646,7 @@ export class MbxTranscript extends TranscriptControl {
 
   /** Closes the panel and gives focus back to the button that opens it. */
   private dismiss(): void {
+    if (this.outside()) return;
     this.removeAttribute('open');
     const opener = this.player?.querySelector('mbx-transcript-button');
     opener?.shadowRoot?.querySelector('button')?.focus();
@@ -811,9 +835,9 @@ export class MbxTranscript extends TranscriptControl {
     void this.loader?.around(match.time);
   }
 
-  /** The matches on the seek bar, while the panel is open. */
+  /** The matches on the seek bar, while the viewer sees the panel. */
   private publish(): void {
-    const shown = this.hasAttribute('open') && this.query !== '';
+    const shown = this.showing() && this.query !== '';
     this.player?.spots.set(
       OWNER,
       shown
@@ -976,8 +1000,9 @@ export class MbxTranscript extends TranscriptControl {
       wanted.push(drawn.node);
     }
     if (wanted.length === 0) {
-      const text =
-        this.shown === null
+      const text = this.hasAttribute('unavailable')
+        ? word('unavailable', 'transcriptUnavailable', 'No transcript is available.')
+        : this.shown === null
           ? word('choose', 'transcriptChoose', 'Choose a language to read the transcript.')
           : loader === null || loading || loader.loaded.length === 0
             ? word('loading', 'transcriptLoading', 'Loading more lines')
@@ -1024,7 +1049,7 @@ export class MbxTranscript extends TranscriptControl {
     this.spoken = null;
     this.mark(false);
     this.point();
-    if (!this.settled && this.lines.length > 0 && this.hasAttribute('open')) {
+    if (!this.settled && this.lines.length > 0 && this.showing()) {
       this.settled = true;
       if (this.query === '') this.show(this.spokenNode() ?? this.nearNode(), false);
     }
@@ -1120,8 +1145,7 @@ export class MbxTranscript extends TranscriptControl {
       if (old.parentElement !== node) old.removeAttribute('aria-current');
     }
     node?.querySelector('button')?.setAttribute('aria-current', 'true');
-    const reading =
-      follow && this.hasAttribute('open') && this.query === '' && Date.now() > this.browsing;
+    const reading = follow && this.showing() && this.query === '' && Date.now() > this.browsing;
     if (reading && node !== null) this.show(node, true);
   }
 

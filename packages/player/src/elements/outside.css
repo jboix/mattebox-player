@@ -1,0 +1,33 @@
+/* A control outside its player. The player's tokens do not inherit there,
+   so the control sets them on itself, with the values of player.css. A
+   rule of the page on the element wins over these. The font and the text
+   colour are the page's. */
+:host {
+  --mbx-surface: #1c1c20;
+  --mbx-text: #f3ede4;
+  --mbx-muted: #aaa49a;
+  --mbx-accent: #e0543c;
+  --mbx-error: #ffb4ab;
+  --mbx-live: #ff4d4d;
+  --mbx-radius: 0.25em;
+  --mbx-gap: 0.625em;
+  --mbx-pad: 0.5em;
+  --mbx-font: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+/* What floats over the page keeps the player's own ground and text: a
+   tooltip, a popup. */
+[part~="button"][aria-label]::after,
+[part~="popup"],
+[part~="preview"],
+[part~="tooltip"] {
+  color: var(--mbx-text);
+}
+/* A tooltip, a popup or a preview may reach over the player, which stacks
+   its own layers up to 1000. The control goes above them while it shows one. */
+:host(:hover),
+:host(:focus-within),
+:host([open]),
+:host([dragging]) {
+  position: relative;
+  z-index: 1001;
+}

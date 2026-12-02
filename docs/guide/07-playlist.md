@@ -119,7 +119,7 @@ previous through the Media Session API. The system shows the item's
 
 | Element                 | What it does                                                                              |
 | ----------------------- | ----------------------------------------------------------------------------------------- |
-| `<mbx-playlist>`        | The list of items, over the right of the picture while it has `open`                      |
+| `<mbx-playlist>`        | The list of items, over the right of the picture while it has `open`, or beside the video |
 | `<mbx-playlist-button>` | Opens and closes the list, in the bar. Hidden without a `<mbx-playlist>` or without items |
 | `<mbx-previous-button>` | Plays the previous item, or restarts this one. Hidden without items                       |
 | `<mbx-next-button>`     | Plays the next item. Hidden when there is none                                            |
@@ -143,9 +143,10 @@ The three buttons show a tooltip, like the player's buttons.
 
 ### The list panel
 
-The list takes the player's height. It has shuffle, repeat, previous and
-next at the top, then one row per item with its artwork, heading,
-subheading and length. A row without a heading shows the source URL. A dot
+The list takes the player's height. Its heading, the shuffle, repeat,
+previous and next buttons and Close share one row at the top. A heading
+too long for the row is cut. Then comes one row per item with its artwork,
+heading, subheading and length. A row without a heading shows the source URL. A dot
 marks the item that plays.
 
 - Opening the list focuses the item that plays.
@@ -160,9 +161,7 @@ again when the list closes without a pick.
 
 On a compact player, such as a phone held upright, the list opens as a
 sheet from the bottom of the player. The picture behind it is dimmed, and a
-press there closes the list. The heading, the controls and Close share one
-row there, so the list keeps the height. A heading too long for the row is
-cut. On a larger player, and in fullscreen, the
+press there closes the list. On a larger player, and in fullscreen, the
 list is over the picture again. See
 [Layout tiers](03-the-element.md#layout-tiers-compact-regular-wide).
 
@@ -172,6 +171,68 @@ more of the list is in view. The list is then in a `<dialog>`, which is the
 `drawer` part. See [The drawer](03-the-element.md#the-drawer).
 
 Without children, `<mbx-playlist>` shows the list a script loaded.
+
+### The list beside the video
+
+Place `<mbx-playlist>` outside the player and name the player with `for`.
+The list is then a box of your page, shown all the time.
+
+```html
+<div class="watch">
+  <mattebox-player id="main" controls="custom" autoplay muted>
+    <mbx-control-bar>
+      <mbx-previous-button></mbx-previous-button>
+      <mbx-play-button></mbx-play-button>
+      <mbx-next-button></mbx-next-button>
+    </mbx-control-bar>
+  </mattebox-player>
+  <mbx-playlist for="main">
+    <mbx-playlist-item src="…" heading="Episode 1"></mbx-playlist-item>
+    <mbx-playlist-item src="…" heading="Episode 2"></mbx-playlist-item>
+  </mbx-playlist>
+</div>
+```
+
+```css
+.watch { display: grid; grid-template-columns: minmax(0, 1fr) 22em; }
+.watch > mbx-playlist { height: 0; min-height: 100%; }
+```
+
+- Your CSS gives the list its place and its size. The two rules above give it the height of the video. See [A panel beside the video](03-the-element.md#a-panel-beside-the-video).
+- The list has `outside` on itself. It has no Close button, takes no focus, and covers nothing.
+- Picking a row plays it, and the list stays.
+- `open` and `pause-on-open` do nothing there. Escape is your page's key.
+- `<mbx-playlist-button>` hides, because the list already shows.
+- `<mbx-previous-button>` and `<mbx-next-button>` work in the bar, and outside the player with `for`.
+- Fullscreen shows the player alone. See [Fullscreen with a panel outside](03-the-element.md#fullscreen-with-a-panel-outside).
+
+The list is dark, as the player is, whatever the page. `color-scheme` on
+the element chooses:
+
+```css
+mbx-playlist { color-scheme: light; }
+mbx-playlist { color-scheme: inherit; } /* light or dark, as your page */
+```
+
+The light colours need `light-dark()`: Chrome 123, Safari 17.5, Firefox 120.
+An older browser keeps the dark list.
+
+The player's custom properties do not reach a list outside it. The
+list sets these on itself, and a rule of yours on the element replaces
+them:
+
+| Custom property | What it colours             | Dark                        | Light                    |
+| --------------- | --------------------------- | --------------------------- | ------------------------ |
+| `--mbx-surface` | The ground                  | `#1c1c20`                   | `#ffffff`                |
+| `--mbx-text`    | The text                    | `#f3ede4`                   | `#1c1c20`                |
+| `--mbx-muted`   | The subheadings and lengths | `#aaa49a`                   | `#5f5c5a`                |
+| `--mbx-accent`  | The dot and the focus ring  | `#e0543c`                   | `#b23a23`                |
+| `--mbx-tint`    | A row under the pointer     | `rgba(255, 255, 255, 0.1)`  | `rgba(28, 28, 32, 0.07)` |
+| `--mbx-line`    | The rule under the header   | `rgba(255, 255, 255, 0.16)` | `rgba(28, 28, 32, 0.16)` |
+
+`--mbx-radius` and `--mbx-font` apply too. Inside the player, `--mbx-tint`
+and `--mbx-line` are read from the player when you set them there. The
+parts have the same names inside and outside.
 
 ### mbx-up-next
 
@@ -288,7 +349,9 @@ is the 1 on the repeat button under repeat one. `close` is the Close
 button, beside its `button` part. `drawer` is the dialog the list is in
 when it shows over the page.
 
-The elements read the `--mbx-*` custom properties of the player.
+The elements read the `--mbx-*` custom properties of the player. Outside
+the player they set their own. See
+[The list beside the video](#the-list-beside-the-video).
 
 ## Example
 

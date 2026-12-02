@@ -97,7 +97,9 @@
   <main id="app" class="rig">
     <div class="frame">
       <section aria-label="Player">
-        <mattebox-player id="player" muted></mattebox-player>
+        <div id="watch" class="watch">
+          <mattebox-player id="player" muted></mattebox-player>
+        </div>
         <p id="status" class="status" aria-live="polite"></p>
       </section>
       <section class="flag flag-bottom" aria-labelledby="markup-title">
@@ -370,6 +372,13 @@
             <summary><svg class="chevron" viewBox="0 0 12 8" aria-hidden="true"><path d="M1 1.5l5 5 5-5" /></svg><span class="section-title">Transcript</span><code class="section-tag">mbx-transcript</code><span class="changed" hidden></span></summary>
             <div class="section-body">
               <p class="hint">From @mattebox/player-transcript: the subtitles as a list of lines, with a search. A press on a line seeks to it, and the matches of a search are marked on the seek bar. The button hides where the source has no subtitles the engine can read.</p>
+              <label class="field" title="for on mbx-transcript: outside the player, the panel names its player by the player&#x27;s id. It is then a box of the page, shown all the time, and the page gives it its place and its size. In fullscreen the demo moves it into the player, where its button opens it.">
+                <span>Place</span>
+                <select data-knob="transcript-place">
+                  <option value="player">in the player, opened by its button</option>
+                  <option value="beside">beside the video, shown all the time</option>
+                </select>
+              </label>
             </div>
           </details>
           <label class="switch" title="Puts mbx-transcript in the player and mbx-transcript-button in the bar, from @mattebox/player-transcript: the subtitles of the programme as a list of lines, with a search."><input type="checkbox" data-screen="transcript" aria-label="Transcript" /></label>

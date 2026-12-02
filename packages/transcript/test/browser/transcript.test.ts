@@ -114,8 +114,12 @@ interface Mounted {
   source(fake: Fake | null, seconds?: number): Promise<void>;
 }
 
-/** A player with the panel and its button, playing a two-minute programme on `fake`. */
-async function mount(fake: Fake | null, seconds = 120): Promise<Mounted> {
+/**
+ * A player with the panel and its button, playing a two-minute programme on
+ * `fake`. With `beside`, the panel is outside the player, after it, and
+ * names it with `for`.
+ */
+async function mount(fake: Fake | null, seconds = 120, beside = false): Promise<Mounted> {
   const player = new MatteboxPlayerElement({
     handlers: [nativeHandler()],
     addons: [transcript()],
@@ -131,8 +135,14 @@ async function mount(fake: Fake | null, seconds = 120): Promise<Mounted> {
   });
   const panel = document.createElement('mbx-transcript') as MbxTranscript;
   const button = document.createElement('mbx-transcript-button');
-  player.append(panel, button);
+  player.append(button);
   document.body.append(player);
+  if (beside) {
+    player.id = 'main';
+    panel.setAttribute('for', 'main');
+    panel.style.cssText = 'width: 320px; height: 540px;';
+    document.body.append(panel);
+  } else player.append(panel);
   await customElements.whenDefined('mbx-transcript');
   await expect
     .poll(() => button.shadowRoot?.querySelector('button')?.hasAttribute('aria-label'))
@@ -444,6 +454,149 @@ describe('<mbx-transcript>', () => {
     );
     type(panel, 'train');
     await expect.poll(() => count(panel)).toBe('1 de 3');
+  });
+});
+
+describe('<mbx-transcript> outside the player', () => {
+  it('shows all the time, reads the lines at once, and seeks on a press', async () => {
+    const fake = fakeEngine({});
+    const { player, panel, button } = await mount(fake, 120, true);
+    expect(panel.hasAttribute('outside')).toBe(true);
+    expect(panel.hasAttribute('open')).toBe(false);
+    expect(getComputedStyle(panel).display).toBe('flex');
+    expect(getComputedStyle(panel).position).toBe('static');
+    // Nothing closes it, and the bar has nothing to open.
+    expect(getComputedStyle(part(panel, 'close')).display).toBe('none');
+    expect(button.hidden).toBe(true);
+    await expect.poll(() => lines(panel).length).toBeGreaterThanOrEqual(18);
+    expect(fake.asked[0]).toEqual({ id: 'subs:en', start: 0, end: 90 });
+
+    player.media.currentTime = 52;
+    await expect
+      .poll(() => root(panel).querySelector('[aria-current="true"]')?.textContent)
+      .toBe('0:51The train climbs for an hour.');
+    root(panel).querySelectorAll<HTMLElement>('[part~="line"]')[4]?.click();
+    expect(player.media.currentTime).toBe(21);
+
+    // The page's focus is not taken, and `open` changes nothing.
+    expect(root(panel).activeElement).toBe(null);
+    panel.setAttribute('open', '');
+    expect(root(panel).activeElement).toBe(null);
+    panel.removeAttribute('open');
+    expect(getComputedStyle(panel).display).toBe('flex');
+
+    expect(await violations(panel)).toEqual([]);
+  });
+
+  it('marks what a search finds on the seek bar of its player', async () => {
+    const { player, panel } = await mount(fakeEngine({}), 120, true);
+    await expect.poll(() => lines(panel).length).toBeGreaterThanOrEqual(18);
+    type(panel, 'train');
+    await expect.poll(() => count(panel)).toBe('1 of 3');
+    expect(player.spots.list).toEqual([{ time: 6, current: true }, { time: 51 }, { time: 101 }]);
+
+    // Escape clears the search, and is the page's key after that.
+    let seen = 0;
+    const listen = (): void => {
+      seen += 1;
+    };
+    document.addEventListener('keydown', listen);
+    press(panel, 'Escape');
+    expect(part<HTMLInputElement>(panel, 'field').value).toBe('');
+    expect(seen).toBe(0);
+    press(panel, 'Escape');
+    expect(seen).toBe(1);
+    document.removeEventListener('keydown', listen);
+    expect(player.spots.list).toEqual([]);
+
+    // The marks go with the panel.
+    type(panel, 'train');
+    await expect.poll(() => player.spots.list.length).toBe(3);
+    panel.remove();
+    expect(player.spots.list).toEqual([]);
+  });
+
+  it('says so where there is nothing to read, and waits for its player', async () => {
+    const panel = document.createElement('mbx-transcript') as MbxTranscript;
+    panel.setAttribute('for', 'main');
+    document.body.append(panel);
+    await customElements.whenDefined('mbx-transcript');
+    // No player yet: the words are there, and the reason the list is empty.
+    expect(part(panel, 'heading').textContent).toBe('Transcript');
+    expect(panel.hasAttribute('unavailable')).toBe(true);
+    expect(part(panel, 'note').textContent).toBe('No transcript is available.');
+    expect(getComputedStyle(part(panel, 'tools')).display).toBe('none');
+    panel.remove();
+
+    const mounted = await mount(fakeEngine({ tracks: [], cues: {} }), 120, true);
+    expect(mounted.panel.hasAttribute('unavailable')).toBe(true);
+    expect(part(mounted.panel, 'note').textContent).toBe('No transcript is available.');
+    mounted.panel.setAttribute('label-unavailable', 'Sense transcripció');
+    expect(part(mounted.panel, 'note').textContent).toBe('Sense transcripció');
+
+    // A source with subtitles: the lines come without a press.
+    await mounted.source(fakeEngine({}));
+    await expect.poll(() => lines(mounted.panel).length).toBeGreaterThanOrEqual(18);
+    expect(mounted.panel.hasAttribute('unavailable')).toBe(false);
+
+    // The player goes: the lines were its own.
+    mounted.player.remove();
+    await expect.poll(() => lines(mounted.panel).length).toBe(0);
+    expect(mounted.panel.hasAttribute('unavailable')).toBe(true);
+  });
+
+  it('is the panel over the picture again once moved into its player', async () => {
+    const { player, panel, button } = await mount(fakeEngine({}), 120, true);
+    await expect.poll(() => lines(panel).length).toBeGreaterThanOrEqual(18);
+    // As a page does for fullscreen, which shows the player alone.
+    player.append(panel);
+    await expect.poll(() => button.hidden).toBe(false);
+    expect(panel.hasAttribute('outside')).toBe(false);
+    expect(getComputedStyle(panel).display).toBe('none');
+    button.shadowRoot?.querySelector('button')?.click();
+    expect(getComputedStyle(panel).position).toBe('absolute');
+    expect(getComputedStyle(part(panel, 'close')).display).not.toBe('none');
+    await expect.poll(() => lines(panel).length).toBeGreaterThanOrEqual(18);
+    // Back beside the video: shown again, and the bar's button goes.
+    document.body.append(panel);
+    await expect.poll(() => button.hidden).toBe(true);
+    expect(panel.hasAttribute('outside')).toBe(true);
+    expect(getComputedStyle(panel).display).toBe('flex');
+    await expect.poll(() => lines(panel).length).toBeGreaterThanOrEqual(18);
+  });
+
+  it('takes the height of the video in a row of the page', async () => {
+    const { player, panel } = await mount(fakeEngine({}), 120, true);
+    // The row of the guide: the video gives the height, and the panel fills it.
+    const row = document.createElement('div');
+    row.style.cssText =
+      'display: grid; grid-template-columns: minmax(0, 1fr) 320px; width: 1280px;';
+    player.style.cssText = 'display: block; width: auto; height: 500px;';
+    panel.style.cssText = 'height: 0; min-height: 100%;';
+    document.body.append(row);
+    row.append(player, panel);
+    await expect.poll(() => lines(panel).length).toBeGreaterThanOrEqual(18);
+    expect(row.getBoundingClientRect().height).toBe(500);
+    expect(panel.getBoundingClientRect().height).toBe(500);
+    expect(panel.getBoundingClientRect().width).toBe(320);
+    expect(player.getBoundingClientRect().width).toBe(960);
+    // The lines scroll inside the panel.
+    const list = part(panel, 'list');
+    expect(list.scrollHeight).toBeGreaterThan(list.clientHeight);
+    row.remove();
+  });
+
+  it('takes the light tokens under a light colour scheme', async () => {
+    const { panel } = await mount(fakeEngine({}), 120, true);
+    const ground = (): string => getComputedStyle(panel).backgroundColor;
+    expect(ground()).toBe('rgb(28, 28, 32)');
+    // A browser without light-dark() keeps the dark tokens.
+    if (!CSS.supports('color', 'light-dark(#000, #fff)')) return;
+    panel.style.colorScheme = 'light';
+    expect(ground()).toBe('rgb(255, 255, 255)');
+    // A token of the page wins over both.
+    panel.style.setProperty('--mbx-surface', 'rgb(1, 2, 3)');
+    expect(ground()).toBe('rgb(1, 2, 3)');
   });
 });
 

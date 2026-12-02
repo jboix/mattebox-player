@@ -1467,7 +1467,7 @@ label[title] > span {
     background: var(--ground);
   }
 
-  .frame > section:first-child > mattebox-player:not([fullscreen]) {
+  .frame > section:first-child mattebox-player:not([fullscreen]) {
     height: 56.25vw;
     border-inline: 0;
   }
@@ -1494,5 +1494,40 @@ label[title] > span {
   .layout-list input {
     /* biome-ignore lint/plugin: only a browser with accent-color reads this block. */
     accent-color: var(--accent);
+  }
+}
+
+/* A panel beside the video: the transcript on the element's page, the list
+   on the playlist's. The video gives the row its height and the panel fills
+   it. The panel is dark unless the page says otherwise: here it follows the
+   theme of the page. */
+.watch {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+
+.watch > mbx-transcript,
+.watch > mbx-playlist {
+  width: 20rem;
+  height: 0;
+  min-height: 100%;
+  border: 1px solid var(--rule);
+  border-left: 0;
+  color-scheme: inherit;
+}
+
+/* Under the video where the row is too narrow for two. */
+@media (max-width: 52rem) {
+  .watch {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .watch > mbx-transcript,
+  .watch > mbx-playlist {
+    width: auto;
+    height: 16rem;
+    min-height: 0;
+    border-top: 0;
+    border-left: 1px solid var(--rule);
   }
 }

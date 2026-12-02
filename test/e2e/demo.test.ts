@@ -211,6 +211,29 @@ it('the transcript is off by default, and its panel, its button and its add-on c
   expect($('#markup').textContent).toContain('addons: [transcript()],');
 });
 
+it('the transcript goes beside the video, where for names the player', async () => {
+  const { $, $$, bar } = await mount({ row: 'none' });
+  await setChecked($('[data-screen="transcript"]'), true);
+  const place = $<HTMLSelectElement>('[data-knob="transcript-place"]');
+  await userEvent.selectOptions(place, 'beside');
+  expect($$('mattebox-player > mbx-transcript')).toHaveLength(0);
+  const panel = $('#watch > mbx-transcript');
+  expect(panel.getAttribute('for')).toBe('player');
+  await expect.poll(() => panel.hasAttribute('outside')).toBe(true);
+  // Shown all the time, so its button in the bar has nothing to open.
+  expect(visible(panel)).toBe(true);
+  await expect.poll(() => visible($('mbx-transcript-button', bar()))).toBe(false);
+  const markup = $('#markup').textContent ?? '';
+  expect(markup).toContain('<div class="watch">');
+  expect(markup).toContain('id="player"');
+  expect(markup).toContain('<mbx-transcript for="player"></mbx-transcript>');
+  expect(markup).toContain('addons: [transcript()],');
+  await userEvent.selectOptions(place, 'player');
+  expect($$('#watch > mbx-transcript')).toHaveLength(0);
+  expect($$('mattebox-player > mbx-transcript')).toHaveLength(1);
+  expect($('#markup').textContent).not.toContain('class="watch"');
+});
+
 it('the subtitle translation is off by default, and its import and its words come with it', async () => {
   const { $, $$ } = await mount({ row: 'none' });
   expect($$('mattebox-player > mbx-subtitle-translation')).toHaveLength(0);

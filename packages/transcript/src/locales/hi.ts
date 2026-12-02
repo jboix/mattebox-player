@@ -24,4 +24,5 @@ export default {
   transcriptPartial: 'और पंक्तियाँ लोड हो रही हैं। खोज अब तक लोड हुई पंक्तियों में होती है।',
   transcriptChoose: 'प्रतिलेख पढ़ने के लिए भाषा चुनें।',
   transcriptEmpty: 'इस भाषा में कोई पंक्ति नहीं है।',
+  transcriptUnavailable: 'कोई प्रतिलेख उपलब्ध नहीं है।',
 } satisfies TranscriptMessages;

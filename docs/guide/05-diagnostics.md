@@ -59,6 +59,10 @@ picture:
 
 The element has `inline` in that position.
 
+Outside the player, `<mbx-diagnostics for="main">` is the same panel, for
+the player with that `id`. See
+[chapter 03](03-the-element.md#controls-outside-the-player-the-for-attribute).
+
 ## Panel pages
 
 | Page     | What it shows                                                                                                                                                                                                                                                                                                                                                                                                                                    |

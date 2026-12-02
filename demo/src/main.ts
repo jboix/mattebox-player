@@ -30,6 +30,7 @@ import emeCore from 'mattebox/stages/eme-core';
 // Imported, not referenced from the HTML: the file lives outside the demo
 // root, and only an import gives it a URL the dev server and the build serve.
 import logoUrl from '../../docs/logo.svg';
+import { besideCss, followFullscreen } from './beside.js';
 import type { StreamEntry } from './catalogue.js';
 import { GROUPS, STREAMS, tagsOf } from './catalogue.js';
 import type { DemoConnector, Example } from './connectors/index.js';
@@ -657,6 +658,7 @@ const KNOB_DEFAULTS: Readonly<Record<string, string>> = {
   preview: 'frames tiles',
   'key-mode': 'instant',
   'live-captions-language': '',
+  'transcript-place': 'player',
 };
 /** The demo's own receiver, from the mattebox-receiver repository. Empty means the Default Media Receiver. */
 const CAST_RECEIVER = '6BCED548';
@@ -842,6 +844,8 @@ function composition(): string {
   for (const screen of ordered) {
     if (!screen.checked) continue;
     const tagName = SCREEN_TAGS[screen.dataset.screen ?? ''] ?? 'mbx-error-screen';
+    // Beside the video, the transcript is not the player's child.
+    if (tagName === 'mbx-transcript' && besideComposition() !== '') continue;
     // The title shows what the demo knows of the source: its name and its
     // poster. A connector's programme brings its own title, which the
     // element shows when the attributes leave it out.
@@ -901,6 +905,29 @@ function composition(): string {
 /** A cast button was on the page, so the SDK's context has its receiver id. */
 let castConnected = false;
 
+/** The row that holds the player, and a panel beside it. */
+const watch = byId<HTMLElement>('watch');
+
+/**
+ * What goes beside the player: the transcript, when the side places it
+ * there. `for` names the player, since the panel is not inside it.
+ */
+function besideComposition(): string {
+  const on = screens.some((screen) => screen.dataset.screen === 'transcript' && screen.checked);
+  return on && controlsSelect.value === 'custom' && knob('transcript-place') === 'beside'
+    ? tag('mbx-transcript', { for: 'player' })
+    : '';
+}
+
+/** Puts the panel beside the player, or takes it away. In fullscreen it sits in the player. */
+function applyBeside(): void {
+  const wanted = besideComposition() !== '';
+  const panel = watch.querySelector('mbx-transcript[for]');
+  if (wanted && panel === null) watch.insertAdjacentHTML('beforeend', besideComposition());
+  if (!wanted) panel?.remove();
+}
+followFullscreen(watch, 'mbx-transcript');
+
 /** The markup of each child each element on the page carries, so an unchanged child is left alone. */
 const applied = new WeakMap<HTMLElement, readonly string[]>();
 
@@ -928,8 +955,12 @@ function applyComposition(element: MatteboxPlayerElement): void {
   const before = applied.get(element) ?? [];
   applied.set(element, markups);
   // The video and the versions belong to the source, not to the controls.
+  // So does the panel the page moved in for fullscreen.
   const current = [...element.children].filter(
-    (child) => child.localName !== 'video' && child.localName !== 'mbx-video-track',
+    (child) =>
+      child.localName !== 'video' &&
+      child.localName !== 'mbx-video-track' &&
+      !child.matches('mbx-transcript[for]'),
   );
   // The same children in the same order: replace only those whose markup changed. A new
   // source changes the title alone, and a child replaced for nothing loses its state, such
@@ -988,6 +1019,9 @@ function applyElement(element: MatteboxPlayerElement): void {
 /** The markup that reproduces the element on screen, attributes at their non-defaults only. */
 function markupFor(element: MatteboxPlayerElement): string {
   const attributes: string[] = [];
+  // The panel beside the player names it by this id.
+  const beside = besideComposition();
+  if (beside !== '') attributes.push('id="player"');
   const src = element.getAttribute('src');
   if (src !== null) attributes.push(`src="${src}"`);
   for (const name of [
@@ -1043,7 +1077,9 @@ function markupFor(element: MatteboxPlayerElement): string {
       ? ["\n  import '@mattebox/player-subtitle-translation';"]
       : []),
     ...(composed.includes('<mbx-360') ? ["\n  import '@mattebox/player-360';"] : []),
-    ...(composed.includes('<mbx-transcript ') || composed.includes('<mbx-transcript>')
+    ...(beside !== '' ||
+    composed.includes('<mbx-transcript ') ||
+    composed.includes('<mbx-transcript>')
       ? ["\n  import { transcript } from '@mattebox/player-transcript';"]
       : []),
   ].join('');
@@ -1053,6 +1089,17 @@ function markupFor(element: MatteboxPlayerElement): string {
     // event.detail is 'up', 'down', 'left' or 'right': move focus to your own UI.
   });`
     : '';
+  // Fullscreen is the player alone, so the page moves the panel in for that time.
+  const moves =
+    beside === ''
+      ? ''
+      : `\n\n  // Fullscreen is the player alone: the panel goes into it for that time,
+  // where its button opens it.
+  document.addEventListener('fullscreenchange', () => {
+    const player = document.querySelector('mattebox-player');
+    const panel = document.querySelector('mbx-transcript');
+    (player.matches(':fullscreen') ? player : document.querySelector('.watch')).append(panel);
+  });`;
   // Markers come from a content API, not the markup: the page sets them.
   const marks = element.markers.list;
   const markers =
@@ -1122,16 +1169,23 @@ function markupFor(element: MatteboxPlayerElement): string {
   import { MatteboxPlayerElement } from '@mattebox/player';${extra}${imports}${locales}
   MatteboxPlayerElement.define({
 ${options.join('\n')}
-  });${register}${edges}${markers}
+  });${register}${edges}${moves}${markers}
 </script>`
       : code !== null
         ? `<script type="module">
-  import { MatteboxPlayerElement } from '@mattebox/player';${extra}${locales}${register}${edges}${markers}
+  import { MatteboxPlayerElement } from '@mattebox/player';${extra}${locales}${register}${edges}${moves}${markers}
 </script>`
         : `<script type="module">
-  import '@mattebox/player';${extra}${edges}${markers}
+  import '@mattebox/player';${extra}${edges}${moves}${markers}
 </script>`;
-  return `<mattebox-player${inner}\n>${children}</mattebox-player>\n\n${script}`;
+  const own = `<mattebox-player${inner}\n>${children}</mattebox-player>`;
+  if (beside === '') return `${own}\n\n${script}`;
+  // The row, with the panel after the player, and the page's CSS for it.
+  const row = `${own}\n${beside}`
+    .split('\n')
+    .map((line) => `  ${line}`)
+    .join('\n');
+  return `<div class="watch">\n${row}\n</div>\n\n${besideCss('mbx-transcript')}\n\n${script}`;
 }
 
 /** The `connectors` option, when the source is a programme a demo connector resolves. */
@@ -1149,6 +1203,7 @@ function connectorOptions(): string[] {
 
 function render(): void {
   applyElement(player);
+  applyBeside();
   markup.textContent = markupFor(player);
   savePreferences();
   countChanges();

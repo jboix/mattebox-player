@@ -63,7 +63,9 @@ export abstract class MenuElement<S extends string = 'default'> extends Componen
       picture: () => this.player?.media.getBoundingClientRect() ?? null,
       frame: () => this.player,
       back: (page) => fill(this.word('label-back', 'menuBack', 'Back from {page}'), { page }),
-      drawer: (nodes, options) => this.player?.drawer(nodes, options) ?? null,
+      // The drawer is the compact player's. A menu outside the player is the page's.
+      drawer: (nodes, options) =>
+        this.hasAttribute('outside') ? null : (this.player?.drawer(nodes, options) ?? null),
     });
     this.slots = iconSlots(states, glyphs);
     for (const state of states) this.menu.button.append(this.slots[state]);

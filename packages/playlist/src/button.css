@@ -99,3 +99,22 @@ slot[hidden] {
 [part~="badge"][hidden] {
   display: none;
 }
+
+/* Outside the player, with `for`, the player's tokens do not inherit: the
+   control sets the ones it reads on itself. A rule of the page on the
+   element wins over these. The list has its own, in panel.css. */
+:host([outside]) {
+  --mbx-surface: #1c1c20;
+  --mbx-text: #f3ede4;
+  --mbx-accent: #e0543c;
+  --mbx-radius: 0.25em;
+}
+/* The tooltip keeps the player's ground and text on any page. It may reach
+   over the player, which stacks its own layers up to 1000. */
+:host([outside]) [part~="button"][aria-label]::after {
+  color: var(--mbx-text);
+}
+:host([outside]) [part~="button"]:hover,
+:host([outside]) [part~="button"]:focus {
+  z-index: 1001;
+}

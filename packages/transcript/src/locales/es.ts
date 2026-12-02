@@ -24,4 +24,5 @@ export default {
   transcriptPartial: 'Cargando más líneas. La búsqueda cubre las líneas ya cargadas.',
   transcriptChoose: 'Elige un idioma para leer la transcripción.',
   transcriptEmpty: 'Este idioma no tiene líneas.',
+  transcriptUnavailable: 'No hay ninguna transcripción disponible.',
 } satisfies TranscriptMessages;

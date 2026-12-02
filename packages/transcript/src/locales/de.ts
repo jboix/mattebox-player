@@ -25,4 +25,5 @@ export default {
     'Weitere Zeilen werden geladen. Die Suche umfasst die bereits geladenen Zeilen.',
   transcriptChoose: 'Wähle eine Sprache, um das Transkript zu lesen.',
   transcriptEmpty: 'Diese Sprache hat keine Zeilen.',
+  transcriptUnavailable: 'Kein Transkript verfügbar.',
 } satisfies TranscriptMessages;

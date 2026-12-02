@@ -9,6 +9,7 @@ import type { MatteboxPlayerElement } from '@mattebox/player';
 import type { Playlist, PlaylistItem } from '@mattebox/player-playlist';
 import { createPlaylist } from '@mattebox/player-playlist';
 import logoUrl from '../../docs/logo.svg';
+import { besideCss, followFullscreen } from './beside.js';
 import { eventLog } from './event-log.js';
 import { wireTheme } from './theme.js';
 
@@ -100,6 +101,10 @@ const shuffle = byId<HTMLInputElement>('shuffle');
 const autoadvance = byId<HTMLInputElement>('autoadvance');
 const autoplay = byId<HTMLInputElement>('autoplay');
 const drawer = byId<HTMLInputElement>('drawer');
+const beside = byId<HTMLInputElement>('beside');
+/** The row that holds the player, and the list when it is beside the video. */
+const watch = byId<HTMLElement>('watch');
+const list = byId<HTMLElement>('list');
 const log = eventLog(byId<HTMLElement>('log'), 'Events');
 const code = byId<HTMLPreElement>('code');
 const status = byId<HTMLElement>('status');
@@ -145,7 +150,8 @@ function markup(playlist: Playlist): string {
         playlist.autoadvance ? '' : ' autoadvance="off"',
         node.hasAttribute('pause-on-open') ? ' pause-on-open' : '',
       ].join('');
-      lines.push(`${indent}<mbx-playlist${modes}>`);
+      const named = node.hasAttribute('for') ? ' for="player"' : '';
+      lines.push(`${indent}<mbx-playlist${named}${modes}>`);
       for (const item of playlist.items) lines.push(itemMarkup(item, `${indent}  `));
       lines.push(`${indent}</mbx-playlist>`);
     } else if (name === 'mbx-control-bar') {
@@ -160,13 +166,23 @@ function markup(playlist: Playlist): string {
   // The player's own attributes, as the page set them.
   const flags = ['autoplay', 'muted'].filter((name) => player.hasAttribute(name));
   const paged = player.hasAttribute('drawer') ? ' drawer' : '';
+  // Beside the video, the list is after the player in the row, and names it by its id.
+  const outside = list.hasAttribute('for');
+  const row = outside ? '  ' : '';
+  if (outside) lines.push('<div class="watch">');
   lines.push(
-    `<mattebox-player controls="custom"${flags.map((name) => ` ${name}`).join('')}${paged}>`,
+    `${row}<mattebox-player${outside ? ' id="player"' : ''} controls="custom"${flags.map((name) => ` ${name}`).join('')}${paged}>`,
   );
   for (const child of player.children) {
-    if (child.localName.startsWith('mbx-')) tag(child, '  ');
+    if (child.localName.startsWith('mbx-') && child !== list) tag(child, `${row}  `);
+    // In fullscreen the list is in the player; the markup keeps it beside.
+    if (child === list && !outside) tag(child, '  ');
   }
-  lines.push('</mattebox-player>');
+  lines.push(`${row}</mattebox-player>`);
+  if (outside) {
+    tag(list, row);
+    lines.push('</div>', '', besideCss('mbx-playlist'));
+  }
   return `<script type="module">
   import '@mattebox/player';
   import '@mattebox/player-playlist';
@@ -220,6 +236,18 @@ drawer.addEventListener('change', () => {
   player.toggleAttribute('drawer', drawer.checked);
   show();
 });
+beside.addEventListener('change', () => {
+  // The same element, moved: outside the player `for` names it.
+  if (beside.checked) {
+    list.setAttribute('for', 'player');
+    watch.append(list);
+  } else {
+    list.removeAttribute('for');
+    player.querySelector('mbx-control-bar')?.before(list);
+  }
+  show();
+});
+followFullscreen(watch, 'mbx-playlist');
 autoplay.addEventListener('change', () => {
   player.toggleAttribute('autoplay', autoplay.checked);
   show();

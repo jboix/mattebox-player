@@ -43,6 +43,8 @@ export interface TranscriptMessages {
   readonly transcriptChoose: string;
   /** "This language has no lines." */
   readonly transcriptEmpty: string;
+  /** "No transcript is available.": a panel beside the video with nothing to read. */
+  readonly transcriptUnavailable: string;
 }
 
 declare module '@mattebox/player' {

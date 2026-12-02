@@ -24,4 +24,5 @@ export default {
   transcriptPartial: 'جارٍ تحميل سطور أخرى. يشمل البحث السطور المحمّلة حتى الآن.',
   transcriptChoose: 'اختر لغة لقراءة النص المكتوب.',
   transcriptEmpty: 'لا توجد سطور بهذه اللغة.',
+  transcriptUnavailable: 'لا يوجد نص مكتوب متاح.',
 } satisfies TranscriptMessages;

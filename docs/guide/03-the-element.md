@@ -693,12 +693,111 @@ screen reader reads it.
 The player's own icons are Mattebox's drawings: one filled path each, on a
 32-unit grid, so they scale to any size and take the text colour.
 
+### Controls outside the player: the for attribute
+
+A control inside the player finds it without an attribute. A control
+anywhere else in the page names its player with `for`, as `<label for>`
+names a field.
+
+```html
+<mattebox-player id="main" src="…" controls="custom">
+  <mbx-control-bar>…</mbx-control-bar>
+</mattebox-player>
+
+<mbx-play-button for="main"></mbx-play-button>
+<mbx-current-time for="main"></mbx-current-time>
+<mbx-seek-bar for="main"></mbx-seek-bar>
+<mbx-volume for="main"></mbx-volume>
+```
+
+- `for` is the `id` of a `mattebox-player`. The control looks for it in its own document or shadow root, then in the trees around that shadow root.
+- `for` on a custom element also names the player for the controls inside it. `<mbx-volume for="main">` names it for its mute button and its slider. An element of your own with `for` names it for the controls you put in it.
+- `for` wins over a player above the control.
+- A control with no player above it and no `for` does nothing.
+- The player needs no `controls="custom"` for a control outside it.
+
+The lookup follows the page. You can write the control before the player,
+give the player its `id` later, change `for`, or replace the player. The
+control attaches to the player `for` names at that moment, and lets go of
+the one it had.
+
+A control that `for` places outside its player has `outside` on itself. It
+has it also while the player it names is not in the page. A control with
+`for` inside the player it names is one of the player's own, and has no
+`outside`.
+
+| Element                                                                                                                                                                                            | Outside the player                                                   |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
+| `mbx-play-button`, `mbx-mute-button`, `mbx-skip-button`, `mbx-scan-button`, `mbx-live-button`, `mbx-pip-button`, `mbx-airplay-button`, `mbx-fullscreen-button`                                     | Works with `for`                                                     |
+| `mbx-current-time`, `mbx-duration`, `mbx-remaining-time`, `mbx-seek-bar`, `mbx-volume`, `mbx-volume-slider`, every menu, `mbx-drm-badge`                                                           | Works with `for`                                                     |
+| `mbx-cast-button`, `mbx-vr-button`, `mbx-motion-button`, `mbx-previous-button`, `mbx-next-button`                                                                                                  | Works with `for`                                                     |
+| `mbx-playlist`, `mbx-transcript`                                                                                                                                                                   | A box of the page, shown all the time. See chapters 07 and 17        |
+| `mbx-diagnostics`                                                                                                                                                                                  | The inline panel of chapter 05                                       |
+| `mbx-control-bar`, `mbx-spacer`                                                                                                                                                                    | Inside only                                                          |
+| `mbx-title`, `mbx-start-button`, `mbx-marker-button`, `mbx-error-screen`, `mbx-spinner`, `mbx-casting`, `mbx-up-next`, `mbx-360`, `mbx-live-captions`, `mbx-subtitle-translation`, the ad elements | Inside only: they are drawn over the picture                         |
+| `mbx-spatial-nav`, `mbx-gamepad`, `mbx-preferences`                                                                                                                                                | Inside only: they act on the player's own children, and ignore `for` |
+
+A control outside the player differs from one inside in four ways:
+
+- **Custom properties.** The player's custom properties do not reach it, so it sets the player's defaults on itself. Set your own on the control: `mbx-seek-bar { --mbx-accent: teal }`.
+- **Colours.** A button and a time take the text colour of the page. A tooltip and a menu keep the player's dark ground. The track of a slider is light, for a dark ground. On a light page, set it: `mbx-seek-bar::part(track) { background: rgba(0, 0, 0, 0.2) }`.
+- **Layout.** The control has no `layout` tier. A menu opens above its button, or below it where there is more room, and fits the window. It does not become a sheet or a drawer.
+- **What the bar does.** The auto-hide, the collapse, the keyboard shortcuts, and the subtitle position and style belong to `mbx-control-bar`. Keep a bar inside the player for them. A focused control outside answers its own keys alone.
+
+#### A panel beside the video
+
+Put the player and the panel in one row. The video gives the row its
+height, and the panel fills it.
+
+```html
+<div class="watch">
+  <mattebox-player id="main" src="…" controls="custom">…</mattebox-player>
+  <mbx-transcript for="main"></mbx-transcript>
+</div>
+```
+
+```css
+.watch { display: grid; grid-template-columns: minmax(0, 1fr) 22em; }
+.watch > mbx-transcript { height: 0; min-height: 100%; }
+```
+
+- `height: 0` keeps the panel from making the row taller than the video.
+- `min-height: 100%` then gives the panel the height of the row. Its lines scroll inside it.
+- On a narrow screen, give the row one column and the panel a height of its own.
+
+#### Fullscreen with a panel outside
+
+Fullscreen goes on the player. An element outside the player is not in the
+fullscreen picture. You have two ways to keep a panel there.
+
+Move the panel into the player for that time. Inside the player it names,
+the panel is one of the player's own: closed, and opened by its button in
+the bar. The button hides while its panel is outside the player, so you can
+leave it in the bar.
+
+```js
+document.addEventListener('fullscreenchange', () => {
+  const home = player.matches(':fullscreen') ? player : watch;
+  home.append(panel);
+});
+```
+
+Safari before 16.4 sends `webkitfullscreenchange`.
+
+Or put the row in fullscreen yourself, with `watch.requestFullscreen()`
+from a button of your own, and leave `mbx-fullscreen-button` out of the
+bar. The player is then not the fullscreen element:
+
+- It has no `fullscreen` attribute, and your CSS gives it its size in the row.
+- The `f` key still puts the player alone in fullscreen.
+
 ### Write your own control
 
 Any element inside the bar is a control. It shows in the row where the page
 put it. It finds its player the way the player's own controls do:
 
 - The nearest `mattebox-player` above it, through shadow hosts. Wait for `customElements.whenDefined('mattebox-player')` before reading it.
+- Outside the player, the one its `for` attribute names: `document.getElementById(this.getAttribute('for'))`. The player's own controls also follow the page when the player comes later or is replaced.
 - `player.media` for playback, `player.engine` for the namespaces (null for a native session), `player.player` for the core, and `player.error`.
 - `sourcechange` on the player for a new session, `error` for a failure.
 - `open` on itself while it shows a popup, so the bar does not fade.
@@ -907,6 +1006,9 @@ visible, and `mattebox-player:fullscreen` matches. The player also sets
 `fullscreen` on itself, for the Safari versions that only have the prefixed
 API. `mattebox-player[fullscreen] > video` is where a page lifts a height
 limit it set on the video.
+
+A control or a panel outside the player is not in the fullscreen picture.
+See [Fullscreen with a panel outside](#fullscreen-with-a-panel-outside).
 
 #### Subtitle position and style
 
@@ -1236,6 +1338,10 @@ Custom properties set on the player are inherited by every control:
 `--mbx-radius`, `--mbx-gap`, `--mbx-pad`, `--mbx-font`, `--mbx-live`,
 `--mbx-preview-width` (in pixels, 10em by default), `--mbx-menu-max-height` (in pixels, 22em by default), `--mbx-tooltip` (`none` hides the tooltips), `--mbx-blocked` (the dashes of a blocked range), `--mbx-spot` (the ticks of the spots).
 
+A control outside the player, with `for`, does not inherit them. It sets
+the player's defaults on itself, and takes yours from a rule on the control.
+See [Controls outside the player](#controls-outside-the-player-the-for-attribute).
+
 The shadow roots are open. When `::part()` is not enough, a page adds a
 stylesheet inside a control: `control.shadowRoot.append(style)` in every
 browser, or `adoptedStyleSheets` in a modern one.
@@ -1278,6 +1384,10 @@ again.
 A control attaches when it is connected inside a player, and detaches when
 it is removed. A framework that reorders or replaces children is therefore
 safe.
+
+A control outside the player, with `for`, attaches when the player it names
+is in the page, and detaches when that player leaves, changes its `id`, or
+gives way to another.
 
 ## Example
 

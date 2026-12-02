@@ -55,6 +55,103 @@ function inner(node: Element | null): HTMLButtonElement {
   return found;
 }
 
+describe('<mbx-playlist> outside the player', () => {
+  /** A player with the bar's playlist buttons, and the list after it in the page, named with `for`. */
+  async function beside(): Promise<{ player: MatteboxPlayerElement; list: HTMLElement }> {
+    const clips = [silence(5), silence(5), silence(5)];
+    const player = new MatteboxPlayerElement({ handlers: [nativeHandler()] });
+    player.id = 'main';
+    player.setAttribute('controls', 'custom');
+    player.setAttribute('muted', '');
+    player.style.width = '800px';
+    player.style.height = '450px';
+    player.innerHTML = `
+      <mbx-control-bar>
+        <mbx-play-button></mbx-play-button>
+        <mbx-playlist-button></mbx-playlist-button>
+      </mbx-control-bar>`;
+    const holder = document.createElement('div');
+    holder.innerHTML = `
+      <mbx-playlist for="main" pause-on-open style="width: 320px; height: 450px">
+        <mbx-playlist-item src="${clips[0]}" type="audio/wav" heading="One"></mbx-playlist-item>
+        <mbx-playlist-item src="${clips[1]}" type="audio/wav" heading="Two"></mbx-playlist-item>
+        <mbx-playlist-item src="${clips[2]}" type="audio/wav" heading="Three"></mbx-playlist-item>
+      </mbx-playlist>
+      <mbx-next-button for="main"></mbx-next-button>`;
+    document.body.append(player, holder);
+    const list = holder.querySelector('mbx-playlist') as HTMLElement;
+    await expect.poll(() => playlistOf(player)?.items.length).toBe(3);
+    return { player, list };
+  }
+
+  const rows = (list: HTMLElement): HTMLElement[] =>
+    [...(list.shadowRoot?.querySelectorAll('[part~="item"]') ?? [])] as HTMLElement[];
+
+  it('loads its items into the player it names, and shows them all the time', async () => {
+    const { player, list } = await beside();
+    await expect.poll(() => player.getAttribute('src')).not.toBe(null);
+    expect(list.hasAttribute('outside')).toBe(true);
+    expect(getComputedStyle(list).display).toBe('flex');
+    expect(getComputedStyle(list).position).toBe('static');
+    expect(rows(list).map((row) => row.textContent)).toEqual(['One', 'Two', 'Three']);
+    expect(rows(list)[0]?.getAttribute('aria-current')).toBe('true');
+    // Nothing closes it, and the bar has nothing to open.
+    const close = list.shadowRoot?.querySelector('[part~="close"]') as HTMLElement;
+    expect(getComputedStyle(close).display).toBe('none');
+    expect((player.querySelector('mbx-playlist-button') as HTMLElement).hidden).toBe(true);
+    expect(await violations(list)).toEqual([]);
+  });
+
+  it('plays the item picked, stays shown, and leaves Escape to the page', async () => {
+    const { player, list } = await beside();
+    await expect.poll(() => rows(list).length).toBe(3);
+    rows(list)[1]?.click();
+    expect(playlistOf(player)?.index).toBe(1);
+    await expect.poll(() => rows(list)[1]?.getAttribute('aria-current')).toBe('true');
+    expect(getComputedStyle(list).display).toBe('flex');
+
+    // A next button outside moves the same playlist.
+    const next = document.querySelector('mbx-next-button') as HTMLElement;
+    await expect.poll(() => next.hidden).toBe(false);
+    inner(next).click();
+    expect(playlistOf(player)?.index).toBe(2);
+    expect(next.hidden).toBe(true);
+
+    let seen = 0;
+    const listen = (): void => {
+      seen += 1;
+    };
+    document.addEventListener('keydown', listen);
+    rows(list)[0]?.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, composed: true }),
+    );
+    document.removeEventListener('keydown', listen);
+    expect(seen).toBe(1);
+
+    // `open` is for a list over the picture: here it takes no focus.
+    list.setAttribute('open', '');
+    expect(list.shadowRoot?.activeElement).toBe(null);
+  });
+
+  it('is the list over the picture again once moved into its player', async () => {
+    const { player, list } = await beside();
+    const opener = player.querySelector('mbx-playlist-button') as HTMLElement;
+    player.append(list);
+    await expect.poll(() => opener.hidden).toBe(false);
+    expect(list.hasAttribute('outside')).toBe(false);
+    expect(getComputedStyle(list).display).toBe('none');
+    expect(playlistOf(player)?.items.length).toBe(3);
+    inner(opener).click();
+    expect(getComputedStyle(list).display).toBe('flex');
+    expect(getComputedStyle(list).position).toBe('absolute');
+    // Back beside the video: shown again, and the bar's button goes.
+    document.body.append(list);
+    await expect.poll(() => opener.hidden).toBe(true);
+    expect(list.hasAttribute('outside')).toBe(true);
+    expect(getComputedStyle(list).position).toBe('static');
+  });
+});
+
 describe('the playlist controls', () => {
   async function mounted(): Promise<MatteboxPlayerElement> {
     const player = new MatteboxPlayerElement({ handlers: [nativeHandler()] });
@@ -141,7 +238,7 @@ describe('the playlist controls', () => {
     await expect.poll(() => playlistOf(player)).not.toBeNull();
     const part = (name: string) =>
       panel.shadowRoot?.querySelectorAll('[part~="button"]')[
-        ['close', 'shuffle', 'repeat', 'previous', 'next'].indexOf(name)
+        ['shuffle', 'repeat', 'previous', 'next', 'close'].indexOf(name)
       ] as HTMLButtonElement;
     expect(part('close').getAttribute('aria-label')).toBe('Tanca');
     part('shuffle').click();
@@ -275,13 +372,23 @@ describe("the list's header", () => {
     expect(third.getBoundingClientRect().bottom).toBeLessThanOrEqual(list.bottom);
   });
 
-  it('keeps the controls on a row under the heading on a larger player', async () => {
+  it('is one row on a larger player too, Close last', async () => {
     const root = await opened(800, 450, 'regular');
     const heading = box(root, 'heading');
     const controls = box(root, 'controls');
     const close = box(root, 'close');
+    expect(controls.top).toBeLessThan(heading.bottom);
     expect(close.top).toBeLessThan(heading.bottom);
-    expect(controls.top).toBeGreaterThanOrEqual(close.bottom);
+    expect(heading.right).toBeLessThanOrEqual(controls.left);
+    expect(controls.right).toBeLessThanOrEqual(close.left);
+  });
+
+  it('tabs through the header in the order it reads', async () => {
+    const root = await opened(800, 450, 'regular');
+    const labels = [...root.querySelectorAll('[part~="header"] [part~="button"]')].map((button) =>
+      (button.getAttribute('part') ?? '').replace('button ', ''),
+    );
+    expect(labels[labels.length - 1]).toBe('close');
   });
 });
 

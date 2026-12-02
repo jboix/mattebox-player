@@ -2,14 +2,15 @@
  * The playlist's buttons for the control bar:
  *
  * - <mbx-playlist-button> opens and closes the list, the player's
- *   <mbx-playlist>. Hidden without one, or without items.
+ *   <mbx-playlist>. Hidden without one in the player, or without items. A
+ *   list outside the player shows all the time, so the button hides for it.
  * - <mbx-previous-button> goes to the previous item, or back to the start
  *   of this one after its first seconds. Hidden without items.
  * - <mbx-next-button> goes to the next item. Hidden when there is none.
  *
  * The name of each comes from `label`; the glyph from the `icon` slot.
  */
-import type { Messages } from '@mattebox/player';
+import type { Messages, PlayerHost } from '@mattebox/player';
 import BUTTON_STYLE from './button.css?inline';
 import type { IconName } from './icons.js';
 import { icon } from './icons.js';
@@ -60,16 +61,24 @@ export class MbxPlaylistButton extends PlaylistButton {
     return this.player?.querySelector('mbx-playlist') ?? null;
   }
 
-  protected override attach(): void {
-    const list = this.list();
-    if (list === null) return;
+  protected override attach(player: PlayerHost): void {
     // The list opens and closes by its `open` attribute; follow it.
     const watcher = new MutationObserver(() => {
       this.render();
     });
-    watcher.observe(list, { attributes: true, attributeFilter: ['open'] });
+    // The list may come after the button, and a page may move it out of the player and back.
+    const follow = (): void => {
+      watcher.disconnect();
+      const list = this.list();
+      if (list !== null) watcher.observe(list, { attributes: true, attributeFilter: ['open'] });
+      this.render();
+    };
+    const children = new MutationObserver(follow);
+    children.observe(player, { childList: true, subtree: true });
+    follow();
     this.keep(() => {
       watcher.disconnect();
+      children.disconnect();
     });
   }
 

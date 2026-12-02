@@ -24,4 +24,5 @@ export default {
   transcriptPartial: '줄을 더 불러오는 중입니다. 검색은 불러온 줄까지만 찾습니다.',
   transcriptChoose: '대본을 읽을 언어를 선택하세요.',
   transcriptEmpty: '이 언어에는 줄이 없습니다.',
+  transcriptUnavailable: '사용할 수 있는 대본이 없습니다.',
 } satisfies TranscriptMessages;

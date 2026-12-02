@@ -18,7 +18,8 @@
  * The popup never leaves the picture: on opening it takes the room above
  * the button up to the top of `picture()` as its height and scrolls past
  * that, and the room from its right edge to the picture's left as its
- * width, where a long item ends in an ellipsis. The
+ * width, where a long item ends in an ellipsis. A menu outside its player,
+ * which carries `outside`, has the viewport in the picture's place. The
  * element that owns the menu carries `open` while the popup shows, which
  * the bar reads to hold its fade.
  *
@@ -206,9 +207,16 @@ export function menu(options: MenuOptions): Menu {
       node.style.left = node.style.bottom = node.style.width = '';
     }
     backdrop.style.height = '';
+    for (const side of ['top', 'right', 'marginTop', 'marginBottom'] as const) {
+      popup.style[side] = '';
+    }
     // In the drawer, the drawer's own style places the popup and sizes it.
     if (leave !== null) popup.style.maxHeight = popup.style.maxWidth = '';
     if (picture === null || leave !== null) return;
+    if (host.hasAttribute('outside')) {
+      float();
+      return;
+    }
     // A compact player's menu is a sheet from the foot of the player, as wide
     // as the player and never taller, over the controls. It stays inside the
     // player: a page around a small player keeps its own space. The dim
@@ -226,13 +234,47 @@ export function menu(options: MenuOptions): Menu {
       return;
     }
     const room = button.getBoundingClientRect().top - picture.top - AIR;
-    const most =
-      Number.parseFloat(getComputedStyle(host).getPropertyValue('--mbx-menu-max-height')) ||
-      MAX_HEIGHT * (Number.parseFloat(getComputedStyle(host).fontSize) || 16);
-    popup.style.maxHeight = `${Math.max(0, Math.floor(Math.min(most, room)))}px`;
+    popup.style.maxHeight = `${Math.max(0, Math.floor(Math.min(tallest(), room)))}px`;
     // The popup is anchored at the host's right edge and grows leftwards.
     const wide = host.getBoundingClientRect().right - picture.left - AIR;
     popup.style.maxWidth = `${Math.max(0, Math.floor(wide))}px`;
+  }
+
+  /** The tallest the popup grows, in pixels. */
+  function tallest(): number {
+    return (
+      Number.parseFloat(getComputedStyle(host).getPropertyValue('--mbx-menu-max-height')) ||
+      MAX_HEIGHT * (Number.parseFloat(getComputedStyle(host).fontSize) || 16)
+    );
+  }
+
+  /**
+   * Outside the player there is no picture to stay in: the popup has the
+   * viewport. It opens above its button, or below where it would not fit
+   * above and below has more room. It grows from the button towards the
+   * side of the viewport with more room.
+   */
+  function float(): void {
+    const box = host.getBoundingClientRect();
+    const view = document.documentElement;
+    const above = box.top - AIR;
+    const below = view.clientHeight - box.bottom - AIR;
+    const most = tallest();
+    const down = above < most && below > above;
+    if (down) {
+      popup.style.top = '100%';
+      popup.style.bottom = 'auto';
+      popup.style.marginTop = getComputedStyle(popup).marginBottom;
+      popup.style.marginBottom = '0';
+    }
+    popup.style.maxHeight = `${Math.max(0, Math.floor(Math.min(most, down ? below : above)))}px`;
+    const leftward = box.right - AIR;
+    const rightward = view.clientWidth - box.left - AIR;
+    if (rightward > leftward) {
+      popup.style.left = '0';
+      popup.style.right = 'auto';
+    }
+    popup.style.maxWidth = `${Math.max(0, Math.floor(Math.max(leftward, rightward)))}px`;
   }
 
   function clear(): void {
