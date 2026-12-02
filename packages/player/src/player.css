@@ -125,6 +125,62 @@
 [part~="value"] {
   color: var(--mbx-accent);
 }
+/* The caption layer: the text the owners give, over the picture, in the
+   look the subtitles menu sets. The script gives the size, from the
+   picture's height, and the lift, above the bar or one line off the edge.
+   Above the picture and a 360° view, and under the controls the page
+   placed. */
+[part~="captions"] {
+  position: absolute;
+  z-index: 1;
+  left: 0;
+  right: 0;
+  bottom: var(--mbx-captions-lift, 4%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  pointer-events: none;
+  font: 500 var(--mbx-captions-size, 18px) / 1.3 var(--mbx-font);
+  color: #fff;
+}
+[part~="captions"][hidden] {
+  display: none;
+}
+/* The captions are text over a programme. controls="none" leaves the video
+   alone, and an error or a block leaves the screen that says why. */
+:host([controls="none"]) [part~="captions"],
+:host([error]:not([diagnostics])) [part~="captions"],
+:host([blocked]:not([diagnostics])) [part~="captions"] {
+  display: none;
+}
+/* A line break in the text is a line on screen. */
+[part~="caption"] {
+  max-width: 80%;
+  margin: 0;
+  text-align: center;
+  white-space: pre-line;
+}
+/* The background follows each line, with room around the letters. */
+[part~="caption-text"] {
+  padding: 0.1em 0.4em;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+  background: rgba(0, 0, 0, 0.6);
+  border-radius: 0.15em;
+}
+/* A notice, such as a failed download, reads as the owner's words, not speech. */
+[part~="notice"] [part~="caption-text"] {
+  font-style: italic;
+}
+:host([subtitle-background="solid"]) [part~="caption-text"] {
+  background: #000;
+}
+:host([subtitle-background="none"]) [part~="caption-text"] {
+  background: transparent;
+  text-shadow:
+    0 0 0.15em #000,
+    0 0 0.3em #000;
+}
 /* Read by a screen reader, never seen: no box, no layout. */
 [part~="announcer"] {
   position: absolute;

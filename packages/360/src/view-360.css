@@ -24,26 +24,3 @@
 [part~="view"]:active {
   cursor: grabbing;
 }
-[part~="subtitles"] {
-  position: absolute;
-  bottom: 4.5em;
-  left: 50%;
-  max-width: 80%;
-  padding: 0.1em 0.4em;
-  transform: translateX(-50%);
-  color: #fff;
-  background: rgba(0, 0, 0, 0.6);
-  font-family: var(--mbx-font, sans-serif);
-  font-size: 1.25em;
-  text-align: center;
-  white-space: pre-line;
-  pointer-events: none;
-}
-[part~="subtitles"]:empty {
-  display: none;
-}
-/* One line of words across two eyes reads as neither. A headset session
-   shows no subtitles either. */
-:host([vr="stereo"]) [part~="subtitles"] {
-  display: none;
-}

@@ -9,6 +9,7 @@
  * is installed on this window, and the frame's window is this one while
  * the first player attaches.
  */
+import type { MbxControlBar } from '@mattebox/player';
 import { MatteboxPlayerElement } from '@mattebox/player';
 import { nativeHandler } from '@mattebox/player-core';
 import type { MbxLiveCaptions, TranscriptDetail } from '@mattebox/player-live-captions';
@@ -97,9 +98,11 @@ interface Mounted {
   pick(item: 'Live captions' | 'Off'): Promise<void>;
   /** The lines on screen, joined by " / ". */
   words(): string;
+  /** The player's caption layer, which draws the words. */
+  readonly layer: HTMLElement;
 }
 
-/** A player under custom controls, with the captions over the video, and the subtitles menu in the bar with the live captions' item in it. */
+/** A player under custom controls, with the live captions in it, and the subtitles menu in the bar with the live captions' item in it. */
 async function mount(attributes: Record<string, string> = {}): Promise<Mounted> {
   const player = new MatteboxPlayerElement({ handlers: [nativeHandler()] });
   player.setAttribute('controls', 'custom');
@@ -137,10 +140,12 @@ async function mount(attributes: Record<string, string> = {}): Promise<Mounted> 
       if (item === undefined) throw new Error(`no ${name} item`);
       item.click();
     },
+    // One caption in the player's layer, a line of it per line on screen.
     words: () =>
-      [...(captions.shadowRoot?.querySelectorAll('[part~="text"]') ?? [])]
-        .map((line) => line.textContent)
+      [...(player.shadowRoot?.querySelectorAll('[part~="caption-text"]') ?? [])]
+        .flatMap((caption) => (caption.textContent ?? '').split('\n'))
         .join(' / '),
+    layer: player.shadowRoot?.querySelector('[part~="captions"]') as HTMLElement,
   };
 }
 
@@ -231,7 +236,7 @@ describe('<mbx-live-captions>', () => {
   });
 
   it('recognizes the video’s sound in the language given, and writes the words as they come', async () => {
-    const { player, captions, pick, words } = await mount({ language: 'de' });
+    const { player, layer, pick, words } = await mount({ language: 'de' });
     const transcript: TranscriptDetail[] = [];
     player.addEventListener('transcript', (event) => {
       transcript.push((event as CustomEvent<TranscriptDetail>).detail);
@@ -249,7 +254,8 @@ describe('<mbx-live-captions>', () => {
 
     recognition.hear([['Guten', false]]);
     expect(words()).toBe('Guten');
-    expect(captions.hidden).toBe(false);
+    expect(layer.hidden).toBe(false);
+    expect(player.captions.list).toEqual([{ text: 'Guten' }]);
     recognition.hear([['Guten Abend', true]]);
     recognition.hear([
       ['Guten Abend', true],
@@ -261,7 +267,8 @@ describe('<mbx-live-captions>', () => {
     // Turned off: the recognizer stops and the words go.
     await pick('Off');
     await expect.poll(() => recognition.aborted).toBe(true);
-    expect(captions.hidden).toBe(true);
+    expect(layer.hidden).toBe(true);
+    expect(player.captions.list).toEqual([]);
     expect(player.getAttribute('live-captions')).toBe('off');
   });
 
@@ -346,17 +353,37 @@ describe('<mbx-live-captions>', () => {
   });
 
   it('follows the subtitle size and background the menu sets', async () => {
-    const { player, captions } = await mount({ language: 'en' });
+    const { player, layer } = await mount({ language: 'en' });
     player.setAttribute('live-captions', 'on');
     (await recognizer()).hear([['Hello', false]]);
-    expect(captions.getAttribute('background')).toBe('dark');
-    const size = () =>
-      Number.parseFloat(captions.style.getPropertyValue('--mbx-live-captions-size'));
+    const text = layer.querySelector('[part~="caption-text"]') as HTMLElement;
+    expect(getComputedStyle(text).backgroundColor).toBe('rgba(0, 0, 0, 0.6)');
+    const size = () => Number.parseFloat(getComputedStyle(layer).fontSize);
     const medium = size();
+    // A twentieth of the picture's height, as a cue.
+    expect(medium).toBe(Math.round(player.media.getBoundingClientRect().height * 0.05));
     player.setAttribute('subtitle-background', 'solid');
     player.setAttribute('subtitle-size', 'large');
-    await expect.poll(() => captions.getAttribute('background')).toBe('solid');
-    expect(size()).toBeCloseTo(medium * 1.5, 0);
+    expect(getComputedStyle(text).backgroundColor).toBe('rgb(0, 0, 0)');
+    await expect.poll(() => size()).toBeCloseTo(medium * 1.5, 0);
+  });
+
+  it('writes one block above the bar, of two lines at most', async () => {
+    const { player, layer } = await mount({ language: 'en' });
+    player.setAttribute('live-captions', 'on');
+    (await recognizer()).hear([['one two three four five six seven', false]]);
+    // One block of two lines, the newest at the bottom.
+    expect(player.captions.list).toEqual([{ text: 'one two three four five\nsix seven' }]);
+    const block = layer.querySelector('[part~="caption"]') as HTMLElement;
+    const line = Number.parseFloat(getComputedStyle(layer).lineHeight);
+    expect(block.getBoundingClientRect().height).toBeCloseTo(2 * line, 0);
+    // Above the rows of the bar, which shows until it idles.
+    const bar = player.querySelector('mbx-control-bar') as MbxControlBar;
+    expect(player.hasAttribute('idle')).toBe(false);
+    expect(layer.getBoundingClientRect().bottom).toBeLessThan(bar.covered().top);
+    // Words that leave at the top leave the block at two lines.
+    (await recognizer()).hear([['one two three four five six seven eight nine ten eleven', false]]);
+    expect(player.captions.list).toEqual([{ text: 'six seven eight nine ten\neleven' }]);
   });
 
   it('says so and turns off when the browser refuses to capture the source', async () => {
@@ -369,6 +396,10 @@ describe('<mbx-live-captions>', () => {
     player.setAttribute('live-captions', 'on');
     await expect.poll(() => player.getAttribute('live-captions')).toBe('off');
     expect(words()).toBe('Live captions cannot listen to this video');
+    // The element's own words, which the layer shows in italics.
+    expect(player.captions.list).toEqual([
+      { text: 'Live captions cannot listen to this video', notice: true },
+    ]);
     expect(captions.getAttribute('unavailable')).toBe('source');
     expect(ctx.instances).toEqual([]);
   });

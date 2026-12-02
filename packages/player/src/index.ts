@@ -48,6 +48,7 @@ export type {
   SourceDrm,
 } from '@mattebox/player-core';
 export type { BreakMark, BreakMarks } from './controls/breaks.js';
+export type { Caption, Captions } from './controls/captions.js';
 export type { Marker, Markers } from './controls/markers.js';
 export type { Spot, Spots } from './controls/spots.js';
 export type { MatteboxPlayerOptions } from './element-entry.js';

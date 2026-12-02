@@ -567,6 +567,8 @@ const nativeHls = byId<HTMLSelectElement>('native-hls');
 const markup = byId<HTMLPreElement>('markup');
 const screens = [...document.querySelectorAll<HTMLInputElement>('[data-screen]')];
 const knobInputs = [...document.querySelectorAll<HTMLInputElement>('[data-knob]')];
+/** The fields that write over the picture through `player.captions`, each as the owner it names. */
+const layerFields = [...document.querySelectorAll<HTMLInputElement>('[data-layer-owner]')];
 /** The switches of mbx-live-captions: cloud, and each `hide-<state>` a token of its hide list. */
 const captionFlags = [...document.querySelectorAll<HTMLInputElement>('[data-caption]')];
 const language = byId<HTMLSelectElement>('language');
@@ -677,6 +679,7 @@ function defaults(): void {
   controlsSelect.value = 'custom';
   for (const input of knobInputs) input.value = KNOB_DEFAULTS[input.dataset.knob as string] ?? '';
   for (const flag of captionFlags) flag.checked = flag.defaultChecked;
+  for (const field of layerFields) field.value = '';
   language.value = 'en';
   castReceiver.value = CAST_RECEIVER;
   setupSelect.value = 'default';
@@ -971,6 +974,15 @@ function applyElement(element: MatteboxPlayerElement): void {
   // English is the controls' own; any other language comes from the packages.
   attribute(element, 'language', language.value === 'en' ? null : language.value);
   applyComposition(element);
+  // What a package does with its own words: one call per change, and an empty list to remove them.
+  for (const field of layerFields) {
+    const text = field.value.trim();
+    const notice = field.hasAttribute('data-layer-notice');
+    element.captions.set(
+      field.dataset.layerOwner as string,
+      text === '' ? [] : [notice ? { text, notice } : { text }],
+    );
+  }
 }
 
 /** The markup that reproduces the element on screen, attributes at their non-defaults only. */
@@ -1454,6 +1466,7 @@ knobInputs
 language.addEventListener('change', render);
 for (const flag of flags) flag.addEventListener('change', render);
 for (const look of looks) look.addEventListener('change', render);
+for (const field of layerFields) field.addEventListener('input', render);
 poster.addEventListener('change', render);
 thumbnails.addEventListener('change', render);
 chapters.addEventListener('change', render);

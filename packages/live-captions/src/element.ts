@@ -7,8 +7,11 @@
  *
  * The words roll up in lines of five words: the newest at the bottom, at
  * most two lines, older ones leaving at the top. In-progress words change until the recognizer
- * settles them. They follow the subtitle size and background the subtitles
- * menu sets on the player.
+ * settles them.
+ *
+ * The element draws nothing itself. It gives its lines to the player's
+ * caption layer, `player.captions`, which draws them above the bar in the
+ * subtitle size and background the subtitles menu sets on the player.
  *
  * It is not a text track: a cue has a start and an end, and these words
  * arrive after they are said and keep changing. Each settled phrase is a
@@ -35,24 +38,14 @@ import { audioOf, capture } from './audio.js';
 import { Component } from './component.js';
 import type { PlayerHost } from './host.js';
 import { normalize } from './languages.js';
-import STYLE from './live-captions.css?inline';
 import type { Failure, Recognizer } from './recognizer.js';
 import { availability, prepare, recognize, supported } from './recognizer.js';
-import { LIVE_CAPTIONS, style } from './shared.js';
+import { LIVE_CAPTIONS } from './shared.js';
 import type { Transcript } from './transcript.js';
 import { transcript } from './transcript.js';
 
-/** The browser's cue size against the video's height, per WebVTT, which the player's subtitles use too. */
-const CUE_SIZE = 0.05;
-/** The player's subtitle sizes, as scales of the cue size. */
-const SCALES: Readonly<Record<string, number>> = {
-  small: 0.75,
-  medium: 1,
-  large: 1.5,
-  xlarge: 2,
-};
-/** Pixels between the bar and the words above it. */
-const AIR = 6;
+/** The name the element's words go under in the player's caption layer. */
+const OWNER = 'live-captions';
 /** The words go after this long without a new result, so a silence does not keep old words up. */
 const QUIET_MS = 6000;
 /** How long a notice, such as a failed download, stays. */
@@ -151,8 +144,6 @@ export class MbxLiveCaptions extends Component {
     return ['language', 'cloud', 'hide'];
   }
 
-  /** The box the lines go in. */
-  declare private readonly box: HTMLDivElement;
   declare private readonly words: Transcript;
   declare private recognizer: Recognizer | null;
   /** The capture of the media's sound while recognition runs. */
@@ -197,16 +188,11 @@ export class MbxLiveCaptions extends Component {
     this.claim = false;
     this.acted = false;
     this.words = transcript();
-    const root = this.attachShadow({ mode: 'open' });
-    this.box = document.createElement('div');
-    this.box.setAttribute('part', 'box');
-    root.append(style(STYLE), this.box);
   }
 
   override connectedCallback(): void {
     // Not in the constructor: an element made by createElement may not add attributes there.
-    // A screen reader user hears the speech itself; reading each word as it changes would only repeat it.
-    this.setAttribute('aria-hidden', 'true');
+    // The element has no box of its own: the player's caption layer draws its words.
     this.hidden = true;
     super.connectedCallback();
   }
@@ -226,7 +212,7 @@ export class MbxLiveCaptions extends Component {
       return;
     }
     this.mark(null);
-    this.observe(player, [LIVE_CAPTIONS, 'subtitle-size', 'subtitle-background', 'idle'], () => {
+    this.observe(player, [LIVE_CAPTIONS], () => {
       this.sync();
     });
     // A language the page or the preferences ask for applies to the source that plays.
@@ -267,15 +253,6 @@ export class MbxLiveCaptions extends Component {
         offChanged();
       };
     });
-    if (typeof ResizeObserver !== 'undefined') {
-      const observer = new ResizeObserver(() => {
-        this.render();
-      });
-      observer.observe(player);
-      this.keep(() => {
-        observer.disconnect();
-      });
-    }
     this.sync();
   }
 
@@ -286,7 +263,7 @@ export class MbxLiveCaptions extends Component {
     if (this.offered) player.removeAttribute(LIVE_CAPTIONS);
     this.offered = false;
     this.probes += 1;
-    this.hidden = true;
+    player.captions.set(OWNER, []);
   }
 
   /**
@@ -587,50 +564,20 @@ export class MbxLiveCaptions extends Component {
     this.render();
   }
 
-  /** One paragraph per line, reused, so a line whose words did not change is left alone. */
-  private draw(lines: readonly string[]): void {
-    const paragraphs = this.box.children;
-    while (paragraphs.length > lines.length) paragraphs[paragraphs.length - 1]?.remove();
-    while (paragraphs.length < lines.length) {
-      const paragraph = document.createElement('p');
-      paragraph.setAttribute('part', 'line');
-      const span = document.createElement('span');
-      span.setAttribute('part', 'text');
-      paragraph.append(span);
-      this.box.append(paragraph);
-    }
-    lines.forEach((line, i) => {
-      const span = paragraphs[i]?.firstElementChild;
-      if (span != null && span.textContent !== line) span.textContent = line;
-    });
-  }
-
+  /**
+   * Gives the player's caption layer what shows: the notice, else the
+   * lines while recognition runs. One caption, a line of five words per
+   * line of its text, which the layer draws line by line.
+   */
   protected override render(): void {
     const player = this.player;
     if (player === null) return;
-    const media = player.media;
-    const text = this.notice;
-    this.toggleAttribute('notice', text !== null);
-    const lines = text !== null ? [text] : this.running ? this.words.lines() : [];
-    this.draw(lines);
-    this.hidden = lines.length === 0;
-    if (this.hidden) return;
-    const look = player.getAttribute('subtitle-background');
-    this.setAttribute('background', look === 'none' || look === 'solid' ? look : 'dark');
-    const box = media.getBoundingClientRect();
-    const scale = SCALES[player.getAttribute('subtitle-size') ?? ''] ?? 1;
-    this.style.setProperty(
-      '--mbx-live-captions-size',
-      `${Math.round(box.height * CUE_SIZE * scale)}px`,
-    );
-    // Above the bar while it shows. The player exposes no measure of what the bar covers, so its whole box counts.
-    const bar = player.querySelector('mbx-control-bar');
-    const shown =
-      bar !== null && player.getAttribute('controls') === 'custom' && !player.hasAttribute('idle');
-    const host = player.getBoundingClientRect();
-    this.style.setProperty(
-      '--mbx-live-captions-lift',
-      shown ? `${Math.round(host.bottom - bar.getBoundingClientRect().top + AIR)}px` : '4%',
+    const notice = this.notice;
+    const lines = notice !== null ? [notice] : this.running ? this.words.lines() : [];
+    const text = lines.join('\n');
+    player.captions.set(
+      OWNER,
+      text === '' ? [] : [notice !== null ? { text, notice: true } : { text }],
     );
   }
 }

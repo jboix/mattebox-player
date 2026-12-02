@@ -364,17 +364,67 @@ describe('<mbx-360>', () => {
     expect(view.framePacking).toBe('top-bottom');
   });
 
-  it('writes the showing subtitles over the view', async () => {
+  it('gives the showing subtitles to the player’s caption layer, which draws them over the view', async () => {
     const { player, view } = await rig('projection="equirectangular"');
     const track = player.media.addTextTrack('subtitles', 'English', 'en');
     track.addCue(new VTTCue(0, 60, '<i>Hello</i> there'));
     track.mode = 'showing';
-    const words = view.shadowRoot?.querySelector('[part="subtitles"]') as HTMLElement;
     // A paused video makes a cue active only once its time moves.
     player.media.currentTime = 1;
     await once(player.media, 'seeked');
-    await new Promise((resolve) => setTimeout(resolve, 200));
-    expect(words.textContent).toBe('Hello there');
+    await expect.poll(() => player.captions.list).toEqual([{ text: 'Hello there' }]);
+    const layer = player.shadowRoot?.querySelector('[part~="captions"]') as HTMLElement;
+    expect(layer.textContent).toBe('Hello there');
+    // Over the view: inside its box, and stacked above its canvas.
+    const box = layer.getBoundingClientRect();
+    const over = view.getBoundingClientRect();
+    expect(box.top).toBeGreaterThan(over.top);
+    expect(box.bottom).toBeLessThan(over.bottom);
+    expect(Number(getComputedStyle(layer).zIndex)).toBeGreaterThan(
+      Number(getComputedStyle(view).zIndex),
+    );
+    // In the look of the subtitles: the size the viewer chose.
+    const size = (): number => Number.parseFloat(getComputedStyle(layer).fontSize);
+    const medium = size();
+    player.setAttribute('subtitle-size', 'xlarge');
+    await expect.poll(size).toBeCloseTo(medium * 2, 0);
+
+    // A flat source has its subtitles in the video again.
+    view.setAttribute('projection', 'none');
+    expect(player.captions.list).toEqual([]);
+    view.setAttribute('projection', 'equirectangular');
+    await expect.poll(() => player.captions.list).toEqual([{ text: 'Hello there' }]);
+    // The view leaves the player, and its subtitles with it.
+    view.remove();
+    expect(player.captions.list).toEqual([]);
+  });
+
+  it('keeps its subtitles still while the bar lifts the cue under the view above them', async () => {
+    const { player } = await rig('projection="equirectangular"');
+    const bar = document.createElement('mbx-control-bar');
+    bar.setAttribute('idle-ms', '300');
+    player.append(bar);
+    const track = player.media.addTextTrack('subtitles', 'English', 'en');
+    const cue = new VTTCue(0, 60, 'Hello there');
+    track.addCue(cue);
+    track.mode = 'showing';
+    let changes = 0;
+    player.addEventListener('captionschange', () => {
+      changes += 1;
+    });
+    player.media.currentTime = 1;
+    await once(player.media, 'seeked');
+    await expect.poll(() => player.captions.list).toEqual([{ text: 'Hello there' }]);
+    // The bar lifts the cue above the text, which rebuilds the track's
+    // display. The view reads the same cue again and writes nothing new,
+    // also while the bar hides and shows over a playing video.
+    await expect.poll(() => typeof cue.line).toBe('number');
+    await player.media.play();
+    await expect.poll(() => player.hasAttribute('idle')).toBe(true);
+    player.dispatchEvent(new PointerEvent('pointermove', { bubbles: true }));
+    await new Promise((resolve) => setTimeout(resolve, 500));
+    expect(changes).toBe(1);
+    expect(player.captions.list).toEqual([{ text: 'Hello there' }]);
   });
 
   it("asks its player for the engine, since Safari's own HLS shows flat", () => {
@@ -903,6 +953,27 @@ describe('the split screen', () => {
       expect(view.immersive).toBe(false);
       expect(view.hasAttribute('vr')).toBe(false);
       expect(inner.getAttribute('aria-label')).toBe('Enter VR');
+    } finally {
+      phone.restore();
+    }
+  });
+
+  it('shows no subtitles while it splits the screen, and shows them again after', async () => {
+    const phone = fakePhone();
+    try {
+      const { player, view } = await rigSplit('stereo');
+      const track = player.media.addTextTrack('subtitles', 'English', 'en');
+      track.addCue(new VTTCue(0, 60, 'Hello there'));
+      track.mode = 'showing';
+      player.media.currentTime = 1;
+      await once(player.media, 'seeked');
+      await expect.poll(() => player.captions.list).toEqual([{ text: 'Hello there' }]);
+      tilt(0, 90, 0);
+      await view.enterVR();
+      // One block of words across two eyes reads as neither.
+      await expect.poll(() => player.captions.list).toEqual([]);
+      await view.exitVR();
+      await expect.poll(() => player.captions.list).toEqual([{ text: 'Hello there' }]);
     } finally {
       phone.restore();
     }

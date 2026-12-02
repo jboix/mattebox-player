@@ -286,6 +286,35 @@ it('the media options set the attributes the element forwards or reads', async (
   expect($('#markup').textContent).toContain('subtitle-size="large"');
 });
 
+it('the caption fields on the side write over the picture, each as an owner of its own', async () => {
+  const { $, player } = await mount({ row: 'none' });
+  const layer = (): HTMLElement =>
+    player().shadowRoot?.querySelector('[part~="captions"]') as HTMLElement;
+  expect(visible(layer())).toBe(false);
+  await userEvent.fill($('[data-layer-owner="demo"]'), 'Good evening');
+  expect(player().captions.list).toEqual([{ text: 'Good evening' }]);
+  expect(visible(layer())).toBe(true);
+  // Over the picture, in the look the size field sets for the subtitles.
+  const picture = $('mattebox-player > video').getBoundingClientRect();
+  const box = layer().getBoundingClientRect();
+  expect(box.top).toBeGreaterThan(picture.top);
+  expect(box.bottom).toBeLessThan(picture.bottom);
+  const size = (): number => Number.parseFloat(getComputedStyle(layer()).fontSize);
+  expect(size()).toBe(Math.round(picture.height * 0.05));
+  await userEvent.selectOptions($<HTMLSelectElement>('[data-look="subtitle-size"]'), 'xlarge');
+  await expect.poll(size).toBe(Math.round(picture.height * 0.1));
+  // The second owner's words go above the first's, as a notice.
+  await userEvent.fill($('[data-layer-owner="demo-2"]'), 'A notice');
+  expect(player().captions.list).toEqual([
+    { text: 'A notice', notice: true },
+    { text: 'Good evening' },
+  ]);
+  await userEvent.clear($('[data-layer-owner="demo"]'));
+  expect(player().captions.list).toEqual([{ text: 'A notice', notice: true }]);
+  await userEvent.clear($('[data-layer-owner="demo-2"]'));
+  expect(visible(layer())).toBe(false);
+});
+
 it('the thumbnails and the chapters fields on the side reach the element', async () => {
   const { $, player } = await mount({ row: 'none' });
   await userEvent.fill($('#thumbnails'), 'https://example.com/thumbnails.vtt');

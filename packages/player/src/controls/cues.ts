@@ -20,6 +20,10 @@
  * can take. Sizes are percentages of the browser's own cue size, which
  * already follows the video's height, in the page and in fullscreen alike.
  * A page that wants more writes its own `mattebox-player > video::cue`.
+ *
+ * The player's caption layer draws its own text in the same place. The
+ * sizes and the rest above the bar are exported here, so the layer agrees
+ * with the cues, and the cues climb above the layer's text while it shows.
  */
 import CUE_RULES from './cues.css?inline';
 /** How the sizes scale the browser's own cue size; the lift counts lines by it. */
@@ -40,14 +44,30 @@ export const SCALES: Readonly<Record<string, number>> = {
 const MARK = 'data-mattebox-cue';
 
 /** The browser's cue size against the video's height, per WebVTT, and its line against the size. */
-const CUE_SIZE = 0.05;
-const LINE_HEIGHT = 1.2;
+export const CUE_SIZE = 0.05;
+export const LINE_HEIGHT = 1.2;
 /** What a cue box spans of the video's width by default, so wrapping is measured against it. */
 const CUE_WIDTH = 0.96;
 /** Pixels of air between the bar and the cue above it, before rounding up to a line. */
 const AIR = 6;
 /** Lines of air under a cue while the bar is hidden. */
 const REST = 1;
+
+/**
+ * The lines text rests above the video's bottom edge, for a line of `unit`
+ * pixels on a video `height` pixels tall. While the bar shows, the
+ * `covered` pixels and a little air, rounded up to whole lines. While it
+ * is hidden, one line off the edge.
+ */
+export function restLines(unit: number, height: number, covered: number, on: boolean): number {
+  const barred = on && covered > 0 && covered < height;
+  return barred ? Math.ceil((covered + AIR) / unit) : REST;
+}
+
+/** The whole lines that clear `pixels` of text and a little air, for a line of `unit` pixels. */
+function clearLines(unit: number, pixels: number): number {
+  return pixels > 0 && unit > 0 ? Math.ceil((pixels + AIR) / unit) : 0;
+}
 
 /** Puts the cue rules in the document, once. */
 export function cueStyle(): void {
@@ -75,7 +95,16 @@ export interface CueLift {
 /** What the bar covers of the picture: from its first row's top, not its gradient run-in, to its bottom. */
 export type Covered = () => { readonly top: number; readonly bottom: number };
 
-export function cueLift(video: HTMLVideoElement, host: HTMLElement, covered: Covered): CueLift {
+/**
+ * `captions` is the height of the text the caption layer shows, in pixels,
+ * or 0 with none. The cues rest above it.
+ */
+export function cueLift(
+  video: HTMLVideoElement,
+  host: HTMLElement,
+  covered: Covered,
+  captions: () => number = () => 0,
+): CueLift {
   /** The cues moved, with what they were, so they and only they are put back. */
   const lifted = new Map<VTTCue, Placed>();
   let on = false;
@@ -141,9 +170,9 @@ export function cueLift(video: HTMLVideoElement, host: HTMLElement, covered: Cov
     const font = fontSize(height);
     const unit = font * LINE_HEIGHT;
     // The lines the bar covers, with a little air, rounded up to whole
-    // lines. With the bar hidden, the cue rests a line off the edge.
-    const barred = on && pixels > 0 && pixels < height;
-    const base = barred ? Math.ceil((pixels + AIR) / unit) : REST;
+    // lines. With the bar hidden, the cue rests a line off the edge. The
+    // caption layer rests there too, so its text adds its own lines.
+    const base = restLines(unit, height, pixels, on) + (lift ? clearLines(unit, captions()) : 0);
     for (const track of showing()) {
       // Earliest first, the order the browser stacks them in, so the first
       // sits lowest and the rest climb.
@@ -206,6 +235,8 @@ export function cueLift(video: HTMLVideoElement, host: HTMLElement, covered: Cov
 
   video.textTracks.addEventListener('change', watch);
   video.textTracks.addEventListener('addtrack', watch);
+  // The layer's text came, went or changed height.
+  host.addEventListener('captionschange', apply);
   watch();
 
   return {
@@ -219,6 +250,7 @@ export function cueLift(video: HTMLVideoElement, host: HTMLElement, covered: Cov
       apply();
       video.textTracks.removeEventListener('change', watch);
       video.textTracks.removeEventListener('addtrack', watch);
+      host.removeEventListener('captionschange', apply);
       for (const track of video.textTracks) track.removeEventListener('cuechange', apply);
     },
   };

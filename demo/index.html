@@ -310,6 +310,17 @@
                   </select>
                 </label>
               </div>
+              <p class="hint">player.captions draws text over the picture in the same size and background, above the bar. Live captions and the 360° view write through it. Each field here writes as an owner of its own.</p>
+              <div class="pair">
+                <label class="field" title="player.captions.set(&#x27;demo&#x27;, [{ text }]): the words show over the picture. An empty field removes them.">
+                  <span>Caption</span>
+                  <input type="text" data-layer-owner="demo" placeholder="Words over the picture" />
+                </label>
+                <label class="field" title="player.captions.set(&#x27;demo-2&#x27;, [{ text, notice: true }]): a second owner, whose words stack with the first&#x27;s. A notice shows in italics.">
+                  <span>Second owner, a notice</span>
+                  <input type="text" data-layer-owner="demo-2" data-layer-notice placeholder="A notice above it" />
+                </label>
+              </div>
             </div>
           </details>
         </div>

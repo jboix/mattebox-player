@@ -44,9 +44,20 @@ The captions are roll-up captions:
 - A full line does not change again. Only the last line changes while the
   recognizer revises its interim result.
 - The captions clear after six seconds without speech.
-- The captions sit above the control bar while it shows.
+
+The element draws nothing itself. It writes the captions through
+`player.captions`, under the owner name `live-captions`, and the player
+draws them
+([chapter 03](03-the-element.md#text-over-the-picture-playercaptions)):
+
+- The captions sit above the control bar while it shows. When the bar
+  hides, they rest one line above the picture's bottom edge, as subtitles
+  do.
 - `subtitle-size` and `subtitle-background` on the player apply, as for
   subtitles.
+- A notice, such as "Preparing live captions", shows in italics.
+- The page styles the text through the player's parts:
+  `mattebox-player::part(caption-text)`.
 
 ## The live-captions attribute
 

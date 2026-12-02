@@ -19,6 +19,7 @@ import type {
 } from '@mattebox/player-core';
 import type { Mattebox, Stage } from 'mattebox';
 import type { BreakMarks } from './controls/breaks.js';
+import type { Captions } from './controls/captions.js';
 import type { DrawerOptions } from './controls/drawer.js';
 import type { Markers } from './controls/markers.js';
 import type { Spots } from './controls/spots.js';
@@ -77,6 +78,8 @@ export interface PlayerHost extends HTMLElement {
   readonly breaks: BreakMarks;
   /** The moments add-ons point at on the seek bar, such as what a search found, by owner. */
   readonly spots: Spots;
+  /** The text add-ons draw over the picture, such as live captions, in the look of the subtitles, by owner. */
+  readonly captions: Captions;
   /** What the current load resolved to, with what a connector said of the programme; null without one. */
   readonly programme: Programme | null;
   /** The sources to load when there is no `src` attribute; setting it loads them. */

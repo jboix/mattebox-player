@@ -53,6 +53,7 @@
  * the row is sized for what the pointer will make of it.
  */
 
+import { captionsHeight } from '../controls/captions.js';
 import type { CueLift } from '../controls/cues.js';
 import { cueLift, cueStyle } from '../controls/cues.js';
 import type { Fullscreen } from '../controls/fullscreen.js';
@@ -269,8 +270,11 @@ export class MbxControlBar extends Component {
     }
   }
 
-  /** From the first row's top to the bar's bottom: what the bar covers of the picture. */
-  private covered(): { top: number; bottom: number } {
+  /**
+   * From the first row's top to the bar's bottom, in the viewport: what the
+   * bar covers of the picture. The player's caption layer reads it too.
+   */
+  covered(): { top: number; bottom: number } {
     return {
       top: this.seekRow.getBoundingClientRect().top,
       bottom: this.getBoundingClientRect().bottom,
@@ -384,7 +388,12 @@ export class MbxControlBar extends Component {
   protected override attach(player: PlayerHost): void {
     const video = player.media;
     cueStyle();
-    this.cues = cueLift(video, player, () => this.covered());
+    this.cues = cueLift(
+      video,
+      player,
+      () => this.covered(),
+      () => captionsHeight(player),
+    );
     const screen = fullscreen(player, video);
     this.screen = screen;
     const reflect = (): void => {

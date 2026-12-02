@@ -65,6 +65,12 @@ handler. Any other fatal error is the session's error.
 the page can reach it. It draws its error surface in shadow DOM. The video
 shows its native controls by default.
 
+The player also draws the caption layer in shadow DOM: the text a package
+or the page gives through `player.captions`, by owner. The size, the
+background and the place above the bar are written there once, and agree
+with the native cues. Live captions and the 360° view write through it.
+The stream's own subtitles stay native cues.
+
 The controls are custom elements placed inside the player, next to the
 video. Under `controls="custom"` the bar and the screens show over the
 picture. The player appends nothing in any mode: `native` is the video with

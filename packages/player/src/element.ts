@@ -44,6 +44,8 @@ import type { AttachEmeOptions } from 'mattebox/eme';
 import type { Announcer } from './announcer.js';
 import { announcer } from './announcer.js';
 import { type BreakMarks, createBreakMarks } from './controls/breaks.js';
+import type { Caption, CaptionLayer, Captions } from './controls/captions.js';
+import { captionLayer } from './controls/captions.js';
 import { type Chapter, chapters as chaptersOf } from './controls/chapters.js';
 import type { DrawerOptions } from './controls/drawer.js';
 import { drawer } from './controls/drawer.js';
@@ -226,6 +228,8 @@ export interface MatteboxPlayerEventMap {
   programmechange: CustomEvent<Programme | null>;
   /** A tracker was added, removed, started or stopped: the trackers. */
   trackerschange: CustomEvent<readonly Tracker[]>;
+  /** An owner set its captions: every owner's captions, from the top. */
+  captionschange: CustomEvent<readonly Caption[]>;
 }
 
 export interface MatteboxPlayerElement {
@@ -377,6 +381,10 @@ export class MatteboxPlayerElement extends HTMLElement implements PlayerHost {
   declare private reflecting: boolean;
   /** Watches the element's box for `layout`, while connected. */
   declare private sizes: ResizeObserver | null;
+  /** Draws the captions the owners give, over the picture. */
+  declare private readonly layer: CaptionLayer;
+  /** Stops the caption layer following the picture and the bar, while connected. */
+  declare private unlayer: (() => void) | null;
   /** Whether the page wrote `layout`, so the element leaves it alone. */
   declare private fixed: boolean;
   /** The video has played once since its source was set: `started`, which tells a first play from a pause. */
@@ -515,7 +523,11 @@ export class MatteboxPlayerElement extends HTMLElement implements PlayerHost {
     slot.addEventListener('slotchange', () => {
       if (this.current === null && JSON.stringify(this.wanted()) !== this.tried) this.reload();
     });
-    this.stage.append(slot);
+    this.layer = captionLayer(this, this.node, (list) => this.emit('captionschange', list));
+    this.unlayer = null;
+    // Before the slot: a control the page placed at the layer's z-index, such
+    // as the skip button, draws over the text and stays whole.
+    this.stage.append(this.layer.root, slot);
     this.surface = errorSurface(
       () => {
         this.retry();
@@ -562,6 +574,11 @@ export class MatteboxPlayerElement extends HTMLElement implements PlayerHost {
   /** The moments add-ons point at, which the seek bar draws: each add-on gives its own. */
   get spots(): Spots {
     return this.spotMarks;
+  }
+
+  /** The text add-ons draw over the picture, in the look of the subtitles: each add-on gives its own. */
+  get captions(): Captions {
+    return this.layer.captions;
   }
 
   /**
@@ -1141,6 +1158,7 @@ export class MatteboxPlayerElement extends HTMLElement implements PlayerHost {
       this.sizes.observe(this);
     }
     this.measure();
+    this.unlayer = this.layer.watch();
     this.watchLanguage();
     this.attachAddons();
     this.reload();
@@ -1309,6 +1327,8 @@ export class MatteboxPlayerElement extends HTMLElement implements PlayerHost {
   disconnectedCallback(): void {
     this.sizes?.disconnect();
     this.sizes = null;
+    this.unlayer?.();
+    this.unlayer = null;
     this.unwatch?.();
     this.unwatch = null;
     // A single-page app must not leave a pipeline attached to a video it

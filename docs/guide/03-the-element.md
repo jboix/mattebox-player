@@ -120,6 +120,7 @@ version, with `<mbx-video-track>` children. See
 | `chapters`     | The programme's chapters in order, each with `start`, `end` and `title`: the engine's, else the video's chapters track                                                                                              |
 | `breaks`       | Where the programme's ad breaks are, which the seek bar draws as ticks. `breaks.set(owner, list)` sets one owner's list                                                                                             |
 | `spots`        | The moments a package points at, such as the matches of a search in the transcript, which the seek bar draws as ticks. `spots.set(owner, list)` sets one owner's list, each spot a `time` and an optional `current` |
+| `captions`     | The text a package or the page draws over the picture, in the look of the subtitles. `captions.set(owner, list)` sets one owner's list: see [Text over the picture](#text-over-the-picture-playercaptions)          |
 | `interrupted`  | True while `interrupt()` plays a source in the programme's place                                                                                                                                                    |
 | `blocked`      | What `block()` set, or null: see [Blocks](#blocks)                                                                                                                                                                  |
 | `programme`    | What the current load resolved: see [chapter 09](09-connectors.md#connectors-in-matteboxplayerelementdefine)                                                                                                        |
@@ -195,6 +196,9 @@ clears the block. Its `detail` is the block, or null.
 
 `trackerschange` fires when a tracker is added, removed, started or
 stopped. Its `detail` is the list of trackers.
+
+`captionschange` fires when `captions.set()` changes the text over the
+picture. Its `detail` is the list of captions.
 
 `castload` comes from the button of `@mattebox/player-cast`. It fires
 before the request goes to the receiver. It bubbles, it is composed, and it
@@ -763,6 +767,91 @@ customElements.define('my-sign-language', MySignLanguage);
 `@mattebox/player-subtitle-translation` add to the subtitles menu this way.
 The menu imports neither package.
 
+### Text over the picture: player.captions
+
+`player.captions` draws text over the picture. A package, or an element of
+your own, gives the words. The player draws them in one layer, in the size
+and the background the viewer chose for the subtitles.
+
+```js
+const player = document.querySelector('mattebox-player');
+
+// Two lines over the picture.
+player.captions.set('my-captions', [{ text: 'Good evening\nand welcome' }]);
+
+// No text.
+player.captions.set('my-captions', []);
+```
+
+| Member                      | What it does                                                        |
+| --------------------------- | ------------------------------------------------------------------- |
+| `captions.set(owner, list)` | Sets the captions of one owner. An empty list removes them          |
+| `captions.list`             | Every owner's captions, in the order they show, from the top        |
+| `captionschange`            | Fires on the player when the list changed. Its `detail` is the list |
+
+| Field of a caption | What it is                                                                         |
+| ------------------ | ---------------------------------------------------------------------------------- |
+| `text`             | The words, as plain text. A line break starts a new line                           |
+| `notice`           | Optional. True for the owner's own words, such as why it stopped. Shown in italics |
+
+The layer follows the native cues:
+
+- `subtitle-size` sets the size, as a scale of a twentieth of the picture's height.
+- `subtitle-background` sets the background of each line.
+- The text sits above the bar while it shows. When the bar hides, the text rests one line above the picture's bottom edge.
+- A native cue that shows at the same time rests above the text.
+
+More than one owner can write at once:
+
+- `owner` is a name you choose, such as the name of your package. Each owner replaces only its own captions.
+- The first owner's text sits lowest. An owner that starts to write goes above the text already on screen, so that text does not move.
+
+An element of your own writes the same way as a package:
+
+```js
+class MyClock extends HTMLElement {
+  connectedCallback() {
+    this.player = this.closest('mattebox-player');
+    customElements.whenDefined('mattebox-player').then(() => {
+      this.timer = setInterval(() => {
+        const text = new Date().toLocaleTimeString();
+        this.player.captions.set('my-clock', [{ text }]);
+      }, 1000);
+    });
+  }
+
+  disconnectedCallback() {
+    clearInterval(this.timer);
+    this.player.captions.set('my-clock', []);
+  }
+}
+customElements.define('my-clock', MyClock);
+```
+
+The layer has four parts on the player. The page styles them with
+`::part()`. A `font-size` on `captions` replaces the size the player
+computes.
+
+```css
+mattebox-player::part(caption-text) { color: #ffd60a; }
+```
+
+| Part           | What it is                                         |
+| -------------- | -------------------------------------------------- |
+| `captions`     | The layer, which holds every caption               |
+| `caption`      | One caption                                        |
+| `notice`       | A caption with `notice`, beside `caption`          |
+| `caption-text` | The words of a caption, which carry the background |
+
+Limits:
+
+- The layer is an element of the page. It does not show in an iPhone's fullscreen, in Picture-in-Picture or on an AirPlay device. The stream's own subtitles stay native cues, which show there.
+- A screen reader does not read the layer. The text is a picture of words the viewer hears, or reads in the cues.
+- `controls="none"` hides the layer, and so does an error or a block.
+
+`@mattebox/player-live-captions` (chapter 15) and `<mbx-360>` (chapter 16)
+write their text this way. The types are `Caption` and `Captions`.
+
 ### The control bar
 
 #### Auto-hide
@@ -825,7 +914,12 @@ The subtitles are the browser's own cues on the video. The bar moves the
 active cues above itself while it shows. When it hides, they rest one line
 above the picture's bottom edge.
 It only moves a cue the author did not position. Two cues that show at once
-stack, each by its measured height.
+stack, each by its measured height. While `player.captions` shows text, the
+cues rest above it. See [Text over the picture](#text-over-the-picture-playercaptions).
+
+`covered()` on the bar returns the span the bar covers of the picture:
+`top`, the top of its first row, and `bottom`, in viewport pixels. An
+element that places itself above the bar reads it.
 
 The bar styles the cues with a small stylesheet it adds to the document
 once, with one rule per size and one per background. The stylesheet must be
@@ -1025,7 +1119,7 @@ Two rules make this work:
 
 | Element                             | Parts                                                                                                                                                                                                                                             |
 | ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `mattebox-player`                   | `stage`, and the error surface: `error`, `error-category`, `error-code`, `error-retry`, `value`, `button`                                                                                                                                         |
+| `mattebox-player`                   | `stage`, the error surface: `error`, `error-category`, `error-code`, `error-retry`, `value`, `button`, and the caption layer: `captions`, `caption`, `notice`, `caption-text`                                                                     |
 | `mbx-control-bar`                   | `row`, `seek-row`, `buttons-row`                                                                                                                                                                                                                  |
 | Every button control                | `button`, `icon`                                                                                                                                                                                                                                  |
 | `mbx-volume-slider`, `mbx-seek-bar` | `slider`, `rail`, `track`, `fill`, `thumb`                                                                                                                                                                                                        |

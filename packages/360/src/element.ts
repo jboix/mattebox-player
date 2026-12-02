@@ -42,7 +42,11 @@
  * - While it shows, the video keeps a 16:9 box: an equirectangular picture
  *   is 2:1, and the view is a window into it, not the picture.
  * - The browser draws subtitles inside the video, under the view, so the
- *   element writes the active cues over the view itself.
+ *   element gives the active cues to the player's caption layer,
+ *   `player.captions`, which draws them over the view as it draws any
+ *   caption. A headset shows none: one block of words across two eyes
+ *   reads as neither on the split screen, and a WebXR session shows only
+ *   what WebGL draws.
  *
  * No class fields: the ES2015 build would lower them into helpers, and the
  * emit check bans helpers. State is declared, then assigned in the
@@ -104,6 +108,9 @@ const DEAD_ZONE = 0.2;
 /** Radians a second the right stick turns the view at full lean. */
 const STICK_SPEED = Math.PI / 2;
 
+/** The name the view's subtitles go under in the player's caption layer. */
+const OWNER = '360';
+
 /** The canvas draws at the screen's pixel ratio, up to this, so a 3x phone does not draw 9 times the pixels. */
 const MAX_RATIO = 2;
 
@@ -138,7 +145,6 @@ export class Mbx360 extends HTMLElement {
   /** Bumped on every connect and disconnect, so a late upgrade attaches only to the current connection. */
   declare private epoch: number;
   declare private canvas: HTMLCanvasElement;
-  declare private words: HTMLElement;
   declare private sphere: Sphere | null;
   declare private view: View;
   declare private frame: number;
@@ -155,7 +161,7 @@ export class Mbx360 extends HTMLElement {
   declare private encrypted: boolean;
   /** The source failed to draw, or the browser has no WebGL. */
   declare private failed: Unavailable | null;
-  /** The subtitles on screen. */
+  /** The subtitles the caption layer shows for the view. */
   declare private said: string;
   /** The canvas holds a frame of the current source. */
   declare private drawn: boolean;
@@ -228,10 +234,7 @@ export class Mbx360 extends HTMLElement {
     this.canvas.setAttribute('aria-hidden', 'true');
     // Hidden until there is a frame to show: the video shows through.
     this.canvas.style.visibility = 'hidden';
-    this.words = document.createElement('div');
-    this.words.setAttribute('part', 'subtitles');
-    this.words.setAttribute('aria-hidden', 'true');
-    root.append(style, this.canvas, this.words);
+    root.append(style, this.canvas);
     // A context the browser lost comes back only when the page asks.
     // Entering a headset can lose it, on a computer with two GPUs.
     this.canvas.addEventListener('webglcontextlost', (event) => event.preventDefault());
@@ -410,6 +413,8 @@ export class Mbx360 extends HTMLElement {
     this.leave();
     this.sphere?.dispose();
     this.sphere = null;
+    // The view's subtitles leave the player with it.
+    this.say('');
     this.player = null;
     this.xr = false;
     this.motion();
@@ -732,8 +737,10 @@ export class Mbx360 extends HTMLElement {
           this.sphere.drawEyes(media, layer, pose.views, yaw, projection, this.framePacking);
         };
         session.requestAnimationFrame(frame);
-        // The headset draws every frame; the screen view rests meanwhile.
+        // The headset draws every frame; the screen view rests meanwhile,
+        // and so do its subtitles, which nothing would take off the screen.
         this.stop();
+        this.say('');
         this.setAttribute('vr', 'webxr');
       })
       .catch((error: unknown) => {
@@ -829,8 +836,7 @@ export class Mbx360 extends HTMLElement {
       if (this.ratio !== null) video.style.setProperty('aspect-ratio', this.ratio);
       this.ratio = null;
       this.blank();
-      this.words.textContent = '';
-      this.said = '';
+      this.say('');
       this.stop();
       // A flat source in a headset would show nothing.
       this.leave();
@@ -950,20 +956,27 @@ export class Mbx360 extends HTMLElement {
     event.preventDefault();
   }
 
-  /** Writes the active cues of the showing text tracks over the view. */
+  /**
+   * Gives the active cues of the showing text tracks to the player's
+   * caption layer, as plain text. None on the split screen.
+   */
   private subtitles(media: HTMLMediaElement): void {
     const lines: string[] = [];
-    for (const track of Array.from(media.textTracks)) {
+    for (const track of Array.from(this.split ? [] : media.textTracks)) {
       if (track.mode !== 'showing') continue;
       for (const cue of Array.from(track.activeCues ?? [])) {
         const text = (cue as TextTrackCue & { text?: string }).text;
         if (text !== undefined) lines.push(text.replace(/<[^>]*>/g, ''));
       }
     }
-    const said = lines.join('\n');
-    if (said === this.said) return;
-    this.said = said;
-    this.words.textContent = said;
+    this.say(lines.join('\n'));
+  }
+
+  /** Sets the view's one caption in the player's layer, or removes it for no text. */
+  private say(text: string): void {
+    if (text === this.said) return;
+    this.said = text;
+    this.player?.captions.set(OWNER, text === '' ? [] : [{ text }]);
   }
 
   private down(event: PointerEvent): void {
