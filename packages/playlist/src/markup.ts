@@ -259,7 +259,10 @@ export class MbxPlaylist extends PlaylistControl {
     if (picked) this.paused = false;
     this.removeAttribute('open');
     const opener = this.player?.querySelector('mbx-playlist-button');
-    opener?.shadowRoot?.querySelector('button')?.focus();
+    const button = opener?.shadowRoot?.querySelector('button');
+    // Inside a menu the opener draws no button: the menu's own is what the viewer pressed.
+    const shown = button != null && button.getClientRects().length > 0;
+    (shown ? button : opener?.parentElement?.shadowRoot?.querySelector('button'))?.focus();
   }
 
   /** Up and down move between the items. */

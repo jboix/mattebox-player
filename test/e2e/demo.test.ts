@@ -292,6 +292,88 @@ it('a control dragged to another row lands there', async () => {
   expect($('mbx-volume', bar()).getAttribute('slot')).toBe('seek');
 });
 
+it('a menu dragged to Folded in settings goes inside the settings menu, and the markup follows', async () => {
+  const { $, $$, bar } = await mount({ row: 'none' });
+  // Separate buttons are the default: no settings menu, and nothing folded.
+  expect($$('mbx-settings-menu', bar())).toHaveLength(0);
+  expect($$('#layout-settings li')).toHaveLength(0);
+  expect($('#markup').textContent).not.toContain('mbx-settings-menu');
+  // Both lists in view before the drag, as for the rows.
+  $('#layout-settings').scrollIntoView({ block: 'end' });
+  await userEvent.dragAndDrop($('#layout-right li[data-name="speed"]'), $('#layout-settings'));
+  expect($$('#layout-settings li[data-name="speed"]')).toHaveLength(1);
+  // The drop ticks the settings button, which sits in the right side.
+  expect($<HTMLInputElement>('#layout-right li[data-name="settings"] input').checked).toBe(true);
+  expect($$('mbx-speed-menu', bar())).toHaveLength(1);
+  expect($('mbx-settings-menu > mbx-speed-menu', bar()).parentElement?.parentElement).toBe(bar());
+  expect($('#markup').textContent).toContain(
+    [
+      '    <mbx-settings-menu>',
+      '      <mbx-speed-menu></mbx-speed-menu>',
+      '    </mbx-settings-menu>',
+    ].join('\n'),
+  );
+  expect($<HTMLSelectElement>('#setup').value).toBe('custom');
+  // The one menu inside is the settings menu's one link, with the choice in force.
+  const links = () =>
+    [
+      ...($('mbx-settings-menu', bar()).shadowRoot?.querySelectorAll('[part~="page-item"]') ?? []),
+    ].map((link) => link.textContent);
+  await expect.poll(links).toEqual(['Playback speedNormal']);
+  // What acts on the picture stays in the bar: the list refuses it.
+  $('#layout-settings').scrollIntoView({ block: 'end' });
+  await userEvent.dragAndDrop($('#layout-right li[data-name="fullscreen"]'), $('#layout-settings'));
+  expect($$('#layout-settings li[data-name="fullscreen"]')).toHaveLength(0);
+  expect($('mbx-fullscreen-button', bar()).parentElement).toBe(bar());
+});
+
+it('the Settings menu setup folds four menus into one button, with what each menu holds', async () => {
+  const { $, $$, bar } = await mount({ row: 'none' });
+  await userEvent.selectOptions($<HTMLSelectElement>('#setup'), 'settings');
+  const names = (list: string) => $$(`${list} li`).map((item) => item.dataset.name);
+  expect(names('#layout-settings')).toEqual(['subtitles', 'audio', 'quality', 'speed']);
+  expect(names('#layout-right')).not.toContain('speed');
+  const settings = $('mbx-settings-menu', bar());
+  expect(settings.parentElement).toBe(bar());
+  expect([...settings.children].map((child) => child.localName)).toEqual([
+    'mbx-subtitles-menu',
+    'mbx-audio-menu',
+    'mbx-quality-menu',
+    'mbx-speed-menu',
+  ]);
+  expect(accessibleName(settings)).toBe('Settings');
+  await expect.poll(() => visible(settings)).toBe(true);
+  // A child of a menu inside stays inside that menu, one level deeper in the markup.
+  await setChecked($('[data-screen="live-captions"]'), true);
+  expect($$('mbx-settings-menu > mbx-subtitles-menu > mbx-live-captions-item')).toHaveLength(1);
+  expect($('#markup').textContent).toContain(
+    [
+      '    <mbx-settings-menu>',
+      '      <mbx-subtitles-menu>',
+      '        <mbx-live-captions-item></mbx-live-captions-item>',
+      '      </mbx-subtitles-menu>',
+      '      <mbx-audio-menu></mbx-audio-menu>',
+      '      <mbx-quality-menu></mbx-quality-menu>',
+      '      <mbx-speed-menu></mbx-speed-menu>',
+      '    </mbx-settings-menu>',
+    ].join('\n'),
+  );
+  // The transcript's button folds too: it is an item of the settings menu there.
+  await setChecked($('[data-screen="transcript"]'), true);
+  $('#layout-settings').scrollIntoView({ block: 'end' });
+  await userEvent.dragAndDrop($('#layout-right li[data-name="transcript"]'), $('#layout-settings'));
+  expect($$('mbx-settings-menu > mbx-transcript-button', bar())).toHaveLength(1);
+  // The drop lands where the pointer is, among the menus.
+  expect($('#markup').textContent).toContain(
+    '\n      <mbx-transcript-button></mbx-transcript-button>\n      <mbx-',
+  );
+  // Default puts the separate buttons back.
+  await userEvent.selectOptions($<HTMLSelectElement>('#setup'), 'default');
+  expect($$('mbx-settings-menu', bar())).toHaveLength(0);
+  expect($('mbx-speed-menu', bar()).parentElement).toBe(bar());
+  expect($$('#layout-settings li')).toHaveLength(0);
+});
+
 it('the media options set the attributes the element forwards or reads', async () => {
   const { $, player } = await mount({ row: 'none' });
   expect(player().getAttribute('muted')).toBe('');

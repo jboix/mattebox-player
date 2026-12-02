@@ -43,7 +43,8 @@ export type IconName =
   | 'sdh'
   | 'closed-captions'
   | 'text-size'
-  | 'text-background';
+  | 'text-background'
+  | 'settings';
 
 /**
  * Each glyph's subpaths joined into one `d`. The path is drawn even-odd:
@@ -118,6 +119,9 @@ const PATHS: Readonly<Record<IconName, string>> = {
     'M2.5 23L5.9 13L8.1 13L11.5 23zM7 16.53L7.64 18.4L6.36 18.4zM5.65 20.5L8.35 20.5L9.2 23L4.8 23zM12.5 23L19.5 6L22.5 6L29.5 23zM21 9.64L23.45 15.6L18.55 15.6zM17.48 18.2L24.52 18.2L26.5 23L15.5 23z',
   'text-background':
     'M4 6h24v20h-24zM9 22.5L14.6 9.5L17.4 9.5L23 22.5zM16 12.75L17.66 16.6L14.34 16.6zM13.35 18.9L18.65 18.9L20.2 22.5L11.8 22.5z',
+  // A gear of eight teeth, its hub cut out.
+  settings:
+    'M13.92 6.99L14.15 3.64L17.85 3.64L18.08 6.99L20.9 8.16L23.44 5.95L26.05 8.56L23.84 11.1L25.01 13.92L28.36 14.15L28.36 17.85L25.01 18.08L23.84 20.9L26.05 23.44L23.44 26.05L20.9 23.84L18.08 25.01L17.85 28.36L14.15 28.36L13.92 25.01L11.1 23.84L8.56 26.05L5.95 23.44L8.16 20.9L6.99 18.08L3.64 17.85L3.64 14.15L6.99 13.92L8.16 11.1L5.95 8.56L8.56 5.95L11.1 8.16zM16 11.75A4.25 4.25 0 1 1 16 20.25A4.25 4.25 0 1 1 16 11.75z',
 };
 
 const SVG = 'http://www.w3.org/2000/svg';

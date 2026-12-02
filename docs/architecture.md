@@ -97,11 +97,18 @@ the extensions need no runtime import of the player. A control renders again
 on `localechange`.
 
 A menu draws what its children add. An element inside a menu with a
-`menuAddition()` method adds items to the menu's main list, and lists and
-links after it. It dispatches `menuchange` when its answer changes. The six
-menus share this through `MenuElement`. The player's menus know no
-package: live captions and the translated subtitles reach the subtitles
-menu as elements of their own packages, placed inside it by the page.
+`menuAddition()` method adds items to the menu's main list, and lists,
+links and actions after it. It dispatches `menuchange` when its answer
+changes. The seven menus share this through `MenuElement`. The player's
+menus know no package: live captions and the translated subtitles reach the
+subtitles menu as elements of their own packages, placed inside it by the
+page.
+
+A menu is a child of a menu in the same way. Inside another menu, a menu
+adds one link: its name, its glyph and its choice, with its own entries as
+the link's page. `<mbx-settings-menu>` is the menu with no list of its own,
+which holds the others. The button of a panel, from the transcript or the
+playlist package, adds one action there.
 
 | Control                                                               | What it reads                                                                                           |
 | --------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |

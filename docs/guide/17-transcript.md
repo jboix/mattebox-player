@@ -35,6 +35,9 @@ transcript:
 | `mbx-transcript`        | The panel. Place it inside the player, next to the video, or beside the player |
 | `mbx-transcript-button` | Opens and closes the panel. Place it in the bar. It hides where no panel works |
 
+- `<mbx-transcript-button>` inside `<mbx-settings-menu>` is a row of that
+  menu, with the same name and glyph. See chapter 03,
+  [Settings menu](03-the-element.md#settings-menu-mbx-settings-menu).
 - `transcript()` adds the engine's `transcript` stage to the stack, whatever
   the preset or the stages you give. The stage reads the cues of a subtitle
   track apart from playback.

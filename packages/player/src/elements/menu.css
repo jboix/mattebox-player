@@ -137,6 +137,14 @@
   position: relative;
   padding-right: 2em;
 }
+/* A row that opens a page shows its choice in a bounded width, then an
+   ellipsis: a track's name comes from the stream and may be long. The
+   width of sixteen digits holds a language's name, "Norwegian Bokmål". */
+[part~="page-item"] > [part~="item-detail"] {
+  max-width: 16ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
 [part~="page-item"]::after {
   content: "";
   position: absolute;

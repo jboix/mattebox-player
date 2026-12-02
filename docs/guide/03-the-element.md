@@ -451,6 +451,7 @@ subtitles menus read the video's own track lists. See
 | `mbx-audio-menu`        |                                                                              | `label`, `label-back`, `label-ad`, `label-original`, `label-track`                                                                                                                                                                      | `icon`                                   | Selects the audio track through `engine.tracks`, or `video.audioTracks` in a native session. Lists only tracks the engine can play. Shown when there is more than one. Marks an audio description track and the original language with a badge                                                                                                                                                                                                                                                                                                                                                         |
 | `mbx-video-menu`        |                                                                              | `label`, `label-back`, `label-track`, `label-main`, `label-alternative`, `label-sign`, `label-captions`, `label-subtitles`, `label-commentary`                                                                                          | `icon`                                   | Selects the version of the picture: a video track through `engine.tracks`, or `video.videoTracks` in a native session, or a version at its own URL through `selectVideoSource`. One entry per version: the same picture in another codec is one entry. Not the quality menu: each version has its own bitrates. Shown when there is more than one                                                                                                                                                                                                                                                      |
 | `mbx-subtitles-menu`    |                                                                              | `label`, `label-back`, `label-off`, `label-track`, `label-settings`, `label-size`, `label-background`, `label-small`, `label-medium`, `label-large`, `label-xlarge`, `label-none`, `label-dark`, `label-solid`, `label-sdh`, `label-cc` | `icon`, `icon-on`                        | Selects the text track, or off, through `engine.tracks`, or `video.textTracks` in a native session. Draws what its children add: live captions after Off (chapter 15), the translation of the track that shows, after the tracks (chapter 18), or [items you add](#add-items-to-a-menu-menuaddition). Lists only tracks the engine can play, in-band captions included. Forced tracks are not listed, and the menu reads off while one shows. Marks SDH subtitles with a badge. Its Settings page sets the size and the background, and writes `subtitle-size` and `subtitle-background` on the player |
+| `mbx-settings-menu`     |                                                                              | `label`, `label-back`                                                                                                                                                                                                                   | `icon`                                   | Holds other menus, and is one button for them all. Each menu placed inside it is a link with the name, the glyph and the choice of that menu, and opens its page. A menu with nothing to offer adds no link. Hidden while it holds nothing. See [Settings menu](#settings-menu-mbx-settings-menu)                                                                                                                                                                                                                                                                                                      |
 | `mbx-drm-badge`         |                                                                              | `label` with `{system}` and `{keys}`, `label-key` and `label-keys` with `{count}` and `{statuses}`, `label-no-key`                                                                                                                      | `icon`                                   | Shows a lock for `engine.drm`, or `session.eme.drm` in a native session, with a tooltip on hover and on focus                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
 | `mbx-airplay-button`    |                                                                              | `label`, `label-active`                                                                                                                                                                                                                 | `icon`, `icon-active`                    | Opens Safari's AirPlay picker. Hidden without AirPlay and while the video offers no target. Sets `airplay` on the player                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
 | `mbx-pip-button`        |                                                                              | `label-enter`, `label-exit`                                                                                                                                                                                                             | `icon-enter`, `icon-exit`                | Toggles picture in picture. Hidden without the API. Sets `pip` on the player                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
@@ -476,6 +477,80 @@ fade while an element inside it has `open`.
 
 A popup never leaves the picture. It uses the room above its button as its
 height, and scrolls when it needs more.
+
+### Settings menu: mbx-settings-menu
+
+`<mbx-settings-menu>` is one button for several menus. Put the menus inside
+it. Each menu becomes a row of the settings menu, and the row opens the
+page of that menu.
+
+```html
+<mbx-control-bar>
+  <mbx-play-button></mbx-play-button>
+  <mbx-spacer></mbx-spacer>
+  <mbx-settings-menu>
+    <mbx-subtitles-menu></mbx-subtitles-menu>
+    <mbx-audio-menu></mbx-audio-menu>
+    <mbx-quality-menu></mbx-quality-menu>
+    <mbx-speed-menu rates="0.5 1 1.5 2"></mbx-speed-menu>
+  </mbx-settings-menu>
+  <mbx-fullscreen-button></mbx-fullscreen-button>
+</mbx-control-bar>
+```
+
+The menus are the same elements as in the bar. A menu inside a menu is a
+row, and a menu in the bar is a button. No attribute says which.
+
+- A row shows the name of its menu, the glyph and the current choice: "Quality", then "Auto".
+- A choice wider than sixteen digits is cut with an ellipsis. A language's name fits.
+- The Chapters row shows no choice. The seek bar names the chapter that plays.
+- A press on a row opens the page of its menu, with a Back at its top. The keys, the focus and the check mark work as in every menu.
+- The rows follow the order of the elements.
+- A menu inside keeps its attributes, its labels and its icon slot. Its `label` names the row.
+- A menu with nothing to offer shows no row, where it shows no button in the bar. The audio menu of a stream with one track is an example.
+- The settings menu hides while it has no row.
+
+A menu inside keeps its children. Live captions stay inside the subtitles
+menu:
+
+```html
+<mbx-settings-menu>
+  <mbx-subtitles-menu>
+    <mbx-live-captions-item></mbx-live-captions-item>
+  </mbx-subtitles-menu>
+  <mbx-quality-menu></mbx-quality-menu>
+</mbx-settings-menu>
+```
+
+A page mixes both places. This bar keeps the subtitles one press away and
+folds the rest:
+
+```html
+<mbx-subtitles-menu></mbx-subtitles-menu>
+<mbx-settings-menu>
+  <mbx-audio-menu></mbx-audio-menu>
+  <mbx-quality-menu></mbx-quality-menu>
+  <mbx-speed-menu></mbx-speed-menu>
+</mbx-settings-menu>
+```
+
+The button of a panel goes inside too. Chapter 17's `<mbx-transcript-button>`
+and chapter 07's `<mbx-playlist-button>` are then a row each. A press closes
+the menu and opens the panel. Closing the panel gives the focus back to the
+button of the settings menu.
+
+```html
+<mbx-settings-menu>
+  <mbx-quality-menu></mbx-quality-menu>
+  <mbx-transcript-button></mbx-transcript-button>
+</mbx-settings-menu>
+```
+
+- The controls that act on the picture stay in the bar: fullscreen, picture in picture, AirPlay and the cast button. An element with no `menuAddition()` method is not drawn inside a menu.
+- Every menu takes a menu. `<mbx-speed-menu>` inside `<mbx-subtitles-menu>` is a row after the tracks. The settings menu is the menu with no list of its own.
+- The row of a menu has the parts `page-item`, `glyph-item` and one of `subtitles-item`, `audio-item`, `video-item`, `quality-item`, `speed-item`, `chapters-item`. The row of a panel has `action-item` and `transcript-item` or `playlist-item`.
+- The per-control import is `@mattebox/player/elements/settings-menu`.
+- An element of your own adds rows with [`menuAddition()`](#add-items-to-a-menu-menuaddition).
 
 ### Casting
 
@@ -850,9 +925,10 @@ customElements.define('my-sign-language', MySignLanguage);
 | ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `items`                | Draws them in its main list. The subtitles menu puts them after Off, the other menus at the end                                                                                |
 | `value`, `onSelect`    | Checks the item with that value, and calls `onSelect` with the value of the item chosen                                                                                        |
-| `entries`              | Draws lists after the main list, each with a heading, and links that open a page of lists                                                                                      |
+| `entries`              | Draws lists after the main list, each with a heading, links that open a page of lists, and actions                                                                             |
 | `active`               | While true, checks none of its own items. The subtitles menu shows its glyph as on. A child that changes how the menu's own choice reads, as a translation does, returns false |
 | `clear`                | Calls it when the viewer chooses the menu's own item, or another child's                                                                                                       |
+| `independent`          | While true, a choice in the lists of this child clears no other child, and the menu never calls its `clear`. For a child with a choice of its own, as a menu inside a menu     |
 | `null`                 | Draws nothing for this child                                                                                                                                                   |
 
 - One choice is checked across the menu's own items and every child's.
@@ -860,11 +936,40 @@ customElements.define('my-sign-language', MySignLanguage);
 - Dispatch `menuchange`, bubbling, when the answer changes. The menu stops the event and draws again. It also draws again when a child comes or goes.
 - An item takes `detail`, drawn at its end, `image`, and `badges`. A badge with a `glyph` shows the glyph, and its `label` is read by a screen reader.
 - A list's `name` starts its part names: `name: 'dubbed'` gives `dubbed-section`, `dubbed-label` and `dubbed-item`.
-- The child is not drawn itself. The types are `MenuAddition`, `MenuItem`, `MenuList`, `MenuLink`, `MenuBadge` and `MenuChild`.
+- The child is not drawn itself. The types are `MenuAddition`, `MenuItem`, `MenuList`, `MenuLink`, `MenuAction`, `MenuBadge` and `MenuChild`.
 
 `@mattebox/player-live-captions` and
 `@mattebox/player-subtitle-translation` add to the subtitles menu this way.
 The menu imports neither package.
+
+An entry with `onSelect` and no `items` is an action: an item that does
+something else than choose. The menu closes, gives its button the focus,
+then calls `onSelect`. The opener of a panel of your own is a row of the
+[settings menu](#settings-menu-mbx-settings-menu) this way:
+
+```html
+<mbx-settings-menu>
+  <mbx-quality-menu></mbx-quality-menu>
+  <my-notes-button></my-notes-button>
+</mbx-settings-menu>
+```
+
+```ts
+class MyNotesButton extends HTMLElement {
+  menuAddition(): MenuAddition | null {
+    return {
+      entries: [{ name: 'notes', label: 'Notes', onSelect: () => this.open() }],
+      active: false,
+      clear: () => {},
+      independent: true,
+    };
+  }
+}
+```
+
+- An action takes a `glyph`, drawn before its label, and a `detail`, drawn at its end. Its parts are `action-item` and `<name>-item`.
+- `independent` keeps the child out of the menu's one choice. Set it on a child that adds actions, or lists with a choice of their own.
+- A menu is a child too. Inside another menu it returns one link, with `independent` set. `<mbx-transcript-button>` and `<mbx-playlist-button>` return one action.
 
 ### Text over the picture: player.captions
 
@@ -979,7 +1084,7 @@ Each child has a `priority`, and the bar hides the highest number first:
 | 4        | The diagnostics, the DRM lock, the speed and chapters menus            |
 | 3        | The audio and quality menus, picture in picture                        |
 | 2        | The skips                                                              |
-| 1        | The subtitles and video menus, the mute button and the volume group    |
+| 1        | The subtitles, video and settings menus, mute, and the volume group    |
 | 0        | Everything else. Never hidden: play and fullscreen stay at every width |
 
 A `priority` attribute on a control replaces its default. A page's own
@@ -1229,6 +1334,7 @@ Two rules make this work:
 | `mbx-scan-button`                   | `button`, `icon`, `rate`                                                                                                                                                                                                                          |
 | `mbx-live-button`                   | `button`, `dot`, `text`                                                                                                                                                                                                                           |
 | Every menu                          | `button`, `icon`, `popup`, `drawer`, `title`, `section`, `section-label`, `item`, `item-image`, `item-badge`, `item-glyph`, `badge-text`, `item-detail`, `page-item`, `glyph-item`, `back-item`, and `<name>-item` and `<name>-section` per group |
+| An action of a menu                 | `action-item`, on an item that runs an action, such as the item of a panel's button inside `mbx-settings-menu`                                                                                                                                    |
 | The chosen item of a menu           | `checked`, added to the part of the item. It is the only state in a part name, because a page cannot otherwise select the state of an item inside a shadow root                                                                                   |
 | `mbx-drm-badge`                     | `icon`, `tooltip`, `tooltip-title`, `tooltip-text`                                                                                                                                                                                                |
 | `mbx-error-screen`                  | `box`, `title`, `detail`, `category`, `separator`, `code`, `message`, `actions`, `retry`, `diagnostics`                                                                                                                                           |

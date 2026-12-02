@@ -32,6 +32,7 @@ export default {
   playbackFailed: 'Wiedergabe fehlgeschlagen',
   retry: 'Erneut versuchen',
   menuBack: 'Zurück aus {page}',
+  settings: 'Einstellungen',
   speed: 'Geschwindigkeit',
   speedNormal: 'Normal',
   chapters: 'Kapitel',

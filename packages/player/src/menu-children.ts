@@ -14,6 +14,10 @@
  *   The menu stops the event and draws again.
  *
  * A child is not drawn itself: the menu has no slot for it.
+ *
+ * A menu is a child too. A menu inside another menu adds one link there,
+ * with its name, its glyph and its choice, and its own entries are the
+ * link's page. A button that opens a panel adds an action in the same way.
  */
 
 /** A badge after an item's text, such as the mark of words a machine wrote. */
@@ -59,7 +63,19 @@ export interface MenuLink {
   readonly glyph?: () => SVGSVGElement;
   /** Drawn at the end of the item, such as the value chosen on the page. */
   readonly detail?: string;
-  readonly entries: ReadonlyArray<MenuList | MenuLink>;
+  readonly entries: ReadonlyArray<MenuList | MenuLink | MenuAction>;
+}
+
+/** An item that runs an action, such as opening a panel. The menu closes first. */
+export interface MenuAction {
+  /** Starts the item's part name: `transcript` gives `transcript-item`. */
+  readonly name: string;
+  readonly label: string;
+  /** Drawn before the label. */
+  readonly glyph?: () => SVGSVGElement;
+  /** Drawn at the end of the item. */
+  readonly detail?: string;
+  readonly onSelect: () => void;
 }
 
 export interface MenuAddition {
@@ -72,8 +88,8 @@ export interface MenuAddition {
    * then turned its own choice off, where it can be off, as subtitles can.
    */
   readonly onSelect?: (value: string) => void;
-  /** Lists and links drawn after the main list. */
-  readonly entries?: ReadonlyArray<MenuList | MenuLink>;
+  /** Lists, links and actions drawn after the main list. */
+  readonly entries?: ReadonlyArray<MenuList | MenuLink | MenuAction>;
   /**
    * Whether a choice of this child is the one in force. The menu's main
    * list then checks none of its own items, and the menu's glyph is on.
@@ -86,6 +102,12 @@ export interface MenuAddition {
    * another child's. Turn this child's choice off.
    */
   readonly clear: () => void;
+  /**
+   * The lists, links and actions of this child have nothing to do with the
+   * menu's choice, as a menu inside a menu has its own. A choice in them
+   * clears no other child, and the menu never calls this child's `clear`.
+   */
+  readonly independent?: boolean;
 }
 
 /** An element a menu reads as a child. `menuAddition()` returns null while it adds nothing. */

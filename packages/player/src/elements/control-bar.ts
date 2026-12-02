@@ -69,6 +69,7 @@ import {
   PIP_BUTTON,
   QUALITY_MENU,
   SCAN_BUTTON,
+  SETTINGS_MENU,
   SKIP_BUTTON,
   SPACER,
   SPEED_MENU,
@@ -92,6 +93,7 @@ const SEEK_STEP = 5;
  * sound; then the skips; then the mute, the subtitles and the video
  * menu. The subtitles and video menus go last of the menus because a
  * viewer may need them: the video menu holds the sign-language version.
+ * The settings menu goes with them, since it may hold either.
  * The diagnostics is another package's, named here as a string. A
  * `priority` attribute on the control replaces its default.
  */
@@ -109,6 +111,7 @@ const PRIORITY: Readonly<Record<string, number>> = {
   [SKIP_BUTTON]: 2,
   [SUBTITLES_MENU]: 1,
   [VIDEO_MENU]: 1,
+  [SETTINGS_MENU]: 1,
   [VOLUME]: 1,
   [MUTE_BUTTON]: 1,
 };

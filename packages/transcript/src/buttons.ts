@@ -5,8 +5,12 @@
  * can read. A transcript outside the player shows all the time, so the
  * button hides for it too. The glyph is the default content of the `icon`
  * slot.
+ *
+ * Inside a menu, as in <mbx-settings-menu>, the button is an item of that
+ * menu instead, with the same name and glyph. The menu closes on a press,
+ * and the transcript opens.
  */
-import type { PlayerHost } from '@mattebox/player';
+import type { MenuAddition, PlayerHost } from '@mattebox/player';
 import BUTTON_STYLE from './button.css?inline';
 import { icon } from './icons.js';
 import type {} from './messages.js';
@@ -28,10 +32,44 @@ export class MbxTranscriptButton extends TranscriptControl {
     slot.append(icon('transcript'));
     this.button.append(slot);
     this.button.addEventListener('click', () => {
-      const panel = this.panel();
-      if (panel !== null && !panel.hasAttribute('unavailable')) panel.toggleAttribute('open');
+      this.toggle();
     });
     root.append(style(BUTTON_STYLE), this.button);
+  }
+
+  /** Opens the transcript, or closes it. */
+  private toggle(): void {
+    const panel = this.panel();
+    if (panel !== null && !panel.hasAttribute('unavailable')) panel.toggleAttribute('open');
+  }
+
+  /** What a menu around the button draws for it: one item. Null where the button would be hidden. */
+  menuAddition(): MenuAddition | null {
+    const panel = this.panel();
+    if (this.player === null || panel === null || panel.hasAttribute('unavailable')) return null;
+    // The page's own glyph, when it slotted one.
+    const own = this.querySelector(':scope > svg[slot="icon"]');
+    return {
+      entries: [
+        {
+          name: 'transcript',
+          label: this.word('label', 'transcript', 'Transcript'),
+          glyph: () => {
+            if (own === null) return icon('transcript');
+            const copy = own.cloneNode(true) as SVGSVGElement;
+            copy.removeAttribute('slot');
+            copy.setAttribute('aria-hidden', 'true');
+            return copy;
+          },
+          onSelect: () => {
+            this.toggle();
+          },
+        },
+      ],
+      active: false,
+      clear: () => {},
+      independent: true,
+    };
   }
 
   /** The transcript of the player. */
@@ -69,5 +107,7 @@ export class MbxTranscriptButton extends TranscriptControl {
     this.button.setAttribute('aria-expanded', String(open));
     this.button.setAttribute('aria-pressed', String(open));
     this.hidden = panel === null || panel.hasAttribute('unavailable');
+    // A menu around the button draws its item again. In the bar nobody listens.
+    this.dispatchEvent(new Event('menuchange', { bubbles: true }));
   }
 }

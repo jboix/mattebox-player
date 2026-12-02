@@ -82,6 +82,30 @@ describe('axe-core', () => {
     expect(opened).toBeGreaterThanOrEqual(2);
   });
 
+  it('finds nothing in an open settings menu, on its links and on the page of one', async () => {
+    const player = await mount();
+    player.media.addTextTrack('subtitles', 'English', 'en');
+    // The speed and subtitles menus of the bar, folded into a settings menu.
+    const settings = document.createElement('mbx-settings-menu');
+    player.querySelector('mbx-speed-menu')?.before(settings);
+    for (const tag of ['mbx-subtitles-menu', 'mbx-speed-menu']) {
+      const menu = player.querySelector(tag);
+      if (menu !== null) settings.append(menu);
+    }
+    // The menu's own button, then its two links.
+    const openers = (): HTMLButtonElement[] => [
+      ...(settings.shadowRoot?.querySelectorAll<HTMLButtonElement>('[aria-haspopup="menu"]') ?? []),
+    ];
+    await expect.poll(() => openers().length).toBe(3);
+    openers()[0]?.click();
+    await settled();
+    expect(await violations(player)).toEqual([]);
+    openers()[1]?.click();
+    await settled();
+    expect(settings.shadowRoot?.querySelector('[part~="back-item"]')).not.toBeNull();
+    expect(await violations(player)).toEqual([]);
+  });
+
   it('finds nothing on the error screen', async () => {
     const player = await mount();
     player.dispatchEvent(

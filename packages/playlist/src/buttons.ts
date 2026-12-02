@@ -9,8 +9,12 @@
  * - <mbx-next-button> goes to the next item. Hidden when there is none.
  *
  * The name of each comes from `label`; the glyph from the `icon` slot.
+ *
+ * Inside a menu, as in <mbx-settings-menu>, <mbx-playlist-button> is an
+ * item of that menu instead, with the same name and glyph. The menu
+ * closes on a press, and the list opens.
  */
-import type { Messages, PlayerHost } from '@mattebox/player';
+import type { MenuAddition, Messages, PlayerHost } from '@mattebox/player';
 import BUTTON_STYLE from './button.css?inline';
 import type { IconName } from './icons.js';
 import { icon } from './icons.js';
@@ -95,6 +99,40 @@ export class MbxPlaylistButton extends PlaylistButton {
     const list = this.list();
     this.button.setAttribute('aria-expanded', String(list?.hasAttribute('open') === true));
     return list !== null && (this.playlist?.items.length ?? 0) > 0;
+  }
+
+  protected override render(): void {
+    super.render();
+    // A menu around the button draws its item again. In the bar nobody listens.
+    this.dispatchEvent(new Event('menuchange', { bubbles: true }));
+  }
+
+  /** What a menu around the button draws for it: one item. Null where the button would be hidden. */
+  menuAddition(): MenuAddition | null {
+    if (this.player === null || !this.shown()) return null;
+    // The page's own glyph, when it slotted one.
+    const own = this.querySelector(':scope > svg[slot="icon"]');
+    return {
+      entries: [
+        {
+          name: 'playlist',
+          label: this.word('label', ...this.name()),
+          glyph: () => {
+            if (own === null) return icon('playlist');
+            const copy = own.cloneNode(true) as SVGSVGElement;
+            copy.removeAttribute('slot');
+            copy.setAttribute('aria-hidden', 'true');
+            return copy;
+          },
+          onSelect: () => {
+            this.press();
+          },
+        },
+      ],
+      active: false,
+      clear: () => {},
+      independent: true,
+    };
   }
 }
 

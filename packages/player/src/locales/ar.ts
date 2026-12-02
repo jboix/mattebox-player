@@ -32,6 +32,7 @@ export default {
   playbackFailed: 'فشل التشغيل',
   retry: 'إعادة المحاولة',
   menuBack: 'رجوع من {page}',
+  settings: 'الإعدادات',
   speed: 'السرعة',
   speedNormal: 'عادية',
   chapters: 'الفصول',

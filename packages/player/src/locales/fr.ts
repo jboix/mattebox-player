@@ -32,6 +32,7 @@ export default {
   playbackFailed: 'Échec de la lecture',
   retry: 'Réessayer',
   menuBack: 'Retour depuis {page}',
+  settings: 'Paramètres',
   speed: 'Vitesse',
   speedNormal: 'Normale',
   chapters: 'Chapitres',

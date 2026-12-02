@@ -32,6 +32,7 @@ export default {
   playbackFailed: '再生に失敗しました',
   retry: '再試行',
   menuBack: '{page}から戻る',
+  settings: '設定',
   speed: '再生速度',
   speedNormal: '標準',
   chapters: 'チャプター',

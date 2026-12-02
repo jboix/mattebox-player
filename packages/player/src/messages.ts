@@ -59,6 +59,8 @@ export interface PlayerMessages {
   readonly retry: string;
   /** "Back from {page}": the way back from a menu's page. */
   readonly menuBack: string;
+  /** "Settings": the settings menu, which holds other menus. */
+  readonly settings: string;
   /** "Playback speed": the speed menu. */
   readonly speed: string;
   /** "Normal": the rate 1. */

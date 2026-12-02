@@ -29,3 +29,4 @@ export const SUBTITLES_MENU = 'mbx-subtitles-menu';
 export const DRM_BADGE = 'mbx-drm-badge';
 export const VOLUME = 'mbx-volume';
 export const CHAPTERS_MENU = 'mbx-chapters-menu';
+export const SETTINGS_MENU = 'mbx-settings-menu';

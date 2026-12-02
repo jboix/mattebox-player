@@ -32,6 +32,7 @@ export default {
   playbackFailed: '재생에 실패했습니다',
   retry: '다시 시도',
   menuBack: '{page}에서 돌아가기',
+  settings: '설정',
   speed: '재생 속도',
   speedNormal: '보통',
   chapters: '챕터',

@@ -5,7 +5,13 @@
  * reads a session, a handler hands the element a fake engine. The
  * browser's own pipeline is media.test.ts's.
  */
-import type { MbxControlBar, MbxPlayButton, MenuAddition, MenuChild } from '@mattebox/player';
+import type {
+  MbxControlBar,
+  MbxPlayButton,
+  MbxSettingsMenu,
+  MenuAddition,
+  MenuChild,
+} from '@mattebox/player';
 import { MatteboxPlayerElement } from '@mattebox/player';
 import type { Handler } from '@mattebox/player-core';
 import { nativeHandler } from '@mattebox/player-core';
@@ -3704,6 +3710,423 @@ describe('the subtitles menu over a stubbed session', () => {
     expect(control(player, 'mbx-audio-menu').hidden).toBe(true);
     expect(control(player, 'mbx-quality-menu').hidden).toBe(true);
     expect(control(player, 'mbx-speed-menu').hidden).toBe(false);
+  });
+});
+
+describe('the settings menu', () => {
+  const tracks = [
+    { id: 'a-en', contentType: 'audio', lang: 'en', role: 'main' },
+    { id: 't-en', contentType: 'text', lang: 'en' },
+  ];
+  const FOLDED = ['mbx-subtitles-menu', 'mbx-audio-menu', 'mbx-quality-menu', 'mbx-speed-menu'];
+
+  /** A player over `engine` whose bar holds a settings menu with `tags` inside. */
+  async function folded(
+    engine: Mattebox,
+    tags: readonly string[] = FOLDED,
+    attributes: Readonly<Record<string, string>> = {},
+  ): Promise<[MatteboxPlayerElement, MbxSettingsMenu]> {
+    const player = build([fakeHandler(engine)], {
+      controls: 'custom',
+      layout: 'regular',
+      src: SOURCE,
+      muted: '',
+      ...attributes,
+    });
+    const settings = document.createElement('mbx-settings-menu');
+    settings.append(...tags.map((tag) => document.createElement(tag)));
+    const root = document.createElement('mbx-control-bar');
+    root.append(
+      document.createElement('mbx-play-button'),
+      document.createElement('mbx-spacer'),
+      settings,
+      document.createElement('mbx-fullscreen-button'),
+    );
+    player.append(root);
+    player.style.width = '800px';
+    await settled();
+    await expect.poll(() => player.engine).not.toBeNull();
+    await media(player.media).metadata(10);
+    await settled();
+    return [player, settings];
+  }
+
+  const texts = (menu: HTMLElement): Array<string | null> =>
+    items(menu).map((item) => item.textContent);
+  const parts = (item: HTMLElement | undefined): string[] =>
+    item?.getAttribute('part')?.split(' ') ?? [];
+  const row = (menu: HTMLElement, name: string): HTMLButtonElement => {
+    const found = items(menu).find((item) => parts(item).includes(`${name}-item`));
+    if (found === undefined) throw new Error(`no ${name} row`);
+    return found;
+  };
+
+  it('draws a link for each menu inside, with its name, its glyph and its choice', async () => {
+    const [player, settings] = await folded(tracksEngine(tracks));
+    expect(settings.hidden).toBe(false);
+    expect(inner(settings).getAttribute('aria-label')).toBe('Settings');
+    // One audio track and no rendition: the audio and quality menus have nothing to offer.
+    expect(texts(settings)).toEqual(['SubtitlesOff', 'Playback speedNormal']);
+    const speed = row(settings, 'speed');
+    expect(parts(speed)).toEqual(expect.arrayContaining(['item', 'page-item', 'glyph-item']));
+    expect(speed.getAttribute('role')).toBe('menuitem');
+    expect(speed.getAttribute('aria-haspopup')).toBe('menu');
+    expect(speed.querySelector('[part~="item-detail"]')?.textContent).toBe('Normal');
+    // The link carries the glyph of the menu's own button.
+    expect(speed.querySelector('svg path')?.getAttribute('d')).toBe(
+      fallbackGlyph(control(player, 'mbx-speed-menu'), 'icon-default'),
+    );
+    expect(speed.querySelector('svg')?.getAttribute('aria-hidden')).toBe('true');
+    // The menus inside draw nothing themselves: their buttons are out of the page.
+    for (const tag of FOLDED) {
+      expect(inner(player.querySelector(tag) as HTMLElement).getClientRects().length).toBe(0);
+    }
+    // No empty list of its own before the links.
+    expect(settings.shadowRoot?.querySelector('[part~="section"]')).toBeNull();
+  });
+
+  it('names the chapters on their link, and not the chapter that plays', async () => {
+    const all = ['A long title of the first part', 'The second part'].map((title, i) => ({
+      id: String(i),
+      start: i * 4,
+      end: i * 4 + 4,
+      title,
+    }));
+    const chapters: ChaptersApi = {
+      load: () => Promise.resolve(all.length),
+      set: () => all.length,
+      at: () => null,
+      all,
+      source: 'app',
+    };
+    const [, settings] = await folded(fakeEngine({ chapters }), [
+      'mbx-chapters-menu',
+      'mbx-speed-menu',
+    ]);
+    inner(settings).click();
+    const link = row(settings, 'chapters');
+    // The seek bar names the chapter that plays: the link has no detail.
+    expect(link.textContent).toBe('Chapters');
+    expect(link.querySelector('[part~="item-detail"]')).toBeNull();
+    // The page still checks the chapter that plays.
+    link.click();
+    expect(
+      items(settings).find((item) => item.getAttribute('aria-checked') === 'true')?.value,
+    ).toBe('0');
+  });
+
+  it('cuts a long choice on a link, and keeps the name of a language whole', async () => {
+    const long = 'A name from the stream that is far too long for a row';
+    for (const [name, cut] of [
+      [long, true],
+      ['Norwegian Bokmål', false],
+    ] as const) {
+      const engine = tracksEngine([{ id: 't-1', contentType: 'text', name }]);
+      engine.active = 't-1';
+      const [, settings] = await folded(engine, ['mbx-subtitles-menu', 'mbx-speed-menu']);
+      inner(settings).click();
+      const detail = row(settings, 'subtitles').querySelector(
+        '[part~="item-detail"]',
+      ) as HTMLElement;
+      // The whole name is in the row for a screen reader, and the ellipsis is drawn.
+      expect(detail.textContent).toBe(name);
+      expect(detail.scrollWidth > detail.clientWidth).toBe(cut);
+    }
+  });
+
+  it("opens a menu's page with a Back, keeps it open on a choice, and shows the choice on the link", async () => {
+    const [player, settings] = await folded(tracksEngine(tracks));
+    const focused = () => settings.shadowRoot?.activeElement ?? null;
+    inner(settings).click();
+    expect(settings.hasAttribute('open')).toBe(true);
+    expect(focused()).toBe(items(settings)[0]);
+    row(settings, 'speed').click();
+    expect(items(settings)[0]?.getAttribute('aria-label')).toBe('Back from Playback speed');
+    expect(focused()).toBe(items(settings)[0]);
+    expect(texts(settings).slice(1)).toEqual(['0.5×', '0.75×', 'Normal', '1.25×', '1.5×', '2×']);
+    const rate = (value: string) => items(settings).find((item) => item.value === value);
+    rate('1.5')?.focus();
+    rate('1.5')?.click();
+    await once(player.media, 'ratechange');
+    expect(player.media.playbackRate).toBe(1.5);
+    // The page stays, the check moves, and the focus stays on the item chosen.
+    await expect.poll(() => rate('1.5')?.getAttribute('aria-checked')).toBe('true');
+    expect(items(settings)[0]?.getAttribute('aria-label')).toBe('Back from Playback speed');
+    expect(popup(settings).hidden).toBe(false);
+    expect(focused()).toBe(rate('1.5'));
+    // Escape goes back a page, where the link shows the choice, then closes the menu.
+    press(popup(settings), 'Escape');
+    expect(row(settings, 'speed').querySelector('[part~="item-detail"]')?.textContent).toBe('1.5×');
+    expect(popup(settings).hidden).toBe(false);
+    press(popup(settings), 'Escape');
+    expect(popup(settings).hidden).toBe(true);
+    expect(focused()).toBe(inner(settings));
+    // The menu opens on its first page again.
+    inner(settings).click();
+    row(settings, 'speed').click();
+    document.body.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
+    inner(settings).click();
+    expect(texts(settings)).toEqual(['SubtitlesOff', 'Playback speed1.5×']);
+  });
+
+  it('keeps the children of a menu inside, and the pages behind it', async () => {
+    const engine = tracksEngine(tracks);
+    const [player, settings] = await folded(engine);
+    const subtitles = control(player, 'mbx-subtitles-menu');
+    const child = menuChild();
+    let on = false;
+    const calls: string[] = [];
+    child.addition = () => ({
+      items: [{ value: 'spoken', label: 'Spoken' }],
+      value: on ? 'spoken' : null,
+      onSelect: () => {
+        calls.push('select');
+        on = true;
+      },
+      active: on,
+      clear: () => {
+        calls.push('clear');
+        on = false;
+      },
+    });
+    subtitles.append(child);
+    inner(settings).click();
+    row(settings, 'subtitles').click();
+    await expect
+      .poll(() => texts(settings))
+      .toEqual(['Subtitles', 'Off', 'Spoken', 'English', 'Settings']);
+    // The child's item turns the track off, as in the menu on its own.
+    items(settings)[2]?.click();
+    expect(calls).toEqual(['select']);
+    expect(engine.chosen).toEqual(['off']);
+    child.changed();
+    await expect.poll(() => items(settings)[2]?.getAttribute('aria-checked')).toBe('true');
+    // A track clears the child.
+    items(settings)[3]?.click();
+    expect(calls).toEqual(['select', 'clear']);
+    expect(engine.chosen).toEqual(['off', 't-en']);
+    // The Settings page of the subtitles menu, then the page of a look: three pages down.
+    await expect.poll(() => items(settings)[3]?.getAttribute('aria-checked')).toBe('true');
+    row(settings, 'settings').click();
+    expect(items(settings)[0]?.getAttribute('aria-label')).toBe('Back from Settings');
+    row(settings, 'size').click();
+    items(settings)
+      .find((item) => item.value === 'large')
+      ?.click();
+    expect(player.getAttribute('subtitle-size')).toBe('large');
+    await settled();
+    expect(items(settings)[0]?.getAttribute('aria-label')).toBe('Back from Size');
+    // Back, page by page, to the link, which shows the track and the glyph of subtitles that are on.
+    items(settings)[0]?.click();
+    items(settings)[0]?.click();
+    items(settings)[0]?.click();
+    const link = row(settings, 'subtitles');
+    expect(link.querySelector('[part~="item-detail"]')?.textContent).toBe('English');
+    expect(link.querySelector('svg path')?.getAttribute('d')).toBe(
+      fallbackGlyph(subtitles, 'icon-on'),
+    );
+  });
+
+  it('shows no link for a menu with nothing to offer, and hides while it holds nothing', async () => {
+    const engine = tracksEngine([{ id: 'a-en', contentType: 'audio', lang: 'en', role: 'main' }]);
+    const [player, settings] = await folded(engine, [
+      'mbx-subtitles-menu',
+      'mbx-audio-menu',
+      'mbx-quality-menu',
+    ]);
+    expect(settings.hidden).toBe(true);
+    expect(inner(settings).getClientRects().length).toBe(0);
+    // A menu that gets something to offer brings its link, and the button with it.
+    const child = menuChild();
+    child.addition = () => ({
+      items: [{ value: 'spoken', label: 'Spoken' }],
+      value: null,
+      active: false,
+      clear: () => {},
+    });
+    control(player, 'mbx-subtitles-menu').append(child);
+    await expect.poll(() => settings.hidden).toBe(false);
+    expect(texts(settings)).toEqual(['SubtitlesOff']);
+    child.remove();
+    await expect.poll(() => settings.hidden).toBe(true);
+    // A menu that comes later is read, and one that goes takes its link along.
+    const speed = document.createElement('mbx-speed-menu');
+    settings.append(speed);
+    await expect.poll(() => texts(settings)).toEqual(['Playback speedNormal']);
+    expect(settings.hidden).toBe(false);
+    speed.remove();
+    await expect.poll(() => settings.hidden).toBe(true);
+  });
+
+  it('follows the words of a menu inside, and takes its own', async () => {
+    const [player, settings] = await folded(tracksEngine(tracks));
+    const speed = control(player, 'mbx-speed-menu');
+    speed.setAttribute('label', 'Velocitat');
+    speed.setAttribute('label-normal', 'Normal (1×)');
+    await expect.poll(() => texts(settings)).toEqual(['SubtitlesOff', 'VelocitatNormal (1×)']);
+    settings.setAttribute('label', 'Opcions');
+    expect(inner(settings).getAttribute('aria-label')).toBe('Opcions');
+    // The page's own glyph on a menu inside is the glyph of its link.
+    const own = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    own.setAttribute('slot', 'icon-default');
+    own.setAttribute('viewBox', '0 0 8 8');
+    speed.append(own);
+    await expect
+      .poll(() => row(settings, 'speed').querySelector('svg')?.getAttribute('viewBox'))
+      .toBe('0 0 8 8');
+  });
+
+  it('leaves the other children alone on a choice in a menu inside any menu', async () => {
+    const engine = tracksEngine(tracks);
+    const player = await over([fakeHandler(engine)]);
+    const subtitles = control(player, 'mbx-subtitles-menu');
+    const child = menuChild();
+    const calls: string[] = [];
+    child.addition = () => ({
+      items: [{ value: 'spoken', label: 'Spoken' }],
+      value: 'spoken',
+      active: true,
+      clear: () => {
+        calls.push('clear');
+      },
+    });
+    // The speed menu of the bar, moved into the subtitles menu: a link after the tracks.
+    subtitles.append(child, control(player, 'mbx-speed-menu'));
+    await expect
+      .poll(() => texts(subtitles))
+      .toEqual(['Off', 'Spoken', 'English', 'Playback speedNormal', 'Settings']);
+    inner(subtitles).click();
+    row(subtitles, 'speed').click();
+    items(subtitles)
+      .find((item) => item.value === '2')
+      ?.click();
+    await once(player.media, 'ratechange');
+    expect(player.media.playbackRate).toBe(2);
+    // The speed is no choice of the subtitles menu: the child's choice stays.
+    expect(calls).toEqual([]);
+    expect(engine.chosen).toEqual([]);
+  });
+
+  it('runs an action a child adds, after it closed and gave its button the focus', async () => {
+    const [, settings] = await folded(tracksEngine(tracks));
+    const child = menuChild();
+    const seen: Array<[boolean, Element | null]> = [];
+    const glyph = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    child.addition = () => ({
+      entries: [
+        {
+          name: 'panel',
+          label: 'Panel',
+          glyph: () => glyph,
+          detail: 'Open',
+          onSelect: () => {
+            seen.push([popup(settings).hidden, settings.shadowRoot?.activeElement ?? null]);
+          },
+        },
+      ],
+      active: false,
+      clear: () => {},
+      independent: true,
+    });
+    settings.append(child);
+    await expect
+      .poll(() => texts(settings))
+      .toEqual(['SubtitlesOff', 'Playback speedNormal', 'PanelOpen']);
+    const action = row(settings, 'panel');
+    expect(parts(action)).toEqual(expect.arrayContaining(['item', 'action-item', 'glyph-item']));
+    expect(action.getAttribute('role')).toBe('menuitem');
+    expect(action.hasAttribute('aria-haspopup')).toBe(false);
+    expect(action.querySelector('svg')).toBe(glyph);
+    inner(settings).click();
+    action.click();
+    expect(seen).toEqual([[true, inner(settings)]]);
+    expect(settings.hasAttribute('open')).toBe(false);
+  });
+
+  it('pages inside the drawer of a compact player, and Escape goes back a page', async () => {
+    const [player, settings] = await folded(tracksEngine(tracks));
+    player.setAttribute('layout', 'compact');
+    player.setAttribute('drawer', '');
+    await expect.poll(() => settings.getAttribute('layout')).toBe('compact');
+    const list = popup(settings);
+    inner(settings).click();
+    await expect.poll(() => list.hidden).toBe(false);
+    const dialog = settings.shadowRoot?.querySelector<HTMLDialogElement>('dialog[part~="drawer"]');
+    expect(dialog?.matches(':modal')).toBe(true);
+    expect(list.parentElement).toBe(dialog);
+    // The first row of a compact menu is the way out, then the links.
+    expect(texts(settings)).toEqual(['Settings', 'SubtitlesOff', 'Playback speedNormal']);
+    row(settings, 'speed').click();
+    expect(items(settings)[0]?.getAttribute('aria-label')).toBe('Back from Playback speed');
+    expect(list.parentElement).toBe(dialog);
+    await userEvent.keyboard('{Escape}');
+    await expect.poll(() => texts(settings)[0]).toBe('Settings');
+    expect(list.hidden).toBe(false);
+    await userEvent.keyboard('{Escape}');
+    await expect.poll(() => list.hidden).toBe(true);
+    expect(settings.shadowRoot?.activeElement).toBe(inner(settings));
+  });
+
+  it('is a button in the bar like any menu, and a menu moved out of it is a button again', async () => {
+    const [player, settings] = await folded(tracksEngine(tracks));
+    const speed = control(player, 'mbx-speed-menu');
+    settings.before(speed);
+    await expect.poll(() => texts(settings)).toEqual(['SubtitlesOff']);
+    expect(inner(speed).getClientRects().length).toBe(1);
+    expect(texts(speed)).toEqual(['0.5×', '0.75×', 'Normal', '1.25×', '1.5×', '2×']);
+    // The settings menu leaves the row with the subtitles menu, at their priority.
+    await laidOut();
+    expect(collapsed(player)).toEqual([]);
+    player.style.width = '150px';
+    await laidOut();
+    expect(collapsed(player)).toEqual(['mbx-speed-menu', 'mbx-settings-menu']);
+  });
+
+  it('loses the links of the menus a device takes from the bar, and gets them back', async () => {
+    // The player suspends the engine of the page for the time of the cast.
+    const engine = Object.assign(tracksEngine(tracks), { suspend: () => {}, resume: () => {} });
+    const [player, settings] = await folded(engine);
+    expect(texts(settings)).toEqual(['SubtitlesOff', 'Playback speedNormal']);
+    // A device that plays nothing, in the video's place.
+    const device = Object.assign(new EventTarget(), {
+      currentTime: 0,
+      duration: 10,
+      paused: true,
+      ended: false,
+      volume: 1,
+      muted: false,
+      seekable: { length: 0, start: () => 0, end: () => 0 },
+      play: () => Promise.resolve(),
+      pause: () => {},
+    });
+    const end = player.cast({
+      target: { kind: 'chromecast', name: 'Living room' },
+      media: device,
+      load: () => Promise.resolve(),
+      stop: () => {},
+    });
+    // The speed and the subtitles of the page change nothing on the device: no link, so no button.
+    await expect.poll(() => texts(settings)).toEqual([]);
+    expect(settings.hidden).toBe(true);
+    end();
+    await expect.poll(() => texts(settings)).toEqual(['SubtitlesOff', 'Playback speedNormal']);
+    expect(settings.hidden).toBe(false);
+  });
+
+  it('leaves its links alone while a clock ticks under a menu that has nothing new', async () => {
+    const [player, settings] = await folded(tracksEngine(tracks), [
+      'mbx-chapters-menu',
+      'mbx-quality-menu',
+      'mbx-speed-menu',
+    ]);
+    inner(settings).click();
+    const link = row(settings, 'speed');
+    // The chapters and quality menus read the clock. A tick that changes nothing draws nothing.
+    for (let i = 0; i < 3; i += 1) {
+      tickClock(player);
+      await settled();
+    }
+    expect(row(settings, 'speed')).toBe(link);
   });
 });
 

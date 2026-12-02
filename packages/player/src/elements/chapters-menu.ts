@@ -61,14 +61,19 @@ export class MbxChaptersMenu extends MenuElement {
     const key = `${this.revision}|${current}|${items.map((item) => item.slice(1).join(' ')).join('\n')}`;
     if (key === this.drawn) return;
     this.drawn = key;
-    this.compose({
-      name: 'chapter',
-      items,
-      value: current,
-      onSelect: (value) => {
-        const chapter = list[Number(value)];
-        if (chapter !== undefined) video.currentTime = chapter.start;
+    this.compose(
+      {
+        name: 'chapter',
+        items,
+        value: current,
+        onSelect: (value) => {
+          const chapter = list[Number(value)];
+          if (chapter !== undefined) video.currentTime = chapter.start;
+        },
       },
-    });
+      [],
+      // Inside another menu the row reads "Chapters" alone: the seek bar names the chapter.
+      { detail: false },
+    );
   }
 }

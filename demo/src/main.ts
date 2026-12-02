@@ -578,9 +578,11 @@ const lists = {
   seek: byId<HTMLUListElement>('layout-seek'),
   left: byId<HTMLUListElement>('layout-left'),
   right: byId<HTMLUListElement>('layout-right'),
+  settings: byId<HTMLUListElement>('layout-settings'),
 };
+/** A row of the bar, or `settings`: what the settings menu holds, wherever its button is. */
 type Row = keyof typeof lists;
-const ROWS: readonly Row[] = ['seek', 'left', 'right'];
+const ROWS: readonly Row[] = ['seek', 'left', 'right', 'settings'];
 
 // ---- the composition: the rows, the ticks and the knobs, as markup -------------
 
@@ -603,10 +605,12 @@ const CONTROLS: ReadonlyArray<readonly [string, string, string]> = [
   ['audio', 'Audio', 'mbx-audio-menu'],
   ['video', 'Video', 'mbx-video-menu'],
   ['quality', 'Quality', 'mbx-quality-menu'],
+  ['settings', 'Settings', 'mbx-settings-menu'],
   ['drm', 'DRM lock', 'mbx-drm-badge'],
   ['airplay', 'AirPlay', 'mbx-airplay-button'],
   ['cast', 'Chromecast', 'mbx-cast-button'],
   ['pip', 'PiP', 'mbx-pip-button'],
+  ['transcript', 'Transcript', 'mbx-transcript-button'],
   ['fullscreen', 'Fullscreen', 'mbx-fullscreen-button'],
   ['diagnostics', 'Diagnostics', 'mbx-diagnostics'],
 ];
@@ -622,21 +626,40 @@ const DEFAULT_ROWS: Readonly<Record<Row, readonly string[]>> = {
     'audio',
     'video',
     'quality',
+    'settings',
     'drm',
     'airplay',
     'cast',
     'pip',
+    'transcript',
     'fullscreen',
     'diagnostics',
   ],
+  settings: [],
 };
 /**
+ * What the settings menu can hold: the menus, and the button of a panel,
+ * which is an item there. Not what acts on the picture, such as fullscreen
+ * or the cast: those stay one press away, in the bar.
+ */
+const FOLDABLE = new Set([
+  'speed',
+  'chapters',
+  'subtitles',
+  'audio',
+  'video',
+  'quality',
+  'transcript',
+]);
+/**
  * What the element composes on its own: everything but the time left, the
- * lock, the cast and the diagnostics, packages of their own, and the scan
- * buttons, which suit a TV remote more than a pointer or a finger.
+ * lock, the cast and the diagnostics, packages of their own, the scan
+ * buttons, which suit a TV remote more than a pointer or a finger, and the
+ * settings menu, since separate buttons are the default.
  */
 const DEFAULT_OFF = new Set([
   'remaining-time',
+  'settings',
   'drm',
   'cast',
   'diagnostics',
@@ -664,7 +687,7 @@ const KNOB_DEFAULTS: Readonly<Record<string, string>> = {
 const CAST_RECEIVER = '6BCED548';
 
 /** The layout as the page holds it: every control in one row, ticked when the bar carries it. */
-const rows: Record<Row, string[]> = { seek: [], left: [], right: [] };
+const rows: Record<Row, string[]> = { seek: [], left: [], right: [], settings: [] };
 const enabled = new Set<string>();
 
 /** Every field and list back to the defaults the markup carries. */
@@ -712,6 +735,7 @@ const SETUPS: Readonly<Record<string, () => void>> = {
       'audio',
       'video',
       'quality',
+      'transcript',
     ]) {
       enabled.add(name);
     }
@@ -721,6 +745,12 @@ const SETUPS: Readonly<Record<string, () => void>> = {
     setKnob('key-mode', 'preview');
     setKnob('seek-step', '10');
     setKnob('idle-ms', '5000');
+  },
+  // One button for the menus a viewer opens now and then, as on YouTube.
+  settings: () => {
+    rows.settings = ['subtitles', 'audio', 'quality', 'speed'];
+    rows.right = rows.right.filter((name) => !rows.settings.includes(name));
+    enabled.add('settings');
   },
 };
 
@@ -776,6 +806,18 @@ function tag(name: string, attributes: Readonly<Record<string, string | null>>):
   return `<${name}${text}></${name}>`;
 }
 
+/** Whether a screen of the composition is ticked, by its name. */
+function screenOn(id: string): boolean {
+  return screens.some((screen) => screen.dataset.screen === id && screen.checked);
+}
+
+/** The controls of a row that are ticked. The transcript's button comes with its panel. */
+function carried(row: Row): string[] {
+  return rows[row].filter(
+    (name) => enabled.has(name) && (name !== 'transcript' || screenOn('transcript')),
+  );
+}
+
 /** A control's markup: its tag and its knobs. Its words come from the player's language. */
 function controlMarkup(name: string, row: Row): string {
   const tagName = TAGS.get(name);
@@ -804,10 +846,14 @@ function controlMarkup(name: string, row: Row): string {
   const inner = name === 'volume' ? [tag('mbx-mute-button', {}), tag('mbx-volume-slider', {})] : [];
   if (name === 'subtitles') {
     // What a subtitle package adds to the menu is an element inside the menu.
-    const on = (id: string): boolean =>
-      screens.some((screen) => screen.dataset.screen === id && screen.checked);
-    if (on('live-captions')) inner.push(tag('mbx-live-captions-item', {}));
-    if (on('subtitle-translation')) inner.push(tag('mbx-subtitle-translation-items', {}));
+    if (screenOn('live-captions')) inner.push(tag('mbx-live-captions-item', {}));
+    if (screenOn('subtitle-translation')) inner.push(tag('mbx-subtitle-translation-items', {}));
+  }
+  if (name === 'settings') {
+    // What the settings menu holds is the same elements, inside it. One level deeper.
+    for (const folded of carried('settings')) {
+      inner.push(controlMarkup(folded, 'settings').replace(/\n/g, '\n  '));
+    }
   }
   if (inner.length > 0) {
     const open = tag(tagName, own);
@@ -878,18 +924,12 @@ function composition(): string {
   }
   // The line that names the device, with either cast button.
   if (enabled.has('cast') || enabled.has('airplay')) lines.unshift(tag('mbx-casting', {}));
-  const on = (row: Row) => rows[row].filter((name) => enabled.has(name));
-  const right = on('right')
+  const right = carried('right')
     .map((name) => controlMarkup(name, 'right'))
     .filter((line) => line !== '');
-  // The transcript's button comes with its panel, before the fullscreen button.
-  if (screens.some((screen) => screen.dataset.screen === 'transcript' && screen.checked)) {
-    const at = right.findIndex((line) => line.startsWith('<mbx-fullscreen-button'));
-    right.splice(at === -1 ? right.length : at, 0, tag('mbx-transcript-button', {}));
-  }
   const inner = [
-    ...on('seek').map((name) => controlMarkup(name, 'seek')),
-    ...on('left').map((name) => controlMarkup(name, 'left')),
+    ...carried('seek').map((name) => controlMarkup(name, 'seek')),
+    ...carried('left').map((name) => controlMarkup(name, 'left')),
     ...(right.length > 0 ? ['<mbx-spacer></mbx-spacer>'] : []),
     ...right,
   ].filter((line) => line !== '');
@@ -1366,7 +1406,8 @@ function loadPreferences(): void {
       : [];
   const saved = ROWS.map((row) => known(prefs.rows?.[row]));
   const all = saved.flat();
-  if (all.length === CONTROLS.length && new Set(all).size === CONTROLS.length) {
+  const folded = known(prefs.rows?.settings).every((name) => FOLDABLE.has(name));
+  if (folded && all.length === CONTROLS.length && new Set(all).size === CONTROLS.length) {
     for (const [i, row] of ROWS.entries()) rows[row] = saved[i] ?? [];
   }
   if (Array.isArray(prefs.enabled)) {
@@ -1399,6 +1440,9 @@ function loadPreferences(): void {
     setupSelect.value = prefs.setup;
   }
 }
+
+/** The control being dragged, which a `dragover` cannot read from the event. */
+let dragged: string | null = null;
 
 /** One row of the layout lists: a tick, a name, and a handle to drag it by. */
 function layoutItem(name: string): HTMLLIElement {
@@ -1443,9 +1487,11 @@ function layoutItem(name: string): HTMLLIElement {
     event.dataTransfer?.setData('text/plain', name);
     if (event.dataTransfer !== null) event.dataTransfer.effectAllowed = 'move';
     item.classList.add('dragging');
+    dragged = name;
   });
   item.addEventListener('dragend', () => {
     item.classList.remove('dragging');
+    dragged = null;
   });
   return item;
 }
@@ -1467,6 +1513,8 @@ function move(name: string, row: Row, index: number): void {
     }
   }
   rows[row].splice(index, 0, name);
+  // A control folded into the settings menu shows only with the menu's button in the bar.
+  if (row === 'settings') enabled.add('settings');
   renderLists();
   edited();
 }
@@ -1474,13 +1522,15 @@ function move(name: string, row: Row, index: number): void {
 for (const row of ROWS) {
   const list = lists[row];
   list.addEventListener('dragover', (event) => {
+    // The settings menu takes the menus and the button of a panel: anything else is refused.
+    if (row === 'settings' && dragged !== null && !FOLDABLE.has(dragged)) return;
     event.preventDefault();
     if (event.dataTransfer !== null) event.dataTransfer.dropEffect = 'move';
   });
   list.addEventListener('drop', (event) => {
     event.preventDefault();
     const name = event.dataTransfer?.getData('text/plain') ?? '';
-    if (!LABELS.has(name)) return;
+    if (!LABELS.has(name) || (row === 'settings' && !FOLDABLE.has(name))) return;
     // Before the first item whose middle the pointer is above; else at the end.
     const items = [...list.querySelectorAll<HTMLLIElement>('li')];
     let index = items.length;

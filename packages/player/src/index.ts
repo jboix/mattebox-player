@@ -24,6 +24,7 @@ import type { MbxQualityMenu } from './entries/quality-menu.js';
 import type { MbxRemainingTime } from './entries/remaining-time.js';
 import type { MbxScanButton } from './entries/scan-button.js';
 import type { MbxSeekBar } from './entries/seek-bar.js';
+import type { MbxSettingsMenu } from './entries/settings-menu.js';
 import type { MbxSkipButton } from './entries/skip-button.js';
 import type { MbxSpacer } from './entries/spacer.js';
 import type { MbxSpeedMenu } from './entries/speed-menu.js';
@@ -72,6 +73,7 @@ export { MbxQualityMenu } from './entries/quality-menu.js';
 export { MbxRemainingTime } from './entries/remaining-time.js';
 export { MbxScanButton } from './entries/scan-button.js';
 export { MbxSeekBar } from './entries/seek-bar.js';
+export { MbxSettingsMenu } from './entries/settings-menu.js';
 export { MbxSkipButton } from './entries/skip-button.js';
 export { MbxSpacer } from './entries/spacer.js';
 export { MbxSpeedMenu } from './entries/speed-menu.js';
@@ -87,6 +89,7 @@ export type { DeviceIdOptions } from './ids.js';
 export { deviceId, sessionId } from './ids.js';
 export type { LocaleSource } from './locales.js';
 export type {
+  MenuAction,
   MenuAddition,
   MenuBadge,
   MenuChild,
@@ -139,5 +142,6 @@ declare global {
     'mbx-subtitles-menu': MbxSubtitlesMenu;
     'mbx-drm-badge': MbxDrmBadge;
     'mbx-chapters-menu': MbxChaptersMenu;
+    'mbx-settings-menu': MbxSettingsMenu;
   }
 }

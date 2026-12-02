@@ -439,6 +439,46 @@ describe('<mbx-transcript>', () => {
     expect(player.spots.list).toEqual([]);
   });
 
+  it('is an item of the settings menu its button is inside, and gives that menu the focus back', async () => {
+    const { player, panel, button, source } = await mount(fakeEngine({}));
+    const settings = document.createElement('mbx-settings-menu');
+    const bar = document.createElement('mbx-control-bar');
+    settings.append(button);
+    bar.append(settings);
+    player.append(bar);
+    const opener = (): HTMLButtonElement =>
+      settings.shadowRoot?.querySelector('[part~="button"]') as HTMLButtonElement;
+    const rows = (): HTMLButtonElement[] => [
+      ...(settings.shadowRoot?.querySelectorAll<HTMLButtonElement>('[part~="popup"] button') ?? []),
+    ];
+    await expect.poll(() => rows().map((row) => row.textContent)).toEqual(['Transcript']);
+    expect(settings.hidden).toBe(false);
+    expect(rows()[0]?.getAttribute('part')?.split(' ')).toEqual(
+      expect.arrayContaining(['action-item', 'transcript-item', 'glyph-item']),
+    );
+    // The button itself draws nothing inside a menu.
+    expect(button.shadowRoot?.querySelector('button')?.getClientRects().length).toBe(0);
+
+    // The item closes the menu and opens the panel, which takes the focus.
+    opener().click();
+    rows()[0]?.click();
+    expect(settings.hasAttribute('open')).toBe(false);
+    expect(panel.hasAttribute('open')).toBe(true);
+    expect(root(panel).activeElement).toBe(part(panel, 'close'));
+    // Closing the panel gives the focus to the menu's button, the one the viewer pressed.
+    part(panel, 'close').click();
+    expect(panel.hasAttribute('open')).toBe(false);
+    expect(settings.shadowRoot?.activeElement).toBe(opener());
+
+    // The item takes the button's own word.
+    button.setAttribute('label', 'Transcripció');
+    await expect.poll(() => rows()[0]?.textContent).toBe('Transcripció');
+    // Without a transcript to read, the item goes, and the menu with it.
+    await source(null);
+    await expect.poll(() => settings.hidden).toBe(true);
+    expect(rows()).toEqual([]);
+  });
+
   it("says its words in the page's own, by attribute", async () => {
     const { panel, button } = await mount(fakeEngine({}));
     panel.setAttribute('label', 'Transcripció');

@@ -232,6 +232,36 @@ describe('the playlist controls', () => {
     expect(playlistOf(player)?.items.length).toBe(3);
   });
 
+  it('open the list from an item of the settings menu the button is inside', async () => {
+    const player = await mounted();
+    const opener = player.querySelector('mbx-playlist-button') as HTMLElement;
+    const panel = player.querySelector('mbx-playlist') as HTMLElement;
+    const settings = document.createElement('mbx-settings-menu');
+    opener.before(settings);
+    settings.append(opener);
+    const rows = (): HTMLButtonElement[] => [
+      ...(settings.shadowRoot?.querySelectorAll<HTMLButtonElement>('[part~="popup"] button') ?? []),
+    ];
+    await expect.poll(() => rows().map((row) => row.textContent)).toEqual(['Playlist']);
+    expect(settings.hidden).toBe(false);
+    expect(rows()[0]?.getAttribute('part')?.split(' ')).toEqual(
+      expect.arrayContaining(['action-item', 'playlist-item', 'glyph-item']),
+    );
+    // The button itself draws nothing inside a menu.
+    expect(inner(opener).getClientRects().length).toBe(0);
+    inner(settings).click();
+    rows()[0]?.click();
+    expect(settings.hasAttribute('open')).toBe(false);
+    expect(panel.hasAttribute('open')).toBe(true);
+    // Closing the list gives the focus to the menu's button, the one the viewer pressed.
+    panel.shadowRoot?.querySelector<HTMLElement>('[part~="close"]')?.click();
+    expect(panel.hasAttribute('open')).toBe(false);
+    expect(settings.shadowRoot?.activeElement).toBe(inner(settings));
+    // Without items the item goes, and the menu with it.
+    playlistOf(player)?.load([]);
+    await expect.poll(() => settings.hidden).toBe(true);
+  });
+
   it('toggle shuffle and cycle repeat from the list, with the 1 for repeat one', async () => {
     const player = await mounted();
     const panel = player.querySelector('mbx-playlist') as HTMLElement;

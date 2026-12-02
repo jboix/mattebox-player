@@ -141,6 +141,10 @@ previous through the Media Session API. The system shows the item's
 
 The three buttons show a tooltip, like the player's buttons.
 
+`<mbx-playlist-button>` inside `<mbx-settings-menu>` is a row of that menu,
+with the same name and glyph. See chapter 03,
+[Settings menu](03-the-element.md#settings-menu-mbx-settings-menu).
+
 ### The list panel
 
 The list takes the player's height. Its heading, the shuffle, repeat,

@@ -128,11 +128,12 @@
         </div>
       </div>
 
-      <label class="field setup" title="A starting point for the whole composition: the controls, the screens and the knobs. Default is the demo&#x27;s own. TV adds the spatial navigation and the scan buttons, and makes the seek bar aim with a preview. Any change after it makes it Custom.">
+      <label class="field setup" title="A starting point for the whole composition: the controls, the screens and the knobs. Default is the demo&#x27;s own. TV adds the spatial navigation and the scan buttons, and makes the seek bar aim with a preview. Settings menu folds the subtitles, audio, quality and speed menus into one button. Any change after it makes it Custom.">
         <span>Setup</span>
         <select id="setup">
           <option value="default">Default</option>
           <option value="tv">TV</option>
+          <option value="settings">Settings menu</option>
           <option value="custom" disabled>Custom</option>
         </select>
       </label>
@@ -208,6 +209,9 @@
                   <ul id="layout-right" class="layout-list" data-row="right"></ul>
                 </div>
               </div>
+              <h3>Folded in settings</h3>
+              <ul id="layout-settings" class="layout-list" data-row="settings"></ul>
+              <p class="hint">A menu dropped here goes inside the settings menu, in this order, and ticks its button. The transcript button goes there too. Place the Settings button in a side like any control.</p>
             </div>
           </details>
         </div>

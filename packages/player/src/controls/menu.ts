@@ -6,14 +6,16 @@
  * choice a `menuitemradio` with `aria-checked`, the checked one also
  * carrying `checked` on its part name, because an item inside a shadow
  * root has no other seam a page can style; an entry that opens a page is
- * a `menuitem` with `aria-haspopup`, and the page starts with a Back.
+ * a `menuitem` with `aria-haspopup`, and the page starts with a Back. An
+ * entry that runs an action is a `menuitem` too.
  *
  * Open on click. Inside, the arrows move focus across every item, Home and
  * End jump, Enter and Space choose, Escape goes back a page or closes and
  * hands focus to the button. A choice leaves the popup open, on the page
  * it was made on, with the check moved: the viewer sees what was chosen
  * and may choose again. A pointer down anywhere else closes it, and so
- * does a press on the button.
+ * does a press on the button. An action closes it too: what it opens shows
+ * in the menu's place.
  *
  * The popup never leaves the picture: on opening it takes the room above
  * the button up to the top of `picture()` as its height and scrolls past
@@ -66,7 +68,18 @@ export interface MenuPage {
   readonly detail?: string;
 }
 
-export type MenuEntry = MenuGroup | MenuPage;
+/** An entry that runs an action, such as opening a panel. The menu closes first, and its button takes the focus. */
+export interface MenuAction {
+  readonly name: string;
+  readonly label: string;
+  readonly onSelect: () => void;
+  /** A glyph drawn before the label. */
+  readonly glyph?: () => SVGSVGElement;
+  /** A detail drawn at the end of the item. */
+  readonly detail?: string;
+}
+
+export type MenuEntry = MenuGroup | MenuPage | MenuAction;
 
 export interface MenuOptions {
   /** The element the menu belongs to: it carries `open`, and a pointer inside it is not outside. */
@@ -329,17 +342,29 @@ export function menu(options: MenuOptions): Menu {
       popup.append(back);
     }
     for (const entry of page.entries) {
-      if (isPage(entry)) {
-        const link = item(`item page-item ${entry.name}-item`, entry.label, () => {
-          stack.push(entry);
-          render();
-          items()[0]?.focus();
-        });
+      if (!('items' in entry)) {
+        const part = `item ${isPage(entry) ? 'page' : 'action'}-item ${entry.name}-item`;
+        const link = item(
+          part,
+          entry.label,
+          isPage(entry)
+            ? () => {
+                stack.push(entry);
+                render();
+                items()[0]?.focus();
+              }
+            : () => {
+                // The button first: what the action opens may take the focus from it.
+                close();
+                button.focus();
+                entry.onSelect();
+              },
+        );
         link.setAttribute('role', 'menuitem');
-        link.setAttribute('aria-haspopup', 'menu');
+        if (isPage(entry)) link.setAttribute('aria-haspopup', 'menu');
         if (entry.glyph !== undefined) {
           link.prepend(entry.glyph());
-          state(link, `item page-item ${entry.name}-item`, { 'glyph-item': true });
+          state(link, part, { 'glyph-item': true });
         }
         if (entry.detail !== undefined) link.append(el('span', 'item-detail', entry.detail));
         popup.append(link);

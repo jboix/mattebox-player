@@ -32,6 +32,7 @@ export default {
   playbackFailed: 'प्लेबैक विफल रहा',
   retry: 'फिर से कोशिश करें',
   menuBack: '{page} से वापस',
+  settings: 'सेटिंग',
   speed: 'गति',
   speedNormal: 'सामान्य',
   chapters: 'अध्याय',

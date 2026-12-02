@@ -649,7 +649,10 @@ export class MbxTranscript extends TranscriptControl {
     if (this.outside()) return;
     this.removeAttribute('open');
     const opener = this.player?.querySelector('mbx-transcript-button');
-    opener?.shadowRoot?.querySelector('button')?.focus();
+    const button = opener?.shadowRoot?.querySelector('button');
+    // Inside a menu the opener draws no button: the menu's own is what the viewer pressed.
+    const shown = button != null && button.getClientRects().length > 0;
+    (shown ? button : opener?.parentElement?.shadowRoot?.querySelector('button'))?.focus();
   }
 
   /** Opens or closes the language menu; `focus` moves it to the picked item, or back to the button. */

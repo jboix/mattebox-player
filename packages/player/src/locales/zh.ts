@@ -32,6 +32,7 @@ export default {
   playbackFailed: '播放失败',
   retry: '重试',
   menuBack: '从{page}返回',
+  settings: '设置',
   speed: '播放速度',
   speedNormal: '正常',
   chapters: '章节',

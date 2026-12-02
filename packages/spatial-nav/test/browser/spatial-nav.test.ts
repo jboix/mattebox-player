@@ -205,6 +205,42 @@ describe('the remote keys', () => {
     const app = key(player, 'GoBack');
     expect(app.defaultPrevented).toBe(false);
   });
+
+  it('reach a settings menu as one control, and go Back a page inside it before it closes', async () => {
+    const player = await tv(`
+      <mbx-seek-bar></mbx-seek-bar>
+      <mbx-play-button></mbx-play-button>
+      <mbx-spacer></mbx-spacer>
+      <mbx-settings-menu><mbx-speed-menu></mbx-speed-menu></mbx-settings-menu>
+      <mbx-fullscreen-button></mbx-fullscreen-button>`);
+    const menu = player.querySelector('mbx-settings-menu') as HTMLElement;
+    await expect.poll(() => menu.hidden).toBe(false);
+    // The menu inside is a link of the settings menu, and no stop of its own.
+    inner(player, 'mbx-play-button').focus();
+    key(focused() as Element, 'ArrowRight');
+    expect(host(focused())).toBe('mbx-settings-menu');
+    key(focused() as Element, 'ArrowRight');
+    expect(host(focused())).toBe('mbx-fullscreen-button');
+    key(focused() as Element, 'ArrowLeft');
+    expect(host(focused())).toBe('mbx-settings-menu');
+    // Enter opens the menu, then the page of the link.
+    (focused() as HTMLElement).click();
+    expect(menu.hasAttribute('open')).toBe(true);
+    expect(focused()?.getAttribute('aria-haspopup')).toBe('menu');
+    (focused() as HTMLElement).click();
+    expect(focused()?.getAttribute('part')).toContain('back-item');
+    // The arrows stay the menu's, on a page too.
+    const down = key(focused() as Element, 'ArrowDown');
+    expect(down.defaultPrevented).toBe(true);
+    expect(focused()?.getAttribute('role')).toBe('menuitemradio');
+    // Back leaves the page, then the menu, and the button has the focus.
+    key(focused() as Element, '', 10009);
+    expect(menu.hasAttribute('open')).toBe(true);
+    expect(focused()?.getAttribute('aria-haspopup')).toBe('menu');
+    key(focused() as Element, '', 10009);
+    expect(menu.hasAttribute('open')).toBe(false);
+    expect(focused()).toBe(inner(player, 'mbx-settings-menu'));
+  });
 });
 
 describe('the pointer', () => {

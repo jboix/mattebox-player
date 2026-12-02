@@ -61,6 +61,7 @@ const DURING_AD = [
   'mbx-subtitles-menu',
   'mbx-video-menu',
   'mbx-speed-menu',
+  'mbx-settings-menu',
   'mbx-live-button',
   'mbx-scan-button',
   'mbx-skip-button',
