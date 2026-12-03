@@ -300,7 +300,8 @@ describe('<mattebox-player>', () => {
     await settled();
     await expect.poll(() => player.engine, { timeout: 5000 }).not.toBeNull();
     const quality = player.querySelector('mbx-quality-menu');
-    await expect.poll(() => texts(quality)).toEqual(['Auto', '720p', '270p']);
+    // A row is its name and the text of its marks: 720p carries HD.
+    await expect.poll(() => texts(quality)).toEqual(['Auto', '720pHD', '270p']);
   });
 
   it('shows the audio menu when the manifest carries alternate audio', async () => {
@@ -475,7 +476,7 @@ describe('the menus over an engine session', () => {
     const player = await engineReady('https://cdn.test/hls/master.m3u8');
     const quality = control(player, 'mbx-quality-menu');
     await expect.poll(() => quality.hidden).toBe(false);
-    expect(texts(quality)).toEqual(['Auto', '720p', '270p']);
+    expect(texts(quality)).toEqual(['Auto', '720pHD', '270p']);
     // One audio track is no choice, and there is no text.
     expect(control(player, 'mbx-audio-menu').hidden).toBe(true);
     expect(control(player, 'mbx-subtitles-menu').hidden).toBe(true);
@@ -493,13 +494,99 @@ describe('the menus over an engine session', () => {
     expect(button(quality).getAttribute('aria-expanded')).toBe('true');
     expect(quality.hasAttribute('open')).toBe(true);
 
-    const choice = items(quality).find((item) => item.textContent === '720p');
+    const choice = items(quality).find((item) => item.firstChild?.textContent === '720p');
     choice?.click();
     expect(popup(quality).hidden).toBe(false);
     expect(player.engine?.quality.pinned).toBe(choice?.value);
     await expect
-      .poll(() => popup(quality).querySelector('[aria-checked="true"]')?.textContent)
+      .poll(() => popup(quality).querySelector('[aria-checked="true"]')?.firstChild?.textContent)
       .toBe('720p');
+  });
+
+  it('holds the engine at the cap of the level chosen on the Data saver page, and lets go on Off', async () => {
+    // The segments never arrive, where the other tests answer 404: the
+    // recovery stage excludes a rendition that fails, and the list would change.
+    const waiting: TransportConfig = {
+      ...transport,
+      fetchImpl: (url, init) =>
+        ROUTES[new URL(url).pathname] === undefined
+          ? new Promise<Response>(() => undefined)
+          : (transport.fetchImpl?.(url, init) as Promise<Response>),
+    };
+    const player = new MatteboxPlayerElement({
+      handlers: [
+        matteboxHandler({
+          preset: full,
+          transport: waiting,
+          ...(EME ? {} : { without: DRM_TIER }),
+        }),
+      ],
+    });
+    player.setAttribute('controls', 'custom');
+    player.setAttribute('src', 'https://cdn.test/hls/master.m3u8');
+    player.append(...compose());
+    // A picture taller than 720 pixels, so the engine's own cap by the element's size allows every rendition.
+    player.style.width = '1600px';
+    document.body.append(player);
+    await expect.poll(() => player.engine, { timeout: 5000 }).not.toBeNull();
+    const engine = player.engine as Mattebox;
+    const quality = control(player, 'mbx-quality-menu');
+    await expect.poll(() => texts(quality)).toEqual(['Auto', '720pHD', '270p']);
+    quality.setAttribute('saver', '');
+    expect(texts(quality)).toEqual(['Auto', 'Data saverOff', '720pHD', '270p']);
+    /** Opens the Data saver page, chooses the row that starts with `name`, and goes back. */
+    const limit = (name: string): void => {
+      items(quality)
+        .find((item) => item.textContent?.startsWith('Data saver'))
+        ?.click();
+      items(quality)
+        .find((item) => item.textContent?.startsWith(name))
+        ?.click();
+      items(quality)[0]?.click();
+    };
+    const allowed = () => engine.quality.allowed.map((rendition) => rendition.height).sort();
+    const dropped: unknown[] = [];
+    engine.on('quality:constraints-unsatisfiable', (payload) => dropped.push(payload));
+    await expect.poll(allowed).toEqual([270, 720]);
+
+    // The stream has 300 kilobits per second at 270p, and 800 at 720p. Maximum is 500 or under.
+    limit('Maximum');
+    expect(player.getAttribute('saver')).toBe('maximum');
+    expect(engine.quality.constraints.get('mbx-data-saver')).toEqual({ maxBitrate: 500_000 });
+    await expect.poll(allowed).toEqual([270]);
+    // The cap hides no rendition: a pin may go past it.
+    expect(texts(quality)).toEqual(['Auto', 'Data saverMaximum', '720pHD', '270p']);
+
+    // Strong is 1200 or under, which is the whole of this stream.
+    limit('Strong');
+    expect(player.getAttribute('saver')).toBe('strong');
+    await expect.poll(allowed).toEqual([270, 720]);
+    expect(texts(quality)).toEqual(['Auto', 'Data saverStrong', '720pHD', '270p']);
+    // The page's own cap for the level in force.
+    quality.setAttribute('saver-strong', '600');
+    expect(engine.quality.constraints.get('mbx-data-saver')).toEqual({ maxBitrate: 600_000 });
+    await expect.poll(allowed).toEqual([270]);
+    quality.removeAttribute('saver-strong');
+    await expect.poll(allowed).toEqual([270, 720]);
+
+    // No rendition is at 200 or under: the menu holds the lowest, and the engine drops no constraint.
+    quality.setAttribute('saver-maximum', '200');
+    limit('Maximum');
+    expect(engine.quality.constraints.get('mbx-data-saver')).toEqual({ maxBitrate: 300_000 });
+    await expect.poll(allowed).toEqual([270]);
+    expect(dropped).toEqual([]);
+
+    // A number is no level: the cap goes.
+    player.setAttribute('saver', '500');
+    await expect.poll(allowed).toEqual([270, 720]);
+    expect(engine.quality.constraints.has('mbx-data-saver')).toBe(false);
+    limit('Maximum');
+    await expect.poll(allowed).toEqual([270]);
+
+    limit('Off');
+    expect(player.hasAttribute('saver')).toBe(false);
+    await expect.poll(allowed).toEqual([270, 720]);
+    expect(engine.quality.constraints.has('mbx-data-saver')).toBe(false);
   });
 
   it('walks the quality menu with the arrows inside the shadow root', async () => {

@@ -6,7 +6,7 @@
 The viewer's preferences for the
 [Mattebox player](https://github.com/jboix/mattebox-player).
 
-- `<mbx-preferences>` keeps the audio and subtitle tracks, the volume, the mute, the rate, the quality and the subtitle look.
+- `<mbx-preferences>` keeps the audio and subtitle tracks, the volume, the mute, the rate, the quality, the data saver and the subtitle look.
 - It puts them back at each load, by language and kind.
 - `preferences()` is a store that every player and element of the page share. Your own elements add typed keys to it.
 - Without `storage-key`, nothing is written to storage.

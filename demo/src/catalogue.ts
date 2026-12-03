@@ -78,6 +78,13 @@ const APPLE_CHAPTERS = 'streams/apple-chapters/master.m3u8';
  * own playlist; only its label and its selection differ.
  */
 const APPLE_ACCESSIBILITY = 'streams/apple-accessibility/master.m3u8';
+/**
+ * The same media under heights, frame rates and ranges it does not have,
+ * from 8K at 50 frames in HDR down to 234p. Every row plays one of Apple's
+ * own playlists, so the picture never matches the row. The quality menu
+ * shows each of its marks.
+ */
+const APPLE_MARKS = 'streams/apple-marks/master.m3u8';
 
 export const STREAMS: readonly StreamEntry[] = [
   {
@@ -127,6 +134,13 @@ export const STREAMS: readonly StreamEntry[] = [
     url: APPLE_ACCESSIBILITY,
     tags: ['forced subtitles', 'audio description', 'SDH', 'original audio'],
     note: 'served by the demo: the same media, with forced, SDH, audio description and original tracks that reuse its playlists',
+  },
+  {
+    group: 'Tracks and chapters',
+    label: 'Apple · advanced example, every mark of the quality menu',
+    url: APPLE_MARKS,
+    tags: ['HD', '4K', '8K', '50 and 60 fps', 'HDR', 'Dolby Vision'],
+    note: 'served by the demo: the same media under heights, frame rates and ranges it does not have, so the quality menu shows every mark. The picture does not change with the row',
   },
   {
     group: 'Seeking and previews',

@@ -71,6 +71,20 @@ export interface PlayerMessages {
   readonly quality: string;
   /** "Auto": the quality the engine picks. */
   readonly qualityAuto: string;
+  /** "Data saver": the row of the quality menu that opens the levels. */
+  readonly qualitySaver: string;
+  /** "Off": no level, on the Data saver row and on its page. */
+  readonly saverOff: string;
+  /** "Balanced": the first level of Data saver. With "Off", the three levels read as a scale. */
+  readonly saverBalanced: string;
+  /** "Strong": the second level. */
+  readonly saverStrong: string;
+  /** "Maximum": the third level. */
+  readonly saverMaximum: string;
+  /** "up to {amount} GB an hour": the data an hour at the cap of a level takes. */
+  readonly saverGigabytes: string;
+  /** "up to {amount} MB an hour". */
+  readonly saverMegabytes: string;
   /** "Audio". */
   readonly audio: string;
   /** "Original": the badge of the original soundtrack. */

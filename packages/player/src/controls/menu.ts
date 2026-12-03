@@ -42,11 +42,19 @@ export interface MenuGroup {
   readonly hideLabel?: boolean;
   /**
    * Each item's id, its text, a detail drawn at its end, such as a chapter's
-   * time, the URL of a picture drawn at its start, and short badges drawn
-   * after the text, such as "AD" on an audio description track.
+   * time, the URL of a picture drawn at its start, short badges drawn
+   * after the text, such as "AD" on an audio description track, and a note
+   * drawn under the text, such as what a choice costs.
    */
   readonly items: ReadonlyArray<
-    readonly [string, string, (string | undefined)?, (string | undefined)?, (readonly string[])?]
+    readonly [
+      string,
+      string,
+      (string | undefined)?,
+      (string | undefined)?,
+      (readonly string[])?,
+      (string | undefined)?,
+    ]
   >;
   readonly value: string;
   readonly onSelect: (value: string) => void;
@@ -378,7 +386,7 @@ export function menu(options: MenuOptions): Menu {
           section.append(el('div', `section-label ${entry.name}-label`, entry.label));
         }
       }
-      for (const [id, text, detail, image, badges] of entry.items) {
+      for (const [id, text, detail, image, badges, note] of entry.items) {
         // The menu stays open: the viewer sees the check move, and may choose again.
         const choice = item(`item ${entry.name}-item`, text, () => {
           entry.onSelect(id);
@@ -396,11 +404,14 @@ export function menu(options: MenuOptions): Menu {
           choice.append(drawn);
         }
         if (detail !== undefined) choice.append(el('span', 'item-detail', detail));
-        if (image !== undefined) {
-          // The text in a box of its own, so a long title ends in an ellipsis beside the picture.
+        if (image !== undefined || note !== undefined) {
+          // The text in a box of its own: a long title ends in an ellipsis
+          // beside the picture, and a note is a second line under the name.
           const [, ...rest] = choice.childNodes;
-          setChildren(choice, el('span', 'item-text', text), ...rest);
-          choice.prepend(picture(image));
+          const box = el('span', 'item-text', text);
+          if (note !== undefined) box.append(el('span', 'item-note', note));
+          setChildren(choice, box, ...rest);
+          if (image !== undefined) choice.prepend(picture(image));
         }
         choice.value = id;
         choice.setAttribute('role', 'menuitemradio');

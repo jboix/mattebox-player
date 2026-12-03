@@ -38,6 +38,8 @@ export interface MenuItem {
   /** The URL of a picture drawn at the start of the item. */
   readonly image?: string;
   readonly badges?: readonly MenuBadge[];
+  /** Drawn under the label, smaller, such as what the choice costs. */
+  readonly note?: string;
 }
 
 /** A list of choices, one of them checked at most, drawn after the menu's main list. */

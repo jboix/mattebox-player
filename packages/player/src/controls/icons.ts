@@ -44,7 +44,14 @@ export type IconName =
   | 'closed-captions'
   | 'text-size'
   | 'text-background'
-  | 'settings';
+  | 'settings'
+  | 'data-saver'
+  | 'hd'
+  | '4k'
+  | '8k'
+  | 'fps-50'
+  | 'fps-60'
+  | 'hdr';
 
 /**
  * Each glyph's subpaths joined into one `d`. The path is drawn even-odd:
@@ -122,6 +129,19 @@ const PATHS: Readonly<Record<IconName, string>> = {
   // A gear of eight teeth, its hub cut out.
   settings:
     'M13.92 6.99L14.15 3.64L17.85 3.64L18.08 6.99L20.9 8.16L23.44 5.95L26.05 8.56L23.84 11.1L25.01 13.92L28.36 14.15L28.36 17.85L25.01 18.08L23.84 20.9L26.05 23.44L23.44 26.05L20.9 23.84L18.08 25.01L17.85 28.36L14.15 28.36L13.92 25.01L11.1 23.84L8.56 26.05L5.95 23.44L8.16 20.9L6.99 18.08L3.64 17.85L3.64 14.15L6.99 13.92L8.16 11.1L5.95 8.56L8.56 5.95L11.1 8.16zM16 11.75A4.25 4.25 0 1 1 16 20.25A4.25 4.25 0 1 1 16 11.75z',
+  // The quality bars with the tallest one empty: the top of the ladder is left out.
+  'data-saver':
+    'M5 22L10 18.1V27H5zM13.5 15.4L18.5 11.6V27H13.5zM22 8.9L27 5V27H22zM23.5 9.63V25.5H25.5V8.07z',
+  // The marks of a rendition, as letters of the weight of the AD and CC marks.
+  // The digits have cut corners, as the digits of the skip glyphs are square.
+  hd: 'M3 9h2.5v5.75h5V9h2.5v14h-2.5v-5.75h-5V23h-2.5zM16 9h6a7 7 0 0 1 0 14h-6zM18.5 11.5v9h3.5a4.5 4.5 0 0 0 0-9z',
+  '4k': 'M9.2 9H12V17H14V19.5H12V23H9.5V19.5H3V17.1zM9.5 12.9V17H6.4zM17 9h2.5v5.9L25 9h3.3L22.6 15.2L28.6 23h-3.2L20.8 17L19.5 18.4V23H17z',
+  '8k': 'M6 9h6l2 2v4l-1 1l1 1v4l-2 2h-6l-2-2v-4l1-1l-1-1V11zM6.5 11.5v3.25h5v-3.25zM6.5 17.25v3.25h5v-3.25zM17 9h2.5v5.9L25 9h3.3L22.6 15.2L28.6 23h-3.2L20.8 17L19.5 18.4V23H17z',
+  'fps-50':
+    'M5 9h9v2.5h-6.5v3.25h5l2 2v4.25l-2 2h-6l-2-2v-1.5h2.5v1h5v-3.25h-7zM19.5 9h6l2 2v10l-2 2h-6l-2-2V11zM20 11.5v9h5v-9z',
+  'fps-60':
+    'M6.5 9h7v2.5h-6.5v3.25h5.5l2 2v4.25l-2 2h-6l-2-2V11zM7 17.25v3.25h5v-3.25zM19.5 9h6l2 2v10l-2 2h-6l-2-2V11zM20 11.5v9h5v-9z',
+  hdr: 'M1.2 9h2.2v5.9h4V9h2.2v14h-2.2v-5.9h-4V23h-2.2zM11.8 9h4.2a4.2 4.2 0 0 1 4.2 4.2v5.6a4.2 4.2 0 0 1-4.2 4.2h-4.2zM14 11.2v9.6h2a2 2 0 0 0 2-2v-5.6a2 2 0 0 0-2-2zM22.4 9H26.7a4.1 4.1 0 0 1 1.7 7.83L31 23h-2.5L26.1 17.2H24.6V23h-2.2zM24.6 11.2v3.8H26.7a1.9 1.9 0 0 0 0-3.8z',
 };
 
 const SVG = 'http://www.w3.org/2000/svg';

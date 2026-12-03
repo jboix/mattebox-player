@@ -112,7 +112,7 @@ playlist package, adds one action there.
 
 | Control                                                               | What it reads                                                                                           |
 | --------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
-| `mbx-quality-menu`                                                    | `engine.quality`                                                                                        |
+| `mbx-quality-menu`                                                    | `engine.quality`, and the player's `saver` attribute for the level of the data saver                    |
 | `mbx-audio-menu`, `mbx-subtitles-menu`                                | `engine.tracks`, or `video.audioTracks` and `video.textTracks` in a native session                      |
 | `mbx-video-menu`                                                      | `engine.tracks`, or `video.videoTracks` in a native session, and the player's `videoSources`            |
 | `mbx-live-button`, `mbx-seek-bar`, `mbx-current-time`, `mbx-duration` | `engine.live`, `engine.pdt`                                                                             |

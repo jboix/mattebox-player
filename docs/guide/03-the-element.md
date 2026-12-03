@@ -22,6 +22,7 @@ over the picture under `controls="custom"`.
 | `controls`                | Selects the controls: `native` (the default), `custom` for the control elements inside the player, or `none` to hide every child but the video. Changing it never reloads                  |
 | `subtitle-size`           | Sets the subtitle size: `small`, `medium`, `large` or `xlarge`. The subtitles menu writes it. The default is `medium`                                                                      |
 | `subtitle-background`     | Sets the subtitle background: `none` (transparent), `dark` (60% black) or `solid` (black). The default is `dark`                                                                           |
+| `saver`                   | Holds the level of Data saver: `balanced`, `strong` or `maximum`. The quality menu writes it when the viewer picks a level. See [Data saver](#data-saver-the-saver-attribute)              |
 | `layout`                  | The size tier the controls draw for: `compact`, `regular` or `wide`. The player sets it from its own size. A value you write stays. See [Layout tiers](#layout-tiers-compact-regular-wide) |
 | `drawer`                  | Opens a compact player's menus and playlist in a drawer over the page. A control takes it too. See [The drawer](#the-drawer)                                                               |
 | `playsinline`             | Plays inline on an iPhone. On by default. `playsinline="false"` lets the iPhone go to fullscreen on play. Changing it never reloads                                                        |
@@ -447,7 +448,7 @@ subtitles menus read the video's own track lists. See
 | `mbx-live-button`       |                                                                              | `text`, `label-live`, `label-at-edge`                                                                                                                                                                                                   |                                          | Shows on a live stream and seeks to the edge. Disabled at the edge, where it has `at-edge`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
 | `mbx-speed-menu`        | `rates`, space-separated                                                     | `label`, `label-normal`, `label-back` with `{page}`                                                                                                                                                                                     | `icon`                                   | Sets `video.playbackRate`. Works for every session. Hidden during a cast                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
 | `mbx-chapters-menu`     |                                                                              | `label`, `label-back`                                                                                                                                                                                                                   | `icon`                                   | Lists the chapters with their start times, and checks the current one. Each item shows the chapter's picture when every chapter has one. A choice seeks. Hidden without chapters. Works for every session                                                                                                                                                                                                                                                                                                                                                                                              |
-| `mbx-quality-menu`      |                                                                              | `label`, `label-auto`, `label-back`                                                                                                                                                                                                     | `icon`                                   | Pins a rendition through `engine.quality`. Auto means no pin                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| `mbx-quality-menu`      | `saver`, `saver-balanced`, `saver-strong`, `saver-maximum`                   | `label`, `label-auto`, `label-back`, `label-saver`, `label-saver-off`, `label-saver-balanced`, `label-saver-strong`, `label-saver-maximum`, `label-saver-gb` and `label-saver-mb` with `{amount}`                                       | `icon`                                   | Pins a rendition through `engine.quality`. Auto means no pin. Marks each rendition: see [Quality names](#quality-names). `saver` adds [Data saver](#data-saver-the-saver-attribute), and the other three set the cap of each level                                                                                                                                                                                                                                                                                                                                                                     |
 | `mbx-audio-menu`        |                                                                              | `label`, `label-back`, `label-ad`, `label-original`, `label-track`                                                                                                                                                                      | `icon`                                   | Selects the audio track through `engine.tracks`, or `video.audioTracks` in a native session. Lists only tracks the engine can play. Shown when there is more than one. Marks an audio description track and the original language with a badge                                                                                                                                                                                                                                                                                                                                                         |
 | `mbx-video-menu`        |                                                                              | `label`, `label-back`, `label-track`, `label-main`, `label-alternative`, `label-sign`, `label-captions`, `label-subtitles`, `label-commentary`                                                                                          | `icon`                                   | Selects the version of the picture: a video track through `engine.tracks`, or `video.videoTracks` in a native session, or a version at its own URL through `selectVideoSource`. One entry per version: the same picture in another codec is one entry. Not the quality menu: each version has its own bitrates. Shown when there is more than one                                                                                                                                                                                                                                                      |
 | `mbx-subtitles-menu`    |                                                                              | `label`, `label-back`, `label-off`, `label-track`, `label-settings`, `label-size`, `label-background`, `label-small`, `label-medium`, `label-large`, `label-xlarge`, `label-none`, `label-dark`, `label-solid`, `label-sdh`, `label-cc` | `icon`, `icon-on`                        | Selects the text track, or off, through `engine.tracks`, or `video.textTracks` in a native session. Draws what its children add: live captions after Off (chapter 15), the translation of the track that shows, after the tracks (chapter 18), or [items you add](#add-items-to-a-menu-menuaddition). Lists only tracks the engine can play, in-band captions included. Forced tracks are not listed, and the menu reads off while one shows. Marks SDH subtitles with a badge. Its Settings page sets the size and the background, and writes `subtitle-size` and `subtitle-background` on the player |
@@ -735,19 +736,28 @@ play, a pause, a wait of over a second, a fatal error and a track change.
 #### Quality names
 
 The quality menu lists `engine.quality.selectable`, best first: what the
-browser can play, one entry per video stream. A name grows only as far as
-it must to tell entries apart.
+browser can play, one entry per video stream. A row is a name and marks.
 
-1. The height, such as `1080p`, or the bitrate without one.
-2. The frame rate above 30, such as `1080p60`.
-3. `Dolby Vision` or `HDR`, such as `1080p HDR`.
-4. The bitrate, when two entries still read the same: `1080p60 · 6.2 Mbps`.
-5. The codec, when they still do: `1080p · 6.1 Mbps · HEVC`.
+The name is the height, such as `1080p`, or the bitrate without one. The
+marks come after the name:
 
-Entries that read the same after that, such as one stream on two CDNs, show
-once.
+| Mark                   | Shown for                                  | Drawn as      |
+| ---------------------- | ------------------------------------------ | ------------- |
+| `HD`                   | A height from 720 up to under 2160         | A glyph       |
+| `4K`                   | A height from 2160 up to under 4320        | A glyph       |
+| `8K`                   | A height from 4320                         | A glyph       |
+| `50`, `60`             | That frame rate, rounded                   | A glyph       |
+| Another rate, as `120` | A frame rate above 30 that is not 50 or 60 | Text in a box |
+| `HDR`                  | A PQ or HLG video range                    | A glyph       |
+| `Dolby Vision`         | A Dolby Vision codec, or a layer of it     | Text in a box |
 
-Under Auto, the Auto row names what plays in its detail, such as `Auto  720p`. These names come from the stream and have no attribute.
+- A glyph keeps its text in the row. A screen reader reads it, and a pointer over the glyph shows it.
+- A mark has the parts `item-badge`, and `item-glyph` when it is a glyph. Its text has `badge-text`.
+- Two rows with the same name and the same marks are told apart in the name. The bitrate comes first: `1080p · 6.2 Mbps`. The codec comes next, when they still read the same: `1080p · 6.1 Mbps · HEVC`.
+- Rows that read the same after that, such as one stream on two CDNs, show once.
+- Where a name is shown as text, the marks are in it: `1080p60 HDR`. Under Auto, the Auto row names what plays this way in its detail. The Quality row of a settings menu names a pinned rendition this way.
+
+These names and marks come from the stream and have no attribute.
 
 ### Icons
 
@@ -934,7 +944,7 @@ customElements.define('my-sign-language', MySignLanguage);
 - One choice is checked across the menu's own items and every child's.
 - Choosing a child's item in the main list of the subtitles menu clears the other children, then turns the selected track off. Choosing in a child's list leaves the track alone.
 - Dispatch `menuchange`, bubbling, when the answer changes. The menu stops the event and draws again. It also draws again when a child comes or goes.
-- An item takes `detail`, drawn at its end, `image`, and `badges`. A badge with a `glyph` shows the glyph, and its `label` is read by a screen reader.
+- An item takes `detail`, drawn at its end, `note`, drawn under its label, `image`, and `badges`. A badge with a `glyph` shows the glyph, and its `label` is read by a screen reader.
 - A list's `name` starts its part names: `name: 'dubbed'` gives `dubbed-section`, `dubbed-label` and `dubbed-item`.
 - The child is not drawn itself. The types are `MenuAddition`, `MenuItem`, `MenuList`, `MenuLink`, `MenuAction`, `MenuBadge` and `MenuChild`.
 
@@ -1282,6 +1292,93 @@ direction around the play button:
 <mbx-scan-button></mbx-scan-button>
 ```
 
+## Data saver: the saver attribute
+
+`saver` on the quality menu adds a Data saver row after Auto. The row opens
+a page where the viewer picks a level. Without the attribute the menu has
+no such row.
+
+```html
+<mbx-quality-menu saver></mbx-quality-menu>
+```
+
+A level is a cap on the bitrate, in kilobits per second. The page lists
+`Off`, then three levels:
+
+| Level      | Value of `saver` | Default cap | Attribute of the menu |
+| ---------- | ---------------- | ----------- | --------------------- |
+| `Balanced` | `balanced`       | 2500        | `saver-balanced`      |
+| `Strong`   | `strong`         | 1200        | `saver-strong`        |
+| `Maximum`  | `maximum`        | 500         | `saver-maximum`       |
+
+A level shows its name, and the data an hour at its cap takes:
+
+```text
+Off
+Balanced
+up to 1.1 GB an hour
+Strong
+up to 0.5 GB an hour
+Maximum
+up to 0.2 GB an hour
+```
+
+The row on the first page shows `Off`, or the name of the level in force.
+
+- The page and the row read the same on every stream. Nothing on them comes from the stream.
+- Under a level the quality stays automatic, at the cap or under.
+- A choice of a level returns the quality to Auto. `Off` removes the cap and leaves a pin as it is.
+- A pinned rendition still plays what it names. The cap holds the automatic choice alone, and comes back with Auto.
+- The amount is the cap over an hour. It leaves out the sound.
+- The amount is in gigabytes with one decimal, and in megabytes under 0.1 GB. Its decimal mark follows the player's language.
+- A stream with no rendition at the cap or under plays its lowest bitrate. It then takes more than the amount.
+- A stream with one bitrate has nothing to be held under, and no row.
+- A native session has no quality menu, and no Data saver.
+
+Each level has an attribute on the menu that sets its cap:
+
+```html
+<mbx-quality-menu saver saver-balanced="3000" saver-strong="1500" saver-maximum="off"></mbx-quality-menu>
+```
+
+- A positive number is the cap, in kilobits per second.
+- `off` takes the level off the page.
+- Any other value leaves the level at its default.
+- A change of the attribute draws the page again, and sets the cap again when its level is in force.
+- With every level `off`, the menu has no Data saver row.
+- The engine compares the cap with the peak bitrate of a rendition, which is `BANDWIDTH` in HLS.
+
+The viewer's choice is the `saver` attribute of the player, which holds the
+level:
+
+```html
+<mattebox-player saver="strong"></mattebox-player>
+```
+
+- `saver` in the page's markup is the level the page starts with.
+- Any other value is off: a number, another word, an empty value.
+- A level the menu has `off` is off on that page. The row shows `Off`, and the attribute stays as it is until the viewer chooses.
+- `mattebox-player[saver="strong"]` matches while that level is set.
+- `<mbx-preferences>` saves the level ([chapter 08](08-preferences.md)).
+- Without `saver` on the quality menu, the player's `saver` does nothing: no row could turn it off.
+
+| Attribute              | Default                     | Names                                    |
+| ---------------------- | --------------------------- | ---------------------------------------- |
+| `label-saver`          | `Data saver`                | The row, and the Back item of its page   |
+| `label-saver-off`      | `Off`                       | No level, on the row and on the page     |
+| `label-saver-balanced` | `Balanced`                  | The first level, on the row and the page |
+| `label-saver-strong`   | `Strong`                    | The second level                         |
+| `label-saver-maximum`  | `Maximum`                   | The third level                          |
+| `label-saver-gb`       | `up to {amount} GB an hour` | The data an hour at a cap takes          |
+| `label-saver-mb`       | `up to {amount} MB an hour` | The same, under 0.1 GB                   |
+
+The row and the items of the page have the part `saver-item`. In the item
+of a level, the name is in `item-text` and the amount in `item-note`.
+
+The menu sets the cap with `engine.quality.constrain('mbx-data-saver', { maxBitrate })`,
+in bits per second. It sets it once the manifest is read, so the first
+segment of a source can be above the cap.
+
 ## Chapters
 
 Chapters come from the engine when the session holds some, and from a text
@@ -1324,20 +1421,20 @@ Two rules make this work:
 - No stylesheet of the player uses `!important`. For normal declarations, a rule from the page wins over a rule from the shadow tree, whatever its specificity. An `!important` inside the shadow tree would reverse that.
 - Every element a control draws has a `part`, because `::part()` cannot select the descendants of a part.
 
-| Element                             | Parts                                                                                                                                                                                                                                             |
-| ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `mattebox-player`                   | `stage`, the error surface: `error`, `error-category`, `error-code`, `error-retry`, `value`, `button`, and the caption layer: `captions`, `caption`, `notice`, `caption-text`                                                                     |
-| `mbx-control-bar`                   | `row`, `seek-row`, `buttons-row`                                                                                                                                                                                                                  |
-| Every button control                | `button`, `icon`                                                                                                                                                                                                                                  |
-| `mbx-volume-slider`, `mbx-seek-bar` | `slider`, `rail`, `track`, `fill`, `thumb`                                                                                                                                                                                                        |
-| `mbx-seek-bar`                      | `buffered`, `buffered-range`, `blocked`, `blocked-range`, `hover`, `edge`, `preview`, `preview-frame`, `preview-image`, `preview-tile`, `preview-title`, `preview-time`, `spots`, `spot`                                                          |
-| `mbx-scan-button`                   | `button`, `icon`, `rate`                                                                                                                                                                                                                          |
-| `mbx-live-button`                   | `button`, `dot`, `text`                                                                                                                                                                                                                           |
-| Every menu                          | `button`, `icon`, `popup`, `drawer`, `title`, `section`, `section-label`, `item`, `item-image`, `item-badge`, `item-glyph`, `badge-text`, `item-detail`, `page-item`, `glyph-item`, `back-item`, and `<name>-item` and `<name>-section` per group |
-| An action of a menu                 | `action-item`, on an item that runs an action, such as the item of a panel's button inside `mbx-settings-menu`                                                                                                                                    |
-| The chosen item of a menu           | `checked`, added to the part of the item. It is the only state in a part name, because a page cannot otherwise select the state of an item inside a shadow root                                                                                   |
-| `mbx-drm-badge`                     | `icon`, `tooltip`, `tooltip-title`, `tooltip-text`                                                                                                                                                                                                |
-| `mbx-error-screen`                  | `box`, `title`, `detail`, `category`, `separator`, `code`, `message`, `actions`, `retry`, `diagnostics`                                                                                                                                           |
+| Element                             | Parts                                                                                                                                                                                                                                                                       |
+| ----------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `mattebox-player`                   | `stage`, the error surface: `error`, `error-category`, `error-code`, `error-retry`, `value`, `button`, and the caption layer: `captions`, `caption`, `notice`, `caption-text`                                                                                               |
+| `mbx-control-bar`                   | `row`, `seek-row`, `buttons-row`                                                                                                                                                                                                                                            |
+| Every button control                | `button`, `icon`                                                                                                                                                                                                                                                            |
+| `mbx-volume-slider`, `mbx-seek-bar` | `slider`, `rail`, `track`, `fill`, `thumb`                                                                                                                                                                                                                                  |
+| `mbx-seek-bar`                      | `buffered`, `buffered-range`, `blocked`, `blocked-range`, `hover`, `edge`, `preview`, `preview-frame`, `preview-image`, `preview-tile`, `preview-title`, `preview-time`, `spots`, `spot`                                                                                    |
+| `mbx-scan-button`                   | `button`, `icon`, `rate`                                                                                                                                                                                                                                                    |
+| `mbx-live-button`                   | `button`, `dot`, `text`                                                                                                                                                                                                                                                     |
+| Every menu                          | `button`, `icon`, `popup`, `drawer`, `title`, `section`, `section-label`, `item`, `item-image`, `item-text`, `item-note`, `item-badge`, `item-glyph`, `badge-text`, `item-detail`, `page-item`, `glyph-item`, `back-item`, and `<name>-item` and `<name>-section` per group |
+| An action of a menu                 | `action-item`, on an item that runs an action, such as the item of a panel's button inside `mbx-settings-menu`                                                                                                                                                              |
+| The chosen item of a menu           | `checked`, added to the part of the item. It is the only state in a part name, because a page cannot otherwise select the state of an item inside a shadow root                                                                                                             |
+| `mbx-drm-badge`                     | `icon`, `tooltip`, `tooltip-title`, `tooltip-text`                                                                                                                                                                                                                          |
+| `mbx-error-screen`                  | `box`, `title`, `detail`, `category`, `separator`, `code`, `message`, `actions`, `retry`, `diagnostics`                                                                                                                                                                     |
 
 Part names are public API. A release can add names. A name is only renamed
 in a major version.

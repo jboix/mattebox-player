@@ -266,7 +266,7 @@
         </div>
         <div class="section" data-section="buttons">
           <details>
-            <summary><svg class="chevron" viewBox="0 0 12 8" aria-hidden="true"><path d="M1 1.5l5 5 5-5" /></svg><span class="section-title">Buttons</span><code class="section-tag">skip, speed, scan, cast</code><span class="changed" hidden></span></summary>
+            <summary><svg class="chevron" viewBox="0 0 12 8" aria-hidden="true"><path d="M1 1.5l5 5 5-5" /></svg><span class="section-title">Buttons</span><code class="section-tag">skip, speed, scan, quality, cast</code><span class="changed" hidden></span></summary>
             <div class="section-body">
               <div class="pair">
                 <label class="field" title="seconds on the back skip button: how far one press moves the playhead back."><span>Skip back, seconds</span><input type="number" min="1" step="1" data-knob="skip-back" value="10" /></label>
@@ -274,6 +274,12 @@
               </div>
               <label class="field" title="rates on the speed menu: the playback speeds it offers, separated by spaces. 1 is normal speed."><span>Speed rates</span><input type="text" data-knob="rates" value="0.5 0.75 1 1.25 1.5 2" /></label>
               <label class="field" title="rates on the fast forward and rewind buttons: the speeds each press steps through, separated by spaces. Each must be above 2. A press past the last returns to normal speed."><span>Scan rates</span><input type="text" data-knob="scan-rates" value="4 8 16" /></label>
+              <div class="checks">
+                <label class="check" title="saver on the quality menu: adds the Data saver row, which opens three levels: Balanced, Strong and Maximum. A level is a cap on the bitrate. The viewer picks one. The level is the saver attribute of the player, which the Markup box shows."><input type="checkbox" data-knob="saver" /><span>Data saver row in the quality menu</span></label>
+              </div>
+              <label class="field" title="saver-balanced on the quality menu: the cap of the Balanced level, in kilobits per second. off takes the level off the page. Needs the Data saver row."><span>Balanced cap, kbit/s</span><input type="text" data-knob="saver-balanced" value="2500" /></label>
+              <label class="field" title="saver-strong on the quality menu: the cap of the Strong level, in kilobits per second. off takes the level off the page. Needs the Data saver row."><span>Strong cap, kbit/s</span><input type="text" data-knob="saver-strong" value="1200" /></label>
+              <label class="field" title="saver-maximum on the quality menu: the cap of the Maximum level, in kilobits per second. off takes the level off the page. Needs the Data saver row."><span>Maximum cap, kbit/s</span><input type="text" data-knob="saver-maximum" value="500" /></label>
               <label class="field" title="receiver on the cast button: the Cast application the button connects to."><span>Chromecast application id</span><input type="text" id="cast-receiver" value="6BCED548" placeholder="Empty for the Default Media Receiver" /></label>
               <p class="hint">The Cast SDK keeps the first id for the page, so the page reloads when you change it with the cast button on.</p>
             </div>
@@ -409,10 +415,10 @@
           <details>
             <summary><svg class="chevron" viewBox="0 0 12 8" aria-hidden="true"><path d="M1 1.5l5 5 5-5" /></svg><span class="section-title">Preferences</span><code class="section-tag">mbx-preferences</code><span class="changed" hidden></span></summary>
             <div class="section-body">
-              <p class="hint">From @mattebox/player-preferences: the volume, the rate, the quality, the audio and subtitle languages and the subtitle look come back at the next programme and the next visit.</p>
+              <p class="hint">From @mattebox/player-preferences: the volume, the rate, the quality, the data saver, the audio and subtitle languages and the subtitle look come back at the next programme and the next visit.</p>
             </div>
           </details>
-          <label class="switch" title="Puts mbx-preferences in the player, from @mattebox/player-preferences: the volume, the rate, the quality, the audio and subtitle languages and the subtitle look come back at the next programme and the next visit."><input type="checkbox" data-screen="preferences" aria-label="Preferences" /></label>
+          <label class="switch" title="Puts mbx-preferences in the player, from @mattebox/player-preferences: the volume, the rate, the quality, the data saver, the audio and subtitle languages and the subtitle look come back at the next programme and the next visit."><input type="checkbox" data-screen="preferences" aria-label="Preferences" /></label>
         </div>
         <div class="section" data-section="words">
           <details>

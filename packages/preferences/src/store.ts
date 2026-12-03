@@ -25,6 +25,12 @@ export interface SubtitleLook {
 }
 
 /**
+ * A level of the data saver. The word is the same on every stream. The
+ * quality menu holds the cap on the bitrate that goes with it.
+ */
+export type SaverLevel = 'balanced' | 'strong' | 'maximum';
+
+/**
  * Every key a store holds, with its type. A package of your own adds its
  * keys through declaration merging, under a prefix of its name:
  *
@@ -42,6 +48,8 @@ export interface Preferences {
   rate: number;
   /** The height of the quality the viewer pinned, or null for Auto. */
   quality: number | null;
+  /** The level of the data saver, or null for off: the player's `saver` attribute. */
+  saver: SaverLevel | null;
   audio: TrackChoice;
   /** Null for subtitles off. */
   subtitles: TrackChoice | null;

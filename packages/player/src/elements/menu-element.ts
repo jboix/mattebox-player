@@ -43,9 +43,10 @@ export interface ComposeOptions {
   /**
    * Whether the menu's row, inside another menu, shows the choice at its
    * end. True by default. False for a list of places in the video, as the
-   * chapters are: the seek bar shows the place, and a title is long.
+   * chapters are: the seek bar shows the place, and a title is long. A
+   * text is shown as the choice, for a menu whose items are not text alone.
    */
-  readonly detail?: boolean;
+  readonly detail?: boolean | string;
 }
 
 /** What the children added, for the menu to show itself and its glyph by. */
@@ -64,7 +65,7 @@ function row(item: MenuItem, value: string, glyphs: Glyphs): MenuGroup['items'][
     if (badge.glyph !== undefined) glyphs[badge.label] = badge.glyph;
     return badge.label;
   });
-  return [value, item.label, item.detail, item.image, badges];
+  return [value, item.label, item.detail, item.image, badges, item.note];
 }
 
 /** An entry of the primitive as a child states it, for the menu around a menu. */
@@ -76,11 +77,12 @@ function stated(entry: MenuEntry): MenuList | MenuLink | MenuAction {
     name: entry.name,
     ...(entry.label === undefined ? {} : { label: entry.label }),
     ...(entry.hideLabel === undefined ? {} : { hideLabel: entry.hideLabel }),
-    items: entry.items.map(([value, label, detail, image, badges]) => ({
+    items: entry.items.map(([value, label, detail, image, badges, note]) => ({
       value,
       label,
       ...(detail === undefined ? {} : { detail }),
       ...(image === undefined ? {} : { image }),
+      ...(note === undefined ? {} : { note }),
       badges: (badges ?? []).map((text) => {
         const glyph = entry.badgeGlyphs?.[text];
         return glyph === undefined ? { label: text } : { label: text, glyph };
@@ -317,7 +319,12 @@ export abstract class MenuElement<S extends string = 'default'>
     };
     // A menu with no list of its own, as the settings menu is, draws no empty one.
     const filled = [...(list.length === 0 ? [] : [group]), ...entries, ...rest];
-    const detail = options.detail === false ? undefined : list.find(([id]) => id === value)?.[1];
+    const detail =
+      typeof options.detail === 'string'
+        ? options.detail
+        : options.detail === false
+          ? undefined
+          : list.find(([id]) => id === value)?.[1];
     this.page = { entries: filled, ...(detail === undefined ? {} : { detail }) };
     this.draws += 1;
     // Inside another menu, that menu draws the entries, and this popup never shows.

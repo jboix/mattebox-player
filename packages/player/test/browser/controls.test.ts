@@ -11,8 +11,20 @@ import type {
   MbxSettingsMenu,
   MenuAddition,
   MenuChild,
+  PlayerMessages,
 } from '@mattebox/player';
 import { MatteboxPlayerElement } from '@mattebox/player';
+import ar from '@mattebox/player/locales/ar';
+import ca from '@mattebox/player/locales/ca';
+import de from '@mattebox/player/locales/de';
+import es from '@mattebox/player/locales/es';
+import fr from '@mattebox/player/locales/fr';
+import hi from '@mattebox/player/locales/hi';
+import italian from '@mattebox/player/locales/it';
+import ja from '@mattebox/player/locales/ja';
+import ko from '@mattebox/player/locales/ko';
+import pt from '@mattebox/player/locales/pt';
+import zh from '@mattebox/player/locales/zh';
 import type { Handler } from '@mattebox/player-core';
 import { nativeHandler } from '@mattebox/player-core';
 import type { Mattebox } from 'mattebox';
@@ -2651,6 +2663,59 @@ describe('tooltips', () => {
   });
 });
 
+/** A quality namespace that keeps the pin and the constraints, as the engine's does. */
+function ladder(...heights: number[]) {
+  const renditions = heights.map((height) => ({
+    id: `v-${height}`,
+    bitrate: height * 5000,
+    width: Math.round((height * 16) / 9),
+    height,
+    codecs: 'avc1.640028',
+    mimeType: 'video/mp4',
+    segments: [],
+  }));
+  const constraints = new Map<string, { readonly maxBitrate?: number }>();
+  return {
+    renditions,
+    selectable: renditions,
+    pinned: null as string | null,
+    playing: null as (typeof renditions)[number] | null,
+    constraints,
+    constrain(source: string, constraint: { readonly maxBitrate?: number }) {
+      constraints.set(source, constraint);
+    },
+    release(source: string) {
+      constraints.delete(source);
+    },
+    auto() {
+      this.pinned = null;
+    },
+    pin(id: string) {
+      this.pinned = id;
+    },
+  };
+}
+
+/** A ladder of these heights, each with its peak bitrate in kilobits per second. */
+function rated(...rungs: ReadonlyArray<readonly [height: number, kbps: number]>) {
+  const quality = ladder(...rungs.map(([height]) => height));
+  rungs.forEach(([, kbps], index) => {
+    Object.assign(quality.renditions[index] as object, { bitrate: kbps * 1000 });
+  });
+  return quality;
+}
+
+/** The name of a menu's row: its own text, without its glyph, its marks, its note and its detail. */
+function rowName(item: HTMLElement | undefined): string | undefined {
+  if (item === undefined) return undefined;
+  // A row with a note has its name in a box, over the note.
+  const box = item.querySelector(':scope > [part~="item-text"]') ?? item;
+  return [...box.childNodes]
+    .filter((node) => node.nodeType === Node.TEXT_NODE)
+    .map((node) => node.textContent)
+    .join('');
+}
+
 describe('the quality menu', () => {
   it('names what plays in the Auto row, and stops once a quality is pinned', async () => {
     const rendition = (id: string, height: number) => ({
@@ -2731,6 +2796,531 @@ describe('the quality menu', () => {
     quality.selectable = [high, low];
     selected();
     expect(menu.hidden).toBe(false);
+  });
+
+  /** The player over `quality`, and its quality menu with what a test reads of it. */
+  async function qualityMenu(
+    quality: ReturnType<typeof ladder>,
+    attributes: Readonly<Record<string, string>> = {},
+  ) {
+    const events = new Map<string, Set<() => void>>();
+    const engine = { ...fakeEngine({ events }), quality } as unknown as Mattebox;
+    const player = await over([fakeHandler(engine)], { muted: '', ...attributes });
+    await media(player.media).metadata(10);
+    const menu = control(player, 'mbx-quality-menu');
+    const item = (name: string) => items(menu).find((each) => rowName(each) === name);
+    return {
+      player,
+      menu,
+      item,
+      names: () => items(menu).map(rowName),
+      checked: () =>
+        rowName(
+          items(menu).find((each) => each.getAttribute('aria-checked') === 'true') ?? undefined,
+        ),
+      detail: (name: string) =>
+        item(name)?.querySelector('[part~="item-detail"]')?.textContent ?? null,
+      choose: (name: string): void => {
+        item(name)?.click();
+      },
+      emit: (name: string): void => {
+        for (const fn of events.get(name) ?? []) fn();
+      },
+      note: (name: string) => item(name)?.querySelector('[part~="item-note"]')?.textContent ?? null,
+      cap: () => quality.constraints.get('mbx-data-saver')?.maxBitrate,
+    };
+  }
+
+  it('draws the marks of a rendition as glyphs after its name, and keeps their text', async () => {
+    const quality = ladder(2160, 1080, 720, 480);
+    Object.assign(quality.renditions[0] as object, {
+      frameRate: 59.94,
+      videoRange: 'PQ',
+      codecs: 'hvc1.2.4.L153.B0',
+    });
+    Object.assign(quality.renditions[1] as object, { frameRate: 50 });
+    Object.assign(quality.renditions[2] as object, { frameRate: 120, codecs: 'dvh1.05.06' });
+    const { player, menu, names, item, detail } = await qualityMenu(quality);
+    // The name is the height alone.
+    expect(names()).toEqual(['Auto', '2160p', '1080p', '720p', '480p']);
+    /** Each mark of a row: its text, and whether a glyph is drawn for it. */
+    const marks = (name: string) =>
+      [...(item(name)?.querySelectorAll('[part~="item-badge"]') ?? [])].map((badge) => [
+        badge.textContent,
+        badge.getAttribute('part')?.includes('item-glyph') === true &&
+          badge.querySelector('svg[aria-hidden="true"] path') !== null,
+      ]);
+    expect(marks('2160p')).toEqual([
+      ['4K', true],
+      ['60', true],
+      ['HDR', true],
+    ]);
+    expect(marks('1080p')).toEqual([
+      ['HD', true],
+      ['50', true],
+    ]);
+    // Another frame rate, and Dolby Vision, are text in a box.
+    expect(marks('720p')).toEqual([
+      ['HD', true],
+      ['120', false],
+      ['Dolby Vision', false],
+    ]);
+    expect(marks('480p')).toEqual([]);
+    // A screen reader reads the text of a glyph, and a pointer over it shows it.
+    const hd = item('1080p')?.querySelector('[part~="item-glyph"]') as HTMLElement;
+    expect(hd.title).toBe('HD');
+    expect(hd.querySelector('[part~="badge-text"]')?.textContent).toBe('HD');
+    // Two marks draw two glyphs.
+    const paths = [...(item('1080p')?.querySelectorAll('svg path') ?? [])].map((path) =>
+      path.getAttribute('d'),
+    );
+    expect(new Set(paths).size).toBe(2);
+    // A row with marks is as tall as a row without.
+    inner(menu).click();
+    expect(item('1080p')?.getBoundingClientRect().height).toBe(
+      item('480p')?.getBoundingClientRect().height,
+    );
+    // Where the name is shown as text, the marks are in it.
+    quality.playing = quality.renditions[0] ?? null;
+    tickClock(player);
+    expect(detail('Auto')).toBe('2160p60 HDR');
+  });
+
+  it('offers Data saver with saver: a row that opens Off and the three levels', async () => {
+    const quality = rated([1080, 6000], [720, 3000], [480, 1500], [360, 700], [234, 300]);
+    const { player, menu, names, item, checked, detail, note, choose, cap } =
+      await qualityMenu(quality);
+    expect(names()).toEqual(['Auto', '1080p', '720p', '480p', '360p', '234p']);
+    expect(menu.shadowRoot?.querySelector('[part~="page-item"]')).toBeNull();
+    menu.setAttribute('saver', '');
+    expect(names()).toEqual(['Auto', 'Data saver', '1080p', '720p', '480p', '360p', '234p']);
+    const row = () => item('Data saver') as HTMLButtonElement;
+    expect(row().getAttribute('part')?.split(' ')).toEqual(
+      expect.arrayContaining(['item', 'page-item', 'glyph-item', 'saver-item']),
+    );
+    expect(row().getAttribute('role')).toBe('menuitem');
+    expect(row().getAttribute('aria-haspopup')).toBe('menu');
+    // The glyph is before the name, and the state is at the end.
+    expect(row().firstElementChild?.localName).toBe('svg');
+    expect(row().firstElementChild?.getAttribute('aria-hidden')).toBe('true');
+    expect(detail('Data saver')).toBe('Off');
+    expect(checked()).toBe('Auto');
+    expect(quality.constraints.size).toBe(0);
+    // A rule parts the renditions from the two rows over them.
+    inner(menu).click();
+    const sections = menu.shadowRoot?.querySelectorAll<HTMLElement>('[part~="rendition-section"]');
+    expect(sections?.length).toBe(2);
+    expect(getComputedStyle(sections?.[1] as HTMLElement).borderTopWidth).toBe('1px');
+    // The name of the row is in line with the names of the choices.
+    const name = (node: HTMLElement): DOMRect => {
+      const box = node.querySelector(':scope > [part~="item-text"]') ?? node;
+      const range = document.createRange();
+      range.selectNodeContents(
+        [...box.childNodes].find((child) => child.nodeType === Node.TEXT_NODE) as Node,
+      );
+      return range.getBoundingClientRect();
+    };
+    const left = (node: HTMLElement): number => Math.round(name(node).left);
+    expect(left(row())).toBe(left(item('Auto') as HTMLElement));
+    expect(row().getBoundingClientRect().height).toBe(item('Auto')?.getBoundingClientRect().height);
+
+    // The page: Off, then the three levels.
+    row().click();
+    expect(items(menu)[0]?.getAttribute('aria-label')).toBe('Back from Data saver');
+    expect(names().slice(1)).toEqual(['Off', 'Balanced', 'Strong', 'Maximum']);
+    expect(checked()).toBe('Off');
+    // Each level says what an hour at its cap takes: 2500, 1200 and 500 kilobits per second.
+    expect(['Balanced', 'Strong', 'Maximum'].map(note)).toEqual([
+      'up to 1.1 GB an hour',
+      'up to 0.5 GB an hour',
+      'up to 0.2 GB an hour',
+    ]);
+    expect(note('Off')).toBeNull();
+    // Nothing on the page is a height, and no row has anything at its end.
+    expect(popup(menu).textContent).not.toMatch(/\d+p/);
+    expect(popup(menu).querySelector('[part~="item-detail"]')).toBeNull();
+    // A level is a choice of the page's list, with its amount under its name, in line with it.
+    const balanced = item('Balanced') as HTMLButtonElement;
+    expect(balanced.getAttribute('part')?.split(' ')).toEqual(['item', 'saver-item']);
+    expect(balanced.getAttribute('role')).toBe('menuitemradio');
+    expect(balanced.querySelector('[part~="item-badge"]')).toBeNull();
+    const amount = (
+      balanced.querySelector('[part~="item-note"]') as HTMLElement
+    ).getBoundingClientRect();
+    expect(amount.width).toBeGreaterThan(0);
+    expect(amount.top).toBeGreaterThanOrEqual(Math.floor(name(balanced).bottom));
+    expect(Math.round(amount.left)).toBe(left(balanced));
+    expect(left(balanced)).toBe(left(item('Off') as HTMLElement));
+    expect(amount.right).toBeLessThanOrEqual(balanced.getBoundingClientRect().right);
+
+    // A level is the player's attribute, and its cap the engine's, in bits per second.
+    choose('Strong');
+    expect(player.getAttribute('saver')).toBe('strong');
+    expect(quality.constraints.get('mbx-data-saver')).toEqual({ maxBitrate: 1_200_000 });
+    // The page stays, and the check moves.
+    expect(items(menu)[0]?.getAttribute('aria-label')).toBe('Back from Data saver');
+    expect(checked()).toBe('Strong');
+    choose('Maximum');
+    expect(player.getAttribute('saver')).toBe('maximum');
+    expect(cap()).toBe(500_000);
+    expect(checked()).toBe('Maximum');
+    choose('Balanced');
+    expect(player.getAttribute('saver')).toBe('balanced');
+    expect(cap()).toBe(2_500_000);
+    expect(checked()).toBe('Balanced');
+    // Back: the row says the level, and Auto names what plays under it.
+    items(menu)[0]?.click();
+    expect(detail('Data saver')).toBe('Balanced');
+    expect(checked()).toBe('Auto');
+    quality.playing = quality.renditions[2] ?? null;
+    tickClock(player);
+    expect(detail('Auto')).toBe('480p');
+    // The cap hides no rendition.
+    expect(names()).toEqual(['Auto', 'Data saver', '1080p', '720p', '480p', '360p', '234p']);
+
+    // Off takes the attribute and the cap away.
+    row().click();
+    choose('Off');
+    expect(player.hasAttribute('saver')).toBe(false);
+    expect(quality.constraints.size).toBe(0);
+    expect(checked()).toBe('Off');
+    items(menu)[0]?.click();
+    expect(detail('Data saver')).toBe('Off');
+  });
+
+  it('holds the automatic choice alone: a pin plays what it names, and a level unpins', async () => {
+    const quality = rated([1080, 6000], [720, 2500], [480, 1000]);
+    const { player, menu, item, checked, detail, choose, cap } = await qualityMenu(quality, {
+      saver: 'strong',
+    });
+    menu.setAttribute('saver', '');
+    expect(cap()).toBe(1_200_000);
+    choose('1080p');
+    expect(quality.pinned).toBe('v-1080');
+    expect(checked()).toBe('1080p');
+    // No cap under a pin. The viewer's level stays for the next Auto.
+    expect(quality.constraints.size).toBe(0);
+    expect(player.getAttribute('saver')).toBe('strong');
+    expect(detail('Data saver')).toBe('Strong');
+    choose('Auto');
+    expect(cap()).toBe(1_200_000);
+
+    // A level returns the quality to Auto.
+    choose('720p');
+    item('Data saver')?.click();
+    choose('Balanced');
+    expect(quality.pinned).toBeNull();
+    expect(cap()).toBe(2_500_000);
+    // Off leaves a pin as it is.
+    items(menu)[0]?.click();
+    choose('1080p');
+    item('Data saver')?.click();
+    choose('Off');
+    expect(quality.pinned).toBe('v-1080');
+    expect(player.hasAttribute('saver')).toBe(false);
+  });
+
+  it('reads the same on every stream, and holds each one at the cap of the level', async () => {
+    // Two heights only, and the low one is over the cap of Maximum.
+    const quality = rated([1080, 5000], [350, 800]);
+    const { player, menu, item, names, checked, emit, cap } = await qualityMenu(quality, {
+      saver: 'maximum',
+    });
+    menu.setAttribute('saver', '');
+    /** Every word the viewer reads of Data saver: the row, then the rows of its page. */
+    const words = (): string[] => {
+      const row = item('Data saver')?.textContent ?? '';
+      item('Data saver')?.click();
+      const page = items(menu).map((each) => each.textContent ?? '');
+      items(menu)[0]?.click();
+      return [row, ...page];
+    };
+    const short = words();
+    expect(short).toEqual([
+      'Data saverMaximum',
+      'Data saver',
+      'Off',
+      'Balancedup to 1.1 GB an hour',
+      'Strongup to 0.5 GB an hour',
+      'Maximumup to 0.2 GB an hour',
+    ]);
+    // No rendition is at 500 kilobits per second or under: the lowest plays, where the engine would drop the cap.
+    expect(cap()).toBe(800_000);
+    // A rendition is under the cap of Strong: the cap itself.
+    player.setAttribute('saver', 'strong');
+    await expect.poll(cap).toBe(1_200_000);
+    player.setAttribute('saver', 'maximum');
+    await expect.poll(cap).toBe(800_000);
+
+    // The next stream, a full ladder: an unload drops the constraints, and the manifest brings the list.
+    const full = rated(
+      [2160, 16000],
+      [1080, 6000],
+      [720, 3000],
+      [480, 1500],
+      [360, 700],
+      [234, 300],
+    );
+    quality.constraints.clear();
+    quality.renditions = full.renditions;
+    quality.selectable = full.renditions;
+    emit('tracks:changed');
+    expect(names()).toEqual([
+      'Auto',
+      'Data saver',
+      '2160p',
+      '1080p',
+      '720p',
+      '480p',
+      '360p',
+      '234p',
+    ]);
+    // The level holds, with its own cap now that a rendition meets it.
+    expect(player.getAttribute('saver')).toBe('maximum');
+    expect(cap()).toBe(500_000);
+    // The row and the page read as they did on the short ladder.
+    expect(words()).toEqual(short);
+    item('Data saver')?.click();
+    expect(checked()).toBe('Maximum');
+    items(menu)[0]?.click();
+
+    // The engine excluded the lowest, as its recovery does, and says what it dropped.
+    quality.selectable = full.renditions.slice(0, 5);
+    emit('quality:constraints-unsatisfiable');
+    expect(cap()).toBe(700_000);
+    expect(words()).toEqual(short);
+
+    // A stream of one bitrate has nothing to be held under: no row, and no cap. The level stays.
+    quality.selectable = full.renditions.slice(0, 1);
+    emit('tracks:changed');
+    expect(item('Data saver')).toBeUndefined();
+    expect(quality.constraints.size).toBe(0);
+    expect(player.getAttribute('saver')).toBe('maximum');
+    // Two heights at one bitrate are one bitrate.
+    const twins = rated([1080, 3000], [720, 3000]).renditions;
+    quality.selectable = twins;
+    emit('tracks:changed');
+    expect(names()).toEqual(['Auto', '1080p', '720p']);
+    expect(quality.constraints.size).toBe(0);
+    quality.selectable = full.renditions;
+    emit('tracks:changed');
+    expect(cap()).toBe(500_000);
+  });
+
+  it('follows the saver attribute of the player, and caps each source again', async () => {
+    const quality = rated([1080, 6000], [720, 3000], [480, 1000]);
+    const { player, menu, item, names, checked, detail, emit, cap } = await qualityMenu(quality);
+    menu.setAttribute('saver', '');
+    menu.setAttribute('label-saver', 'Save data');
+    menu.setAttribute('label-saver-off', 'No limit');
+    expect(names()).toEqual(['Auto', 'Save data', '1080p', '720p', '480p']);
+    expect(detail('Save data')).toBe('No limit');
+    // The page, or the viewer's stored choice.
+    player.setAttribute('saver', 'strong');
+    await expect.poll(cap).toBe(1_200_000);
+    expect(detail('Save data')).toBe('Strong');
+    // An unload drops the engine's constraints, and the next manifest brings the list.
+    quality.constraints.clear();
+    emit('tracks:changed');
+    expect(cap()).toBe(1_200_000);
+    player.removeAttribute('saver');
+    await expect.poll(() => quality.constraints.size).toBe(0);
+    expect(detail('Save data')).toBe('No limit');
+    // A value that is no level is off: nothing, a number, another word.
+    for (const value of ['', '480', '1200', 'low', 'Strong']) {
+      player.setAttribute('saver', 'strong');
+      await expect.poll(cap).toBe(1_200_000);
+      player.setAttribute('saver', value);
+      await expect.poll(() => quality.constraints.size).toBe(0);
+      expect(detail('Save data')).toBe('No limit');
+    }
+    item('Save data')?.click();
+    expect(checked()).toBe('No limit');
+    items(menu)[0]?.click();
+
+    // Without the row there is no cap, whatever the player says.
+    player.setAttribute('saver', 'strong');
+    await expect.poll(cap).toBe(1_200_000);
+    menu.removeAttribute('saver');
+    expect(names()).toEqual(['Auto', '1080p', '720p', '480p']);
+    expect(quality.constraints.size).toBe(0);
+
+    // The cap leaves with the menu.
+    menu.setAttribute('saver', '');
+    expect(cap()).toBe(1_200_000);
+    menu.remove();
+    expect(quality.constraints.size).toBe(0);
+  });
+
+  it('takes the cap of each level from the page, and leaves out a level that is off', async () => {
+    const quality = rated([1080, 6000], [720, 3000], [480, 1500], [360, 700], [234, 300]);
+    const { player, menu, item, names, checked, detail, note, choose, cap } =
+      await qualityMenu(quality);
+    menu.setAttribute('saver', '');
+    menu.setAttribute('saver-balanced', '3000');
+    menu.setAttribute('saver-strong', '1500');
+    menu.setAttribute('saver-maximum', 'off');
+    /** The rows of the Data saver page after Back, each with its amount. */
+    const page = (): Array<readonly [string | undefined, string | null]> => {
+      item('Data saver')?.click();
+      const rows = names()
+        .slice(1)
+        .map((name) => [name, note(name ?? '')] as const);
+      items(menu)[0]?.click();
+      return rows;
+    };
+    // Kilobits per second. `off` takes the level away.
+    expect(page()).toEqual([
+      ['Off', null],
+      ['Balanced', 'up to 1.4 GB an hour'],
+      ['Strong', 'up to 0.7 GB an hour'],
+    ]);
+    item('Data saver')?.click();
+    choose('Balanced');
+    items(menu)[0]?.click();
+    expect(cap()).toBe(3_000_000);
+
+    // A change of the cap of the level in force reaches the engine, and the page.
+    menu.setAttribute('saver-balanced', '2000');
+    expect(cap()).toBe(2_000_000);
+    expect(page()[1]).toEqual(['Balanced', 'up to 0.9 GB an hour']);
+    menu.removeAttribute('saver-balanced');
+    expect(cap()).toBe(2_500_000);
+
+    // A level the page turned off is off here, whoever set it. The attribute stays for a page that offers it.
+    player.setAttribute('saver', 'maximum');
+    await expect.poll(() => quality.constraints.size).toBe(0);
+    expect(detail('Data saver')).toBe('Off');
+    item('Data saver')?.click();
+    expect(checked()).toBe('Off');
+    items(menu)[0]?.click();
+    expect(player.getAttribute('saver')).toBe('maximum');
+    // The page offers it again: the level is in force, at its default.
+    menu.removeAttribute('saver-maximum');
+    expect(cap()).toBe(500_000);
+    expect(detail('Data saver')).toBe('Maximum');
+    // Turned off while in force: the cap goes.
+    menu.setAttribute('saver-maximum', 'off');
+    expect(quality.constraints.size).toBe(0);
+    expect(detail('Data saver')).toBe('Off');
+    expect(player.getAttribute('saver')).toBe('maximum');
+    // The viewer's next choice replaces it.
+    item('Data saver')?.click();
+    choose('Strong');
+    items(menu)[0]?.click();
+    expect(player.getAttribute('saver')).toBe('strong');
+    expect(cap()).toBe(1_500_000);
+
+    // A value that is no cap leaves the level at its default.
+    for (const value of ['fast', '0', '-300', '', 'OFF']) {
+      menu.setAttribute('saver-strong', value);
+      expect(cap()).toBe(1_200_000);
+      expect(page()[2]).toEqual(['Strong', 'up to 0.5 GB an hour']);
+    }
+    // A cap under 0.1 GB an hour is in megabytes.
+    menu.setAttribute('saver-maximum', '150');
+    expect(page()[3]).toEqual(['Maximum', 'up to 68 MB an hour']);
+
+    // Every level off: no row, and no cap.
+    for (const level of ['balanced', 'strong', 'maximum']) {
+      menu.setAttribute(`saver-${level}`, 'off');
+    }
+    expect(names()).toEqual(['Auto', '1080p', '720p', '480p', '360p', '234p']);
+    expect(quality.constraints.size).toBe(0);
+    expect(player.getAttribute('saver')).toBe('strong');
+    menu.removeAttribute('saver-strong');
+    expect(cap()).toBe(1_200_000);
+    expect(page()).toEqual([
+      ['Off', null],
+      ['Strong', 'up to 0.5 GB an hour'],
+    ]);
+  });
+
+  it("says megabytes under 0.1 GB, in the player's language, with the page's own words", async () => {
+    MatteboxPlayerElement.addLocale('de', de);
+    const quality = rated([1080, 6000], [480, 1400], [234, 180]);
+    const { player, menu, item, names, detail, note } = await qualityMenu(quality, { lang: 'de' });
+    menu.setAttribute('saver', '');
+    menu.setAttribute('saver-maximum', '180');
+    await expect.poll(() => item('Datensparmodus')).toBeDefined();
+    expect(detail('Datensparmodus')).toBe('Aus');
+    player.setAttribute('saver', 'balanced');
+    await expect.poll(() => detail('Datensparmodus')).toBe('Ausgewogen');
+    item('Datensparmodus')?.click();
+    expect(names().slice(1)).toEqual(['Aus', 'Ausgewogen', 'Stark', 'Maximal']);
+    // A comma for the decimal mark in German.
+    expect(note('Stark')).toBe('bis zu 0,5 GB pro Stunde');
+    expect(note('Maximal')).toBe('bis zu 81 MB pro Stunde');
+    menu.setAttribute('label-saver-balanced', 'Leicht');
+    menu.setAttribute('label-saver-strong', 'Mittel');
+    menu.setAttribute('label-saver-maximum', 'Voll');
+    menu.setAttribute('label-saver-gb', 'max. {amount} GB/h');
+    menu.setAttribute('label-saver-mb', 'max. {amount} MB/h');
+    expect(names().slice(1)).toEqual(['Aus', 'Leicht', 'Mittel', 'Voll']);
+    expect(note('Mittel')).toBe('max. 0,5 GB/h');
+    expect(note('Voll')).toBe('max. 81 MB/h');
+    items(menu)[0]?.click();
+    expect(detail('Datensparmodus')).toBe('Leicht');
+    player.removeAttribute('lang');
+    item('Data saver')?.click();
+    await expect.poll(() => note('Mittel')).toBe('max. 0.5 GB/h');
+  });
+
+  it('fits the name of a level in the row, and a level in a narrow sheet, in every language', async () => {
+    const languages = { ar, ca, de, es, fr, hi, it: italian, ja, ko, pt, zh };
+    for (const [language, words] of Object.entries(languages)) {
+      MatteboxPlayerElement.addLocale(language, words);
+    }
+    const quality = rated([1080, 6000], [480, 1400], [234, 180]);
+    const { player, menu, item } = await qualityMenu(quality);
+    menu.setAttribute('saver', '');
+    inner(menu).click();
+    const state = (words: PlayerMessages) =>
+      item(words.qualitySaver)?.querySelector<HTMLElement>('[part~="item-detail"]');
+    const levels = [
+      ['balanced', 'saverBalanced'],
+      ['strong', 'saverStrong'],
+      ['maximum', 'saverMaximum'],
+    ] as const;
+    const wide: string[] = [];
+    for (const [language, words] of [['en', null] as const, ...Object.entries(languages)]) {
+      const english = {
+        qualitySaver: 'Data saver',
+        saverOff: 'Off',
+        saverBalanced: 'Balanced',
+        saverStrong: 'Strong',
+        saverMaximum: 'Maximum',
+      };
+      const said = (words ?? english) as PlayerMessages;
+      player.setAttribute('lang', language);
+      player.setAttribute('layout', 'regular');
+      player.style.width = '';
+      player.removeAttribute('saver');
+      await expect.poll(() => state(said)?.textContent).toBe(said.saverOff);
+      // The row shows the name of the level whole, in the width a link gives its choice.
+      for (const [level, id] of levels) {
+        player.setAttribute('saver', level);
+        await expect.poll(() => state(said)?.textContent).toBe(said[id]);
+        const node = state(said) as HTMLElement;
+        if (node.scrollWidth > node.clientWidth) wide.push(`${language} row ${said[id]}`);
+      }
+      // The page on the sheet of a phone 320 pixels wide: each level whole, with its amount.
+      player.style.width = '320px';
+      player.setAttribute('layout', 'compact');
+      await expect.poll(() => menu.getAttribute('layout')).toBe('compact');
+      item(said.qualitySaver)?.click();
+      for (const row of items(menu).slice(2)) {
+        const amount = row.querySelector('[part~="item-note"]') as HTMLElement;
+        expect(amount.textContent).not.toBe('');
+        const over = Math.ceil(
+          amount.getBoundingClientRect().right - row.getBoundingClientRect().right,
+        );
+        if (over > 0 || row.scrollWidth > row.clientWidth)
+          wide.push(`${language} page ${row.textContent}`);
+      }
+      items(menu)[0]?.click();
+    }
+    expect(wide).toEqual([]);
   });
 });
 
@@ -3785,6 +4375,13 @@ describe('the settings menu', () => {
     expect(settings.shadowRoot?.querySelector('[part~="section"]')).toBeNull();
   });
 
+  it('starts a link at the edge of the row, since the page has no dot to leave room for', async () => {
+    const [, settings] = await folded(tracksEngine(tracks));
+    const style = getComputedStyle(row(settings, 'speed'));
+    // 1em, and not the gutter a row of a list keeps for its dot.
+    expect(Number.parseFloat(style.paddingLeft)).toBeCloseTo(Number.parseFloat(style.fontSize), 1);
+  });
+
   it('names the chapters on their link, and not the chapter that plays', async () => {
     const all = ['A long title of the first part', 'The second part'].map((title, i) => ({
       id: String(i),
@@ -3867,6 +4464,77 @@ describe('the settings menu', () => {
     document.body.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
     inner(settings).click();
     expect(texts(settings)).toEqual(['SubtitlesOff', 'Playback speed1.5×']);
+  });
+
+  it('opens Data saver as a page inside the page of the quality menu, with a Back at each level', async () => {
+    const quality = ladder(2160, 1080, 480);
+    Object.assign(quality.renditions[1] as object, { frameRate: 60, videoRange: 'PQ' });
+    const engine = { ...fakeEngine({}), quality } as unknown as Mattebox;
+    const [player, settings] = await folded(engine, ['mbx-quality-menu', 'mbx-speed-menu']);
+    control(player, 'mbx-quality-menu').setAttribute('saver', '');
+    const detail = (name: string) =>
+      row(settings, name).querySelector('[part~="item-detail"]') as HTMLElement;
+    const back = () => items(settings)[0]?.getAttribute('aria-label');
+    const names = () => items(settings).map(rowName);
+    const pick = (name: string): void => {
+      items(settings)
+        .find((item) => rowName(item) === name)
+        ?.click();
+    };
+    inner(settings).click();
+    await expect.poll(() => detail('quality').textContent).toBe('Auto');
+
+    // Settings, then Quality: the page of the menu, with the Data saver row in it.
+    row(settings, 'quality').click();
+    await expect.poll(names).toEqual(['Quality', 'Auto', 'Data saver', '2160p', '1080p', '480p']);
+    expect(back()).toBe('Back from Quality');
+    expect(detail('saver').textContent).toBe('Off');
+    expect(row(settings, 'saver').querySelector('svg')).not.toBeNull();
+    // The marks are glyphs here too.
+    expect(
+      [...(items(settings)[4]?.querySelectorAll('[part~="item-glyph"]') ?? [])].map(
+        (mark) => mark.textContent,
+      ),
+    ).toEqual(['HD', '60', 'HDR']);
+
+    // Quality, then Data saver: a page inside a page.
+    row(settings, 'saver').click();
+    expect(back()).toBe('Back from Data saver');
+    expect(names()).toEqual(['Data saver', 'Off', 'Balanced', 'Strong', 'Maximum']);
+    expect(settings.shadowRoot?.activeElement).toBe(items(settings)[0]);
+    // The settings menu draws the amount of a level, as the quality menu does.
+    const level = items(settings).find((item) => rowName(item) === 'Balanced');
+    expect(level?.querySelector('[part~="item-note"]')?.textContent).toBe('up to 1.1 GB an hour');
+    pick('Balanced');
+    expect(player.getAttribute('saver')).toBe('balanced');
+    // The ladder has 2.4 Mbps at 480p, under the cap of Balanced.
+    expect(quality.constraints.get('mbx-data-saver')).toEqual({ maxBitrate: 2_500_000 });
+    // The choice leaves the page open, two pages down, with the check moved.
+    await expect
+      .poll(() => items(settings).find((item) => item.getAttribute('aria-checked') === 'true'))
+      .toBeDefined();
+    expect(back()).toBe('Back from Data saver');
+    expect(
+      rowName(items(settings).find((item) => item.getAttribute('aria-checked') === 'true')),
+    ).toBe('Balanced');
+
+    // Back to Quality: the row says the level, whole within the width a link gives its choice.
+    items(settings)[0]?.click();
+    expect(back()).toBe('Back from Quality');
+    expect(detail('saver').textContent).toBe('Balanced');
+    expect(detail('saver').scrollWidth).toBeLessThanOrEqual(detail('saver').clientWidth);
+    // A pin from here: the Quality row of the settings names it as text, marks included.
+    pick('1080p');
+    expect(quality.pinned).toBe('v-1080');
+    // Escape goes back a page at a time, as Back does.
+    row(settings, 'saver').click();
+    press(popup(settings), 'Escape');
+    expect(back()).toBe('Back from Quality');
+    press(popup(settings), 'Escape');
+    await expect.poll(() => detail('quality').textContent).toBe('1080p60 HDR');
+    expect(popup(settings).hidden).toBe(false);
+    press(popup(settings), 'Escape');
+    expect(popup(settings).hidden).toBe(true);
   });
 
   it('keeps the children of a menu inside, and the pages behind it', async () => {

@@ -2,8 +2,8 @@
  * <mbx-preferences>: keeps the viewer's choices from one programme to the
  * next, and with `storage-key` from one visit to the next. It saves the
  * volume and mute, the playback rate, the quality pin as a height, the
- * audio and subtitle tracks as a language and a kind, and the subtitle
- * look. It puts them back at each load. It renders nothing.
+ * data saver, the audio and subtitle tracks as a language and a kind, and
+ * the subtitle look. It puts them back at each load. It renders nothing.
  *
  * Only the viewer's changes are saved: the element ignores what it put
  * back itself, a forced subtitle track the engine chose, the rate of a
@@ -15,16 +15,30 @@
  * while they run. At the next load, a source with subtitles in that
  * language shows them; else the element sets the attribute again, and the
  * package turns live captions back on where the audio is in that language.
+ *
+ * The data saver is the player's `saver` attribute, which the quality
+ * menu reads and writes. It holds a level: `balanced`, `strong` or
+ * `maximum`. The element saves the level, or null once the viewer turned
+ * the data saver off.
  */
 import type { Mattebox } from 'mattebox';
 import { Component } from './component.js';
 import type { PlayerHost } from './host.js';
-import type { PreferenceStore, Preferences, TrackChoice } from './store.js';
+import type { PreferenceStore, Preferences, SaverLevel, TrackChoice } from './store.js';
 import { preferences } from './store.js';
 import { best, engineChoice, nativeChoice } from './tracks.js';
 
 /** The keys the element saves, in the words `except` takes. */
-const KEYS = ['volume', 'muted', 'rate', 'quality', 'audio', 'subtitles', 'subtitle-look'] as const;
+const KEYS = [
+  'volume',
+  'muted',
+  'rate',
+  'quality',
+  'saver',
+  'audio',
+  'subtitles',
+  'subtitle-look',
+] as const;
 const SIZE = 'subtitle-size';
 /** The player's attributes for live captions: on or off, and the language the viewer wants them in. */
 const LIVE = 'live-captions';
@@ -32,6 +46,18 @@ const LIVE_LANGUAGE = 'live-captions-language';
 /** The kind a subtitle choice takes for live captions. */
 const LIVE_KIND = 'live';
 const BACKGROUND = 'subtitle-background';
+/** The player's attribute for the level of the quality menu's data saver. */
+const SAVER = 'saver';
+/**
+ * The levels the quality menu knows. The list is written here again
+ * because the element takes nothing from the player at runtime.
+ */
+const LEVELS: readonly unknown[] = ['balanced', 'strong', 'maximum'] satisfies SaverLevel[];
+
+/** `value` when it is a level, or null: any other word, and a number, is off. */
+function saverLevel(value: unknown): SaverLevel | null {
+  return LEVELS.includes(value) ? (value as SaverLevel) : null;
+}
 
 /** What the element reads of the engine's trick play and live namespaces. */
 interface Moving {
@@ -121,6 +147,11 @@ export class MbxPreferences extends Component {
     const look = this.stored('subtitle-look');
     if (look?.size !== undefined) player.setAttribute(SIZE, look.size);
     if (look?.background !== undefined) player.setAttribute(BACKGROUND, look.background);
+    // A viewer who never chose keeps what the page's markup says. A stored
+    // value that is no level, such as a number, counts as no choice.
+    const saver: unknown = this.stored('saver');
+    if (saver === null) player.removeAttribute(SAVER);
+    else if (saverLevel(saver) !== null) player.setAttribute(SAVER, saver as string);
 
     this.on(video, 'volumechange', () => {
       this.save('volume', video.volume);
@@ -138,6 +169,13 @@ export class MbxPreferences extends Component {
     watch.observe(player, { attributes: true, attributeFilter: [SIZE, BACKGROUND] });
     this.keep(() => {
       watch.disconnect();
+    });
+    const saving = new MutationObserver(() => {
+      this.save('saver', saverLevel(player.getAttribute(SAVER)));
+    });
+    saving.observe(player, { attributes: true, attributeFilter: [SAVER] });
+    this.keep(() => {
+      saving.disconnect();
     });
     // Live captions in a language replace the subtitles; their off leaves the subtitles as they are.
     const live = new MutationObserver(() => {

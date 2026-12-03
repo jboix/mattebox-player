@@ -36,7 +36,13 @@ module.exports = [
     // hand-over of every load, the `casting` state and <mbx-casting> took
     // 1.87 kB, and the cast package gave its screen up. The owner set the
     // budget on 2026-11-14, with room for what casting still needs.
-    limit: '40 kB',
+    // 41 kB since the marks of the quality menu and Data saver. The
+    // settings menu left it at 39.52 kB. The seven glyphs (HD, 4K, 8K, 50,
+    // 60, HDR and the data saver), the Data saver row and its page of
+    // limits took 1.1 kB, and it measured 40.62 kB. It measures 40.70 kB
+    // with three levels in place of the limits, each a cap on the bitrate
+    // that the page sets, and the line under the name of a row.
+    limit: '41 kB',
   },
   {
     name: '@mattebox/player-diagnostics',

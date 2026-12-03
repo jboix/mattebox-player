@@ -56,7 +56,7 @@ it('the chooser opens from the masthead and lists the demo streams', async () =>
   await userEvent.click($('#open-content'));
   expect(visible($('#content-dialog'))).toBe(true);
   const entries = $$('#stream-list li');
-  expect(entries).toHaveLength(34);
+  expect(entries).toHaveLength(35);
   expect(entries.at(-1)?.textContent).toContain('Extensionless URL');
   // Under one heading per group, in a fixed order.
   expect($$('#stream-list .picks-group').map((heading) => heading.textContent)).toEqual([
@@ -76,6 +76,7 @@ it('the chooser opens from the masthead and lists the demo streams', async () =>
   expect(tags('Tears of Steel')).toEqual(['chapters', 'markers']);
   expect(tags('chapters in the manifest')).toContain('I-frames');
   expect(tags('Angel One')).toEqual(['DRM']);
+  expect(tags('every mark of the quality menu')).toContain('HDR');
   expect(tags('accessible tracks')).toEqual([
     'forced subtitles',
     'audio description',
@@ -192,6 +193,38 @@ it('the chapters menu is in the bar, and the seek bar knob writes chapters="none
   expect($('#markup').textContent).toContain('chapters="none"');
   await userEvent.selectOptions($<HTMLSelectElement>('#language'), 'ca');
   await expect.poll(() => accessibleName($('mbx-chapters-menu', bar()))).toBe('Capítols');
+});
+
+it('the Data saver tick writes saver on the quality menu, and the markup follows the level and the caps', async () => {
+  const { $, bar, player } = await mount({ row: 'none' });
+  const menu = () => $('mbx-quality-menu', bar());
+  expect(menu().hasAttribute('saver')).toBe(false);
+  // Without the row, a cap writes nothing.
+  await userEvent.fill($('[data-knob="saver-strong"]'), '1500');
+  expect(menu().hasAttribute('saver-strong')).toBe(false);
+  expect($('#markup').textContent).toContain('<mbx-quality-menu>');
+  await userEvent.fill($('[data-knob="saver-strong"]'), '1200');
+  await userEvent.click($('[data-knob="saver"]'));
+  expect(menu().getAttribute('saver')).toBe('');
+  // A cap at its default is no attribute.
+  expect($('#markup').textContent).toContain('<mbx-quality-menu saver>');
+  // The level is the player's attribute, which the quality menu writes on a choice.
+  expect($('#markup').textContent).not.toContain('saver="');
+  player().setAttribute('saver', 'strong');
+  await expect.poll(() => $('#markup').textContent).toContain('\n  saver="strong"');
+  // The caps of the levels, in kilobits per second, and a level taken off the page.
+  await userEvent.fill($('[data-knob="saver-balanced"]'), '3000');
+  await userEvent.fill($('[data-knob="saver-maximum"]'), 'off');
+  expect(menu().getAttribute('saver-balanced')).toBe('3000');
+  expect(menu().hasAttribute('saver-strong')).toBe(false);
+  expect(menu().getAttribute('saver-maximum')).toBe('off');
+  expect($('#markup').textContent).toContain(
+    '<mbx-quality-menu saver saver-balanced="3000" saver-maximum="off">',
+  );
+  await userEvent.click($('[data-knob="saver"]'));
+  expect(menu().hasAttribute('saver')).toBe(false);
+  expect(menu().hasAttribute('saver-balanced')).toBe(false);
+  expect($('#markup').textContent).toContain('<mbx-quality-menu>');
 });
 
 it('the transcript is off by default, and its panel, its button and its add-on come together', async () => {

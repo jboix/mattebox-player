@@ -31,6 +31,12 @@
   padding-top: 0.4286em;
   border-top: 1px solid rgba(255, 255, 255, 0.12);
 }
+/* A list after a row that opens a page is ruled off from it, as from a list. */
+[part~="page-item"] + [part~="section"] {
+  margin-top: 0.4286em;
+  padding-top: 0.4286em;
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
+}
 [part~="section-label"] {
   padding: 0.3636em 1.0909em 0.1818em;
   font-size: 0.7857em;
@@ -38,10 +44,6 @@
   letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--mbx-muted);
-}
-/* A page's item with a glyph: the glyph takes the gutter the checked dot has elsewhere. */
-[part~="glyph-item"] {
-  padding-left: 1em;
 }
 [part~="glyph-item"] > svg {
   margin-right: 0.75em;
@@ -60,12 +62,17 @@
   border-radius: var(--mbx-radius);
   cursor: pointer;
 }
+/* An item with a glyph has no dot to leave room for, so it starts at the
+   edge of the row. After the item's own rule, so this padding wins. */
+[part~="glyph-item"] {
+  padding-left: 1em;
+}
 [part~="item"]:hover {
   background: rgba(255, 255, 255, 0.12);
 }
-/* Two lines, then an ellipsis, within a bounded width: a long chapter
-   title reads whole more often, and the menu keeps its shape. */
-[part~="item-text"] {
+/* Beside a picture: two lines, then an ellipsis, within a bounded width.
+   A long chapter title reads whole more often, and the menu keeps its shape. */
+[part~="item-image"] + [part~="item-text"] {
   min-width: 0;
   max-width: 16em;
   overflow: hidden;
@@ -73,6 +80,13 @@
   display: -webkit-box;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
+}
+/* A second line under the name of a row, such as what a choice costs. */
+[part~="item-note"] {
+  display: block;
+  margin-top: 0.1667em;
+  font-size: 0.8571em;
+  color: var(--mbx-muted);
 }
 [part~="item-image"] {
   flex: none;
@@ -94,10 +108,15 @@
   border: 1px solid currentColor;
   border-radius: 2px;
 }
-/* A badge drawn as a glyph: no box, and its text kept for a screen reader. */
+/* A badge drawn as a glyph: no box, and its text kept for a screen reader.
+   The glyph is taller than the text, so it gives up its extra height: a
+   row with a glyph is as tall as a row without. Its space before it is
+   padding, which the longest row keeps between its name and its glyph. */
 [part~="item-glyph"] {
   display: inline-flex;
-  padding: 0;
+  margin-top: -0.25em;
+  margin-bottom: -0.25em;
+  padding: 0 0 0 0.5714em;
   border: 0;
   font-size: 1em;
 }
@@ -126,6 +145,10 @@
 [part~="item-badge"] ~ [part~="item-detail"] {
   margin-left: 0.7619em;
 }
+/* A glyph has its own space before it, in the size of the row's text. */
+[part~="item-badge"] ~ [part~="item-glyph"] {
+  margin-left: 0;
+}
 [part~="item"]:focus {
   outline: 2px solid var(--mbx-accent);
   outline-offset: -2px;
@@ -144,6 +167,14 @@
   max-width: 16ch;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+/* A link with a glyph under a list of choices keeps its name in line with
+   theirs: the glyph sits in the gutter, where a checked row has its dot. */
+[part~="section"] ~ [part~="glyph-item"] {
+  padding-left: 0.4643em;
+}
+[part~="section"] ~ [part~="glyph-item"] > svg {
+  margin: -0.25em 0.3214em -0.25em 0;
 }
 [part~="page-item"]::after {
   content: "";

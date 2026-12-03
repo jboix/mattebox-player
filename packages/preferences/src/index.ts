@@ -14,6 +14,7 @@ export type {
   PreferenceStorage,
   PreferenceStore,
   Preferences,
+  SaverLevel,
   SubtitleLook,
   TrackChoice,
 } from './store.js';

@@ -26,7 +26,11 @@ function engineWith(listed: readonly Listed[], heights: readonly number[] = []) 
     for (const fn of listeners.get(name) ?? []) fn();
   };
   const available = listed.map((track) => ({ renditions: [], ...track }));
-  const renditions = heights.map((height) => ({ id: `r${height}`, height }));
+  const renditions = heights.map((height) => ({
+    id: `r${height}`,
+    height,
+    bitrate: height * 1000,
+  }));
   const state = {
     audio: available.find((track) => track.contentType === 'audio')?.id ?? null,
     text: null as string | null,
@@ -281,6 +285,154 @@ describe('<mbx-preferences>', () => {
     next.engine?.quality.auto();
     next.click();
     await expect.poll(() => preferences({ key }).get('quality')).toBeNull();
+    localStorage.removeItem(key);
+  });
+
+  it('keeps the data saver, which is the level in the saver attribute of the player', async () => {
+    const key = freshKey();
+    const first = await mount(engineWith(tracks), { 'storage-key': key });
+    expect(preferences({ key }).get('saver')).toBeUndefined();
+    first.setAttribute('saver', 'strong');
+    await expect.poll(() => preferences({ key }).get('saver')).toBe('strong');
+
+    document.body.replaceChildren();
+    const next = await mount(engineWith(tracks), { 'storage-key': key });
+    expect(next.getAttribute('saver')).toBe('strong');
+    next.removeAttribute('saver');
+    await expect.poll(() => preferences({ key }).get('saver')).toBeNull();
+
+    // Off is a choice too: it goes over what the page's markup says.
+    document.body.replaceChildren();
+    const last = await mount(engineWith(tracks), { 'storage-key': key }, { saver: 'balanced' });
+    expect(last.hasAttribute('saver')).toBe(false);
+    // Each level is saved as its word. A value that is no level is off: a number, another word.
+    for (const level of ['balanced', 'strong', 'maximum']) {
+      last.setAttribute('saver', level);
+      await expect.poll(() => preferences({ key }).get('saver')).toBe(level);
+    }
+    last.setAttribute('saver', '360');
+    await expect.poll(() => preferences({ key }).get('saver')).toBeNull();
+    last.setAttribute('saver', 'maximum');
+    await expect.poll(() => preferences({ key }).get('saver')).toBe('maximum');
+    last.setAttribute('saver', 'low');
+    await expect.poll(() => preferences({ key }).get('saver')).toBeNull();
+
+    // Left alone, the attribute is the page's.
+    document.body.replaceChildren();
+    const left = await mount(
+      engineWith(tracks),
+      { 'storage-key': key, except: 'saver' },
+      { saver: 'balanced' },
+    );
+    expect(left.getAttribute('saver')).toBe('balanced');
+    localStorage.removeItem(key);
+  });
+
+  it('ignores a stored data saver that is no level, such as a height', async () => {
+    const key = freshKey();
+    // What a store holds when another build wrote a height under the key.
+    localStorage.setItem(key, JSON.stringify({ version: 1, values: { saver: 480, rate: 1.5 } }));
+    // The page's markup stays, as for a viewer who never chose.
+    const first = await mount(engineWith(tracks), { 'storage-key': key }, { saver: 'balanced' });
+    expect(first.getAttribute('saver')).toBe('balanced');
+    document.body.replaceChildren();
+    const next = await mount(engineWith(tracks), { 'storage-key': key });
+    expect(next.hasAttribute('saver')).toBe(false);
+    // The rest of the entry is read as before, and the viewer's next choice replaces the height.
+    expect(preferences({ key }).get('rate')).toBe(1.5);
+    expect(preferences({ key }).get('saver')).toBe(480);
+    next.setAttribute('saver', 'maximum');
+    await expect.poll(() => preferences({ key }).get('saver')).toBe('maximum');
+    for (const value of ['strong ', 'Strong', '', { level: 'strong' }]) {
+      document.body.replaceChildren();
+      preferences({ key }).set('saver', value as never);
+      const other = await mount(engineWith(tracks), { 'storage-key': key });
+      expect(other.hasAttribute('saver')).toBe(false);
+    }
+    localStorage.removeItem(key);
+  });
+
+  it('keeps the level chosen on the Data saver page, and puts it back with its cap on each stream', async () => {
+    const key = freshKey();
+    /** A player with the quality menu in it, over an engine of `heights` that keeps its constraints. */
+    const withMenu = async (
+      heights = [360, 720, 1080],
+      attributes: Record<string, string> = {},
+    ) => {
+      const engine = engineWith(tracks, heights);
+      const constraints = new Map<string, { readonly maxBitrate?: number }>();
+      Object.assign(engine.quality, {
+        constraints,
+        constrain: (source: string, constraint: { readonly maxBitrate?: number }) => {
+          constraints.set(source, constraint);
+        },
+        release: (source: string) => {
+          constraints.delete(source);
+        },
+      });
+      const player = await mount(engine, { 'storage-key': key });
+      const menu = document.createElement('mbx-quality-menu');
+      menu.setAttribute('saver', '');
+      for (const [name, value] of Object.entries(attributes)) menu.setAttribute(name, value);
+      player.append(menu);
+      const rows = () => [
+        ...(menu.shadowRoot?.querySelectorAll<HTMLButtonElement>('[part~="popup"] button') ?? []),
+      ];
+      /** A row by its name: its own text, without its glyph, its marks, its note and its detail. */
+      const item = (name: string) =>
+        rows().find(
+          (each) =>
+            [...(each.querySelector(':scope > [part~="item-text"]') ?? each).childNodes]
+              .filter((node) => node.nodeType === Node.TEXT_NODE)
+              .map((node) => node.textContent)
+              .join('') === name,
+        );
+      const state = () => item('Data saver')?.querySelector('[part~="item-detail"]')?.textContent;
+      return { player, constraints, rows, item, state };
+    };
+    // The renditions have 360, 720 and 1080 kilobits per second.
+    const first = await withMenu();
+    first.item('720p')?.click();
+    await expect.poll(() => preferences({ key }).get('quality')).toBe(720);
+    first.item('Data saver')?.click();
+    first.item('Maximum')?.click();
+    await expect.poll(() => preferences({ key }).get('saver')).toBe('maximum');
+    expect(first.constraints.get('mbx-data-saver')).toEqual({ maxBitrate: 500_000 });
+    // A level is automatic: the pin goes.
+    await expect.poll(() => preferences({ key }).get('quality')).toBeNull();
+
+    // The next programme has other renditions, none at the cap: the level comes back, and holds the lowest.
+    document.body.replaceChildren();
+    const next = await withMenu([540, 720, 1080]);
+    expect(next.player.getAttribute('saver')).toBe('maximum');
+    expect(next.constraints.get('mbx-data-saver')).toEqual({ maxBitrate: 540_000 });
+    expect(next.state()).toBe('Maximum');
+    // A pin leaves the level stored, for the next Auto.
+    next.item('1080p')?.click();
+    await expect.poll(() => preferences({ key }).get('quality')).toBe(1080);
+    expect(preferences({ key }).get('saver')).toBe('maximum');
+    expect(next.constraints.size).toBe(0);
+    next.player.engine?.quality.auto();
+    next.player.click();
+    await expect.poll(() => preferences({ key }).get('quality')).toBeNull();
+
+    // A page that turned the level off: no cap, the row reads Off, and the stored level stays.
+    document.body.replaceChildren();
+    const without = await withMenu([360, 720, 1080], { 'saver-maximum': 'off' });
+    expect(without.player.getAttribute('saver')).toBe('maximum');
+    expect(without.constraints.size).toBe(0);
+    expect(without.state()).toBe('Off');
+    expect(preferences({ key }).get('saver')).toBe('maximum');
+    // The viewer's next choice replaces it.
+    without.item('Data saver')?.click();
+    expect(without.item('Maximum')).toBeUndefined();
+    without.item('Off')?.click();
+    await expect.poll(() => preferences({ key }).get('saver')).toBeNull();
+
+    document.body.replaceChildren();
+    const last = await withMenu();
+    expect(last.player.hasAttribute('saver')).toBe(false);
+    expect(last.state()).toBe('Off');
     localStorage.removeItem(key);
   });
 

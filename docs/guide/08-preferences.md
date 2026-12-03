@@ -43,15 +43,16 @@ Place `<mbx-preferences>` anywhere inside the player. It renders nothing.
 
 It keeps these keys:
 
-| Key             | What it keeps                                                                      | Put back                                    |
-| --------------- | ---------------------------------------------------------------------------------- | ------------------------------------------- |
-| `volume`        | The volume                                                                         | When the element attaches                   |
-| `muted`         | The mute, unless the page set `muted` for autoplay                                 | When the element attaches                   |
-| `rate`          | The playback rate                                                                  | At each load's `loadedmetadata`             |
-| `quality`       | The height of the quality the viewer pinned, or null for Auto                      | The tallest quality at or under that height |
-| `audio`         | The audio track's language and kind: `main`, `description`, `enhanced-speech`      | Once the track list arrives                 |
-| `subtitles`     | The subtitle track's language and kind, `subtitles`, `captions` or `live`, or null | Once the track list arrives                 |
-| `subtitle-look` | The player's `subtitle-size` and `subtitle-background`                             | When the element attaches                   |
+| Key             | What it keeps                                                                                     | Put back                                    |
+| --------------- | ------------------------------------------------------------------------------------------------- | ------------------------------------------- |
+| `volume`        | The volume                                                                                        | When the element attaches                   |
+| `muted`         | The mute, unless the page set `muted` for autoplay                                                | When the element attaches                   |
+| `rate`          | The playback rate                                                                                 | At each load's `loadedmetadata`             |
+| `quality`       | The height of the quality the viewer pinned, or null for Auto                                     | The tallest quality at or under that height |
+| `saver`         | The level of the data saver, or null for off: the player's `saver`, which the quality menu writes | When the element attaches                   |
+| `audio`         | The audio track's language and kind: `main`, `description`, `enhanced-speech`                     | Once the track list arrives                 |
+| `subtitles`     | The subtitle track's language and kind, `subtitles`, `captions` or `live`, or null                | Once the track list arrives                 |
+| `subtitle-look` | The player's `subtitle-size` and `subtitle-background`                                            | When the element attaches                   |
 
 - A track matches by language and kind first, then by language. An audio
   description or an enhanced speech track matches by its kind alone too,
@@ -69,6 +70,15 @@ It keeps these keys:
   `live-captions-language`, and live captions turn on where the audio is
   in that language (chapter 15). The element does not import the live
   captions package: it reads and writes the player's attribute.
+- Data saver is the player's `saver` attribute, which holds a level:
+  `balanced`, `strong` or `maximum`. The quality menu reads and writes it
+  when it has `saver` itself (chapter 03).
+- The stored choice, a level or off, replaces what the page's markup says.
+- A level is the same word on every stream. The quality menu holds the cap
+  on the bitrate that goes with it.
+- A level the quality menu has `off` stays stored. A page that offers the
+  level puts it in force again.
+- A stored value that is no level is ignored, and the page's markup stays.
 
 ## Storage and consent
 

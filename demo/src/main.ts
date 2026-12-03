@@ -131,6 +131,9 @@ function elementFor(
           ...(goal === null ? {} : { config: { bufferGoalSeconds: goal } }),
         });
   next.id = 'player';
+  // The level the viewer picked on the Data saver page goes to the new player.
+  const saver = player.getAttribute('saver');
+  if (saver !== null) next.setAttribute('saver', saver);
   // The tracker leaves the old player first, so it stops there before it starts here.
   if (player.trackers.delete(tracker)) next.trackers.add(tracker);
   player.replaceWith(next);
@@ -675,6 +678,10 @@ const KNOB_DEFAULTS: Readonly<Record<string, string>> = {
   'live-window': '3',
   rates: '0.5 0.75 1 1.25 1.5 2',
   'scan-rates': '4 8 16',
+  saver: '',
+  'saver-balanced': '2500',
+  'saver-strong': '1200',
+  'saver-maximum': '500',
   'buffer-goal': '30',
   chapters: 'divided titles',
   scrub: 'true',
@@ -702,7 +709,8 @@ function defaults(): void {
   nativeHls.value = 'auto';
   for (const look of looks) look.value = look.dataset.look === 'subtitle-size' ? 'medium' : 'dark';
   controlsSelect.value = 'custom';
-  for (const input of knobInputs) input.value = KNOB_DEFAULTS[input.dataset.knob as string] ?? '';
+  for (const input of knobInputs)
+    writeKnob(input, KNOB_DEFAULTS[input.dataset.knob as string] ?? '');
   for (const flag of captionFlags) flag.checked = flag.defaultChecked;
   for (const field of layerFields) field.value = '';
   language.value = 'en';
@@ -761,7 +769,8 @@ function applySetup(name: string): void {
   for (const [control] of CONTROLS) if (!DEFAULT_OFF.has(control)) enabled.add(control);
   for (const screen of screens) screen.checked = screen.defaultChecked;
   controlsSelect.value = 'custom';
-  for (const input of knobInputs) input.value = KNOB_DEFAULTS[input.dataset.knob as string] ?? '';
+  for (const input of knobInputs)
+    writeKnob(input, KNOB_DEFAULTS[input.dataset.knob as string] ?? '');
   for (const flag of captionFlags) flag.checked = flag.defaultChecked;
   SETUPS[name]?.();
   setupSelect.value = name;
@@ -774,16 +783,27 @@ function edited(): void {
 }
 defaults();
 
+/** A knob's field as text. A tick reads `on`, or empty when it is off. */
+function readKnob(input: HTMLInputElement): string {
+  if (input.type === 'checkbox') return input.checked ? 'on' : '';
+  return input.value;
+}
+
+function writeKnob(input: HTMLInputElement, value: string): void {
+  if (input.type === 'checkbox') input.checked = value === 'on';
+  else input.value = value;
+}
+
 /** Sets a knob's field. */
 function setKnob(name: string, value: string): void {
   const input = knobInputs.find((k) => k.dataset.knob === name);
-  if (input !== undefined) input.value = value;
+  if (input !== undefined) writeKnob(input, value);
 }
 
 /** A knob's value, or null where it is empty or the default and needs no attribute. */
 function knob(name: string): string | null {
   const input = knobInputs.find((k) => k.dataset.knob === name);
-  const value = input?.value.trim() ?? '';
+  const value = input === undefined ? '' : readKnob(input).trim();
   return value === '' || value === KNOB_DEFAULTS[name] ? null : value;
 }
 
@@ -840,6 +860,11 @@ function controlMarkup(name: string, row: Row): string {
     own['key-mode'] = knob('key-mode');
   }
   if (name === 'speed') own.rates = knob('rates');
+  // A tick is an attribute without a value. The caps of the levels go with the row.
+  if (name === 'quality' && knob('saver') !== null) {
+    own.saver = '';
+    for (const cap of ['saver-balanced', 'saver-strong', 'saver-maximum']) own[cap] = knob(cap);
+  }
   if (name === 'cast')
     own.receiver = castReceiver.value.trim() === '' ? null : castReceiver.value.trim();
   // The group's two parts, written out so a page sees where each word goes.
@@ -1075,6 +1100,8 @@ function markupFor(element: MatteboxPlayerElement): string {
     'poster',
     'subtitle-size',
     'subtitle-background',
+    // The level the viewer picked on the Data saver page.
+    'saver',
     'language',
   ]) {
     const value = element.getAttribute(name);
@@ -1358,7 +1385,7 @@ function savePreferences(): void {
     rows,
     enabled: [...enabled],
     screens: Object.fromEntries(screens.map((s) => [s.dataset.screen as string, s.checked])),
-    knobs: Object.fromEntries(knobInputs.map((k) => [k.dataset.knob as string, k.value])),
+    knobs: Object.fromEntries(knobInputs.map((k) => [k.dataset.knob as string, readKnob(k)])),
     captions: Object.fromEntries(captionFlags.map((f) => [f.dataset.caption as string, f.checked])),
     language: language.value,
     castReceiver: castReceiver.value,
@@ -1420,7 +1447,7 @@ function loadPreferences(): void {
   }
   for (const k of knobInputs) {
     const value = prefs.knobs?.[k.dataset.knob as string];
-    if (typeof value === 'string') k.value = value;
+    if (typeof value === 'string') writeKnob(k, value);
   }
   for (const f of captionFlags) {
     const value = prefs.captions?.[f.dataset.caption as string];
@@ -1585,6 +1612,7 @@ castReceiver.addEventListener('change', () => {
 preset.addEventListener('change', render);
 nativeHls.addEventListener('change', render);
 // The subtitles menu in the bar writes the same two attributes; the side follows it.
+// The quality menu writes `saver`, which only the markup shows.
 new MutationObserver(() => {
   for (const look of looks) {
     const name = look.dataset.look as string;
@@ -1595,7 +1623,7 @@ new MutationObserver(() => {
 }).observe(document.querySelector('.frame') as HTMLElement, {
   attributes: true,
   subtree: true,
-  attributeFilter: ['subtitle-size', 'subtitle-background'],
+  attributeFilter: ['subtitle-size', 'subtitle-background', 'saver'],
 });
 byId<HTMLButtonElement>('copy-markup').addEventListener('click', () => {
   void navigator.clipboard?.writeText(markup.textContent ?? '').then(
