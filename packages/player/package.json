@@ -80,6 +80,6 @@
     "@mattebox/player-core": "^0.11.1"
   },
   "peerDependencies": {
-    "mattebox": "^0.21.1"
+    "mattebox": "^0.21.2"
   }
 }
