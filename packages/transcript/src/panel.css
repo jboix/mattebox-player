@@ -314,19 +314,6 @@
   border-radius: 50%;
   background: var(--mbx-accent);
 }
-[part~="line"]:focus,
-[part~="item"]:focus,
-[part~="chooser"]:focus,
-[part~="more"]:focus {
-  outline: 2px solid var(--mbx-accent);
-  outline-offset: -2px;
-}
-[part~="line"]:focus:not(:focus-visible),
-[part~="item"]:focus:not(:focus-visible),
-[part~="chooser"]:focus:not(:focus-visible),
-[part~="more"]:focus:not(:focus-visible) {
-  outline-style: var(--mbx-focus-ring, none);
-}
 /* What a search found: the text in a line, or the whole line where a
    page's own search names a line that does not hold the text. The match
    the viewer is at reads strongest. */
@@ -394,6 +381,19 @@
 }
 [part~="more"]:disabled {
   cursor: default;
+}
+[part~="line"]:focus,
+[part~="item"]:focus,
+[part~="chooser"]:focus,
+[part~="more"]:focus {
+  outline: 2px solid var(--mbx-accent);
+  outline-offset: -2px;
+}
+[part~="line"]:focus:not(:focus-visible),
+[part~="item"]:focus:not(:focus-visible),
+[part~="chooser"]:focus:not(:focus-visible),
+[part~="more"]:focus:not(:focus-visible) {
+  outline-style: var(--mbx-focus-ring, none);
 }
 [part~="more"]:not(:disabled):hover {
   background: var(--mbx-tint, rgba(255, 255, 255, 0.12));

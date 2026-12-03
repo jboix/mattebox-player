@@ -75,6 +75,12 @@
   font: 600 0.9286em / 1 var(--mbx-font);
   cursor: pointer;
 }
+[part~="button"] {
+  align-self: flex-start;
+  width: 2em;
+  height: 2em;
+  margin-left: 0.2857em;
+}
 [part~="play"]:focus,
 [part~="button"]:focus {
   outline: 2px solid var(--mbx-accent);
@@ -83,12 +89,6 @@
 [part~="play"]:focus:not(:focus-visible),
 [part~="button"]:focus:not(:focus-visible) {
   outline-style: var(--mbx-focus-ring, none);
-}
-[part~="button"] {
-  align-self: flex-start;
-  width: 2em;
-  height: 2em;
-  margin-left: 0.2857em;
 }
 /* The close button's tooltip opens below it, inside the picture. */
 [part~="button"][aria-label]::after {

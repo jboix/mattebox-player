@@ -63,9 +63,6 @@
   white-space: nowrap;
   cursor: pointer;
 }
-[part~="button"]:hover:not(:disabled) {
-  background: rgba(28, 28, 32, 0.9);
-}
 [part~="button"]:disabled {
   cursor: default;
   padding-inline-end: 1.1em;
@@ -77,6 +74,9 @@
 }
 [part~="button"]:focus:not(:focus-visible) {
   outline-style: var(--mbx-focus-ring, none);
+}
+[part~="button"]:hover:not(:disabled) {
+  background: rgba(28, 28, 32, 0.9);
 }
 [part~="chevron"] {
   width: 1.25em;
