@@ -18,25 +18,26 @@
       if (theme === 'light' || theme === 'dark') document.documentElement.dataset.theme = theme;
     } catch {}
   </script>
-  <script type="module" crossorigin src="/assets/main-nvnNhHdq.js"></script>
+  <script type="module" crossorigin src="/assets/main-CqKUjTCx.js"></script>
   <link rel="modulepreload" crossorigin href="/assets/objectSpread2-F7K17kIq.js">
   <link rel="modulepreload" crossorigin href="/assets/es2015-DX3_PuDT.js">
   <link rel="modulepreload" crossorigin href="/assets/base64-Damuu2zB.js">
-  <link rel="modulepreload" crossorigin href="/assets/theme-BYg96VFh.js">
-  <link rel="modulepreload" crossorigin href="/assets/src-DTvO_1e0.js">
+  <link rel="modulepreload" crossorigin href="/assets/theme-DlLK2G_Y.js">
+  <link rel="modulepreload" crossorigin href="/assets/src-DGz5fgA2.js">
   <link rel="modulepreload" crossorigin href="/assets/mp4-box-DVEinQVf.js">
   <link rel="modulepreload" crossorigin href="/assets/live-shared-BGfnroaC.js">
   <link rel="modulepreload" crossorigin href="/assets/scte35-Cr5m6Ypv.js">
-  <link rel="modulepreload" crossorigin href="/assets/ts-C1OMNX1j.js">
-  <link rel="modulepreload" crossorigin href="/assets/demux-BDbUdiy7.js">
+  <link rel="modulepreload" crossorigin href="/assets/ts-CzTgMigA.js">
+  <link rel="modulepreload" crossorigin href="/assets/demux-D_xwRxO5.js">
   <link rel="modulepreload" crossorigin href="/assets/define-CIG9kbCO.js">
   <link rel="modulepreload" crossorigin href="/assets/dash-live-Ca6Cyerj.js">
-  <link rel="modulepreload" crossorigin href="/assets/drm-CIfMJpqR.js">
+  <link rel="modulepreload" crossorigin href="/assets/drm-D4nskDjG.js">
   <link rel="modulepreload" crossorigin href="/assets/aes-128-Dabl9zU3.js">
-  <link rel="modulepreload" crossorigin href="/assets/full-Cu7qJXTU.js">
-  <link rel="modulepreload" crossorigin href="/assets/srgssr-Cksu09Vp.js">
-  <link rel="modulepreload" crossorigin href="/assets/event-log-DZkz_1mY.js">
-  <link rel="stylesheet" crossorigin href="/assets/theme-CGRvTb3F.css">
+  <link rel="modulepreload" crossorigin href="/assets/full-G7B47q4Q.js">
+  <link rel="modulepreload" crossorigin href="/assets/beside-OgsJphCx.js">
+  <link rel="modulepreload" crossorigin href="/assets/srgssr-DGITlXRX.js">
+  <link rel="modulepreload" crossorigin href="/assets/event-log-zzBhWTRn.js">
+  <link rel="stylesheet" crossorigin href="/assets/theme-DRIwCNPe.css">
 </head>
 <body>
   <header class="masthead">
@@ -115,7 +116,9 @@
   <main id="app" class="rig">
     <div class="frame">
       <section aria-label="Player">
-        <mattebox-player id="player" muted></mattebox-player>
+        <div id="watch" class="watch">
+          <mattebox-player id="player" muted></mattebox-player>
+        </div>
         <p id="status" class="status" aria-live="polite"></p>
       </section>
       <section class="flag flag-bottom" aria-labelledby="markup-title">
@@ -144,11 +147,12 @@
         </div>
       </div>
 
-      <label class="field setup" title="A starting point for the whole composition: the controls, the screens and the knobs. Default is the demo&#x27;s own. TV adds the spatial navigation and the scan buttons, and makes the seek bar aim with a preview. Any change after it makes it Custom.">
+      <label class="field setup" title="A starting point for the whole composition: the controls, the screens and the knobs. Default is the demo&#x27;s own. TV adds the spatial navigation and the scan buttons, and makes the seek bar aim with a preview. Settings menu folds the subtitles, audio, quality and speed menus into one button. Any change after it makes it Custom.">
         <span>Setup</span>
         <select id="setup">
           <option value="default">Default</option>
           <option value="tv">TV</option>
+          <option value="settings">Settings menu</option>
           <option value="custom" disabled>Custom</option>
         </select>
       </label>
@@ -224,6 +228,9 @@
                   <ul id="layout-right" class="layout-list" data-row="right"></ul>
                 </div>
               </div>
+              <h3>Folded in settings</h3>
+              <ul id="layout-settings" class="layout-list" data-row="settings"></ul>
+              <p class="hint">A menu dropped here goes inside the settings menu, in this order, and ticks its button. The transcript button goes there too. Place the Settings button in a side like any control.</p>
             </div>
           </details>
         </div>
@@ -278,7 +285,7 @@
         </div>
         <div class="section" data-section="buttons">
           <details>
-            <summary><svg class="chevron" viewBox="0 0 12 8" aria-hidden="true"><path d="M1 1.5l5 5 5-5" /></svg><span class="section-title">Buttons</span><code class="section-tag">skip, speed, scan, cast</code><span class="changed" hidden></span></summary>
+            <summary><svg class="chevron" viewBox="0 0 12 8" aria-hidden="true"><path d="M1 1.5l5 5 5-5" /></svg><span class="section-title">Buttons</span><code class="section-tag">skip, speed, scan, quality, cast</code><span class="changed" hidden></span></summary>
             <div class="section-body">
               <div class="pair">
                 <label class="field" title="seconds on the back skip button: how far one press moves the playhead back."><span>Skip back, seconds</span><input type="number" min="1" step="1" data-knob="skip-back" value="10" /></label>
@@ -286,6 +293,12 @@
               </div>
               <label class="field" title="rates on the speed menu: the playback speeds it offers, separated by spaces. 1 is normal speed."><span>Speed rates</span><input type="text" data-knob="rates" value="0.5 0.75 1 1.25 1.5 2" /></label>
               <label class="field" title="rates on the fast forward and rewind buttons: the speeds each press steps through, separated by spaces. Each must be above 2. A press past the last returns to normal speed."><span>Scan rates</span><input type="text" data-knob="scan-rates" value="4 8 16" /></label>
+              <div class="checks">
+                <label class="check" title="saver on the quality menu: adds the Data saver row, which opens three levels: Balanced, Strong and Maximum. A level is a cap on the bitrate. The viewer picks one. The level is the saver attribute of the player, which the Markup box shows."><input type="checkbox" data-knob="saver" /><span>Data saver row in the quality menu</span></label>
+              </div>
+              <label class="field" title="saver-balanced on the quality menu: the cap of the Balanced level, in kilobits per second. off takes the level off the page. Needs the Data saver row."><span>Balanced cap, kbit/s</span><input type="text" data-knob="saver-balanced" value="2500" /></label>
+              <label class="field" title="saver-strong on the quality menu: the cap of the Strong level, in kilobits per second. off takes the level off the page. Needs the Data saver row."><span>Strong cap, kbit/s</span><input type="text" data-knob="saver-strong" value="1200" /></label>
+              <label class="field" title="saver-maximum on the quality menu: the cap of the Maximum level, in kilobits per second. off takes the level off the page. Needs the Data saver row."><span>Maximum cap, kbit/s</span><input type="text" data-knob="saver-maximum" value="500" /></label>
               <label class="field" title="receiver on the cast button: the Cast application the button connects to."><span>Chromecast application id</span><input type="text" id="cast-receiver" value="6BCED548" placeholder="Empty for the Default Media Receiver" /></label>
               <p class="hint">The Cast SDK keeps the first id for the page, so the page reloads when you change it with the cast button on.</p>
             </div>
@@ -326,6 +339,17 @@
                     <option value="dark" selected>dark</option>
                     <option value="solid">solid</option>
                   </select>
+                </label>
+              </div>
+              <p class="hint">player.captions draws text over the picture in the same size and background, above the bar. Live captions and the 360° view write through it. Each field here writes as an owner of its own.</p>
+              <div class="pair">
+                <label class="field" title="player.captions.set(&#x27;demo&#x27;, [{ text }]): the words show over the picture. An empty field removes them.">
+                  <span>Caption</span>
+                  <input type="text" data-layer-owner="demo" placeholder="Words over the picture" />
+                </label>
+                <label class="field" title="player.captions.set(&#x27;demo-2&#x27;, [{ text, notice: true }]): a second owner, whose words stack with the first&#x27;s. A notice shows in italics.">
+                  <span>Second owner, a notice</span>
+                  <input type="text" data-layer-owner="demo-2" data-layer-notice placeholder="A notice above it" />
                 </label>
               </div>
             </div>
@@ -377,6 +401,13 @@
             <summary><svg class="chevron" viewBox="0 0 12 8" aria-hidden="true"><path d="M1 1.5l5 5 5-5" /></svg><span class="section-title">Transcript</span><code class="section-tag">mbx-transcript</code><span class="changed" hidden></span></summary>
             <div class="section-body">
               <p class="hint">From @mattebox/player-transcript: the subtitles as a list of lines, with a search. A press on a line seeks to it, and the matches of a search are marked on the seek bar. The button hides where the source has no subtitles the engine can read.</p>
+              <label class="field" title="for on mbx-transcript: outside the player, the panel names its player by the player&#x27;s id. It is then a box of the page, shown all the time, and the page gives it its place and its size. In fullscreen the demo moves it into the player, where its button opens it.">
+                <span>Place</span>
+                <select data-knob="transcript-place">
+                  <option value="player">in the player, opened by its button</option>
+                  <option value="beside">beside the video, shown all the time</option>
+                </select>
+              </label>
             </div>
           </details>
           <label class="switch" title="Puts mbx-transcript in the player and mbx-transcript-button in the bar, from @mattebox/player-transcript: the subtitles of the programme as a list of lines, with a search."><input type="checkbox" data-screen="transcript" aria-label="Transcript" /></label>
@@ -403,10 +434,10 @@
           <details>
             <summary><svg class="chevron" viewBox="0 0 12 8" aria-hidden="true"><path d="M1 1.5l5 5 5-5" /></svg><span class="section-title">Preferences</span><code class="section-tag">mbx-preferences</code><span class="changed" hidden></span></summary>
             <div class="section-body">
-              <p class="hint">From @mattebox/player-preferences: the volume, the rate, the quality, the audio and subtitle languages and the subtitle look come back at the next programme and the next visit.</p>
+              <p class="hint">From @mattebox/player-preferences: the volume, the rate, the quality, the data saver, the audio and subtitle languages and the subtitle look come back at the next programme and the next visit.</p>
             </div>
           </details>
-          <label class="switch" title="Puts mbx-preferences in the player, from @mattebox/player-preferences: the volume, the rate, the quality, the audio and subtitle languages and the subtitle look come back at the next programme and the next visit."><input type="checkbox" data-screen="preferences" aria-label="Preferences" /></label>
+          <label class="switch" title="Puts mbx-preferences in the player, from @mattebox/player-preferences: the volume, the rate, the quality, the data saver, the audio and subtitle languages and the subtitle look come back at the next programme and the next visit."><input type="checkbox" data-screen="preferences" aria-label="Preferences" /></label>
         </div>
         <div class="section" data-section="words">
           <details>

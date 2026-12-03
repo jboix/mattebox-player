@@ -18,14 +18,15 @@
       if (theme === 'light' || theme === 'dark') document.documentElement.dataset.theme = theme;
     } catch {}
   </script>
-  <script type="module" crossorigin src="/assets/playlist-BiwzpvPc.js"></script>
+  <script type="module" crossorigin src="/assets/playlist-B9bUM8dT.js"></script>
   <link rel="modulepreload" crossorigin href="/assets/objectSpread2-F7K17kIq.js">
   <link rel="modulepreload" crossorigin href="/assets/es2015-DX3_PuDT.js">
   <link rel="modulepreload" crossorigin href="/assets/base64-Damuu2zB.js">
-  <link rel="modulepreload" crossorigin href="/assets/theme-BYg96VFh.js">
-  <link rel="modulepreload" crossorigin href="/assets/src-tQ7yI-Xe.js">
-  <link rel="modulepreload" crossorigin href="/assets/event-log-DZkz_1mY.js">
-  <link rel="stylesheet" crossorigin href="/assets/theme-CGRvTb3F.css">
+  <link rel="modulepreload" crossorigin href="/assets/theme-DlLK2G_Y.js">
+  <link rel="modulepreload" crossorigin href="/assets/src-Ce8wJMsv.js">
+  <link rel="modulepreload" crossorigin href="/assets/beside-OgsJphCx.js">
+  <link rel="modulepreload" crossorigin href="/assets/event-log-zzBhWTRn.js">
+  <link rel="stylesheet" crossorigin href="/assets/theme-DRIwCNPe.css">
 </head>
 <body>
   <header class="masthead">
@@ -48,29 +49,31 @@
   <main id="app" class="rig">
     <div class="frame">
       <section aria-label="Player">
-        <mattebox-player id="player" controls="custom" autoplay muted>
-          <mbx-title></mbx-title>
-          <mbx-start-button></mbx-start-button>
-          <mbx-marker-button></mbx-marker-button>
-          <mbx-error-screen></mbx-error-screen>
-          <mbx-spinner></mbx-spinner>
-          <mbx-up-next></mbx-up-next>
-          <mbx-playlist pause-on-open></mbx-playlist>
-          <mbx-control-bar>
-            <mbx-current-time></mbx-current-time>
-            <mbx-seek-bar></mbx-seek-bar>
-            <mbx-duration></mbx-duration>
-            <mbx-previous-button></mbx-previous-button>
-            <mbx-play-button></mbx-play-button>
-            <mbx-next-button></mbx-next-button>
-            <mbx-volume></mbx-volume>
-            <mbx-spacer></mbx-spacer>
-            <mbx-subtitles-menu></mbx-subtitles-menu>
-            <mbx-quality-menu></mbx-quality-menu>
-            <mbx-playlist-button></mbx-playlist-button>
-            <mbx-fullscreen-button></mbx-fullscreen-button>
-          </mbx-control-bar>
-        </mattebox-player>
+        <div id="watch" class="watch">
+          <mattebox-player id="player" controls="custom" autoplay muted>
+            <mbx-title></mbx-title>
+            <mbx-start-button></mbx-start-button>
+            <mbx-marker-button></mbx-marker-button>
+            <mbx-error-screen></mbx-error-screen>
+            <mbx-spinner></mbx-spinner>
+            <mbx-up-next></mbx-up-next>
+            <mbx-playlist id="list" pause-on-open></mbx-playlist>
+            <mbx-control-bar>
+              <mbx-current-time></mbx-current-time>
+              <mbx-seek-bar></mbx-seek-bar>
+              <mbx-duration></mbx-duration>
+              <mbx-previous-button></mbx-previous-button>
+              <mbx-play-button></mbx-play-button>
+              <mbx-next-button></mbx-next-button>
+              <mbx-volume></mbx-volume>
+              <mbx-spacer></mbx-spacer>
+              <mbx-subtitles-menu></mbx-subtitles-menu>
+              <mbx-quality-menu></mbx-quality-menu>
+              <mbx-playlist-button></mbx-playlist-button>
+              <mbx-fullscreen-button></mbx-fullscreen-button>
+            </mbx-control-bar>
+          </mattebox-player>
+        </div>
         <p id="status" class="status" aria-live="polite"></p>
       </section>
       <section class="flag flag-bottom" aria-labelledby="code-title">
@@ -110,6 +113,7 @@
           <label class="check" title="Plays the items in a random order. The list keeps its order."><input type="checkbox" id="shuffle" /><span>Shuffle</span></label>
           <label class="check" title="Plays the next item when one ends."><input type="checkbox" id="autoadvance" checked /><span>Auto-advance</span></label>
           <label class="check" title="Sets autoplay on the player, so the first item plays once it loads. Browsers allow it only when the video starts muted."><input type="checkbox" id="autoplay" checked /><span>Autoplay</span></label>
+          <label class="check" title="Moves mbx-playlist out of the player, with for=&quot;player&quot;: the list is then a box of the page beside the video, shown all the time, and its button leaves the bar. In fullscreen the demo moves it into the player, where its button opens it."><input type="checkbox" id="beside" /><span>List beside the video, shown all the time</span></label>
           <label class="check" title="Sets drawer on the player: on a small player, the list and the menus open in a drawer over the page, from the foot of the screen, and not inside the player."><input type="checkbox" id="drawer" /><span>Drawer over the page on a small player</span></label>
         </div>
       </fieldset>
