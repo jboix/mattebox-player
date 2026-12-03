@@ -42,7 +42,13 @@ module.exports = [
     // limits took 1.1 kB, and it measured 40.62 kB. It measures 40.70 kB
     // with three levels in place of the limits, each a cap on the bitrate
     // that the page sets, and the line under the name of a row.
-    limit: '41 kB',
+    // 42 kB since the fixes to the styling seam: the vertical volume
+    // slider, the popup fitted to the player's box, the rate in the speed
+    // menu's button, the press beside the picture, the collapse of groups,
+    // the fade of the bar's children, and the tokens for the position,
+    // the focus ring and a light theme. They took 0.94 kB together, and
+    // it measures 41.57 kB.
+    limit: '42 kB',
   },
   {
     name: '@mattebox/player-diagnostics',

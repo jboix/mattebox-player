@@ -17,13 +17,16 @@
  * does a press on the button. An action closes it too: what it opens shows
  * in the menu's place.
  *
- * The popup never leaves the picture: on opening it takes the room above
- * the button up to the top of `picture()` as its height and scrolls past
- * that, and the room from its right edge to the picture's left as its
- * width, where a long item ends in an ellipsis. A menu outside its player,
- * which carries `outside`, has the viewport in the picture's place. The
- * element that owns the menu carries `open` while the popup shows, which
- * the bar reads to hold its fade.
+ * The popup never leaves the player: on opening it takes the room above
+ * the button up to the top of the player's box as its height and scrolls
+ * past that, and the room from its right edge to the player's left as its
+ * width, where a long item ends in an ellipsis. The box and not the video:
+ * a player of sound alone may give its video no height. A menu outside its
+ * player, which carries `outside`, has the viewport in the player's place.
+ * So has a menu in a player with no room over the button, as a player of
+ * one row is: its popup opens over the page. The element that owns the
+ * menu carries `open` while the popup shows, which the bar reads to hold
+ * its fade.
  *
  * On a compact player the popup is a sheet from the foot of the player.
  * With `drawer` on the menu or on its player, the popup shows in a drawer
@@ -92,13 +95,11 @@ export type MenuEntry = MenuGroup | MenuPage | MenuAction;
 export interface MenuOptions {
   /** The element the menu belongs to: it carries `open`, and a pointer inside it is not outside. */
   readonly host: HTMLElement;
-  /** The picture, in viewport pixels, which the popup never leaves. */
-  readonly picture: () => DOMRect | null;
   /**
-   * The player, whose whole box a compact player's sheet fills from the
-   * foot. The box can be taller than the picture: a video letterboxed in
-   * its player leaves bars the controls sit over. The menu watches its
-   * size while it is open.
+   * The player, whose box the popup never leaves, and a compact player's
+   * sheet fills from the foot. The box can be taller than the picture: a
+   * video letterboxed in its player leaves bars the controls sit over.
+   * The menu watches its size while it is open.
    */
   readonly frame: () => Element | null;
   /** The name of the Back item, from the page it leaves: "Back from {page}". */
@@ -123,8 +124,14 @@ export interface Menu {
   dispose(): void;
 }
 
-/** Air between the popup's top and the picture's. */
+/** Air between the popup's top and the player's. */
 const AIR = 8;
+
+/**
+ * The least room a popup opens in, in pixels: about its title and a row
+ * and a half. A player with less over the button has no place for it.
+ */
+const LEAST = 96;
 
 /**
  * The tallest a popup grows, in pixels: the title and about seven and a half rows, so
@@ -215,15 +222,13 @@ export function menu(options: MenuOptions): Menu {
 
   /**
    * The popup's height: its maximum, or the room above the button if that
-   * is less, so the popup never leaves the picture. Its width: the room
+   * is less, so the popup never leaves the player. Its width: the room
    * left of its right edge.
    */
   function fit(): void {
     const compact = host.getAttribute('layout') === 'compact';
-    const picture = compact
-      ? (options.frame()?.getBoundingClientRect() ?? null)
-      : options.picture();
-    backdrop.hidden = !(open && compact && picture !== null && leave === null);
+    const picture = options.frame()?.getBoundingClientRect() ?? null;
+    backdrop.hidden = true;
     for (const node of [popup, backdrop]) {
       node.style.left = node.style.bottom = node.style.width = '';
     }
@@ -234,8 +239,11 @@ export function menu(options: MenuOptions): Menu {
     // In the drawer, the drawer's own style places the popup and sizes it.
     if (leave !== null) popup.style.maxHeight = popup.style.maxWidth = '';
     if (picture === null || leave !== null) return;
-    if (host.hasAttribute('outside')) {
-      float();
+    // The sheet has the whole box, and the popup what is over the button.
+    const room =
+      (compact ? picture.bottom : button.getBoundingClientRect().top) - picture.top - AIR;
+    if (host.hasAttribute('outside') || room < LEAST) {
+      float(compact ? picture : null);
       return;
     }
     // A compact player's menu is a sheet from the foot of the player, as wide
@@ -243,6 +251,7 @@ export function menu(options: MenuOptions): Menu {
     // player: a page around a small player keeps its own space. The dim
     // covers the rest of the player.
     if (compact) {
+      backdrop.hidden = !open;
       const box = host.getBoundingClientRect();
       for (const node of [popup, backdrop]) {
         node.style.left = `${picture.left - box.left}px`;
@@ -250,12 +259,11 @@ export function menu(options: MenuOptions): Menu {
         node.style.width = `${picture.width}px`;
       }
       backdrop.style.height = `${picture.height}px`;
-      popup.style.maxHeight = `${Math.max(0, Math.floor(picture.height - AIR))}px`;
+      popup.style.maxHeight = `${Math.floor(room)}px`;
       popup.style.maxWidth = '';
       return;
     }
-    const room = button.getBoundingClientRect().top - picture.top - AIR;
-    popup.style.maxHeight = `${Math.max(0, Math.floor(Math.min(tallest(), room)))}px`;
+    popup.style.maxHeight = `${Math.floor(Math.min(tallest(), room))}px`;
     // The popup is anchored at the host's right edge and grows leftwards.
     const wide = host.getBoundingClientRect().right - picture.left - AIR;
     popup.style.maxWidth = `${Math.max(0, Math.floor(wide))}px`;
@@ -270,12 +278,13 @@ export function menu(options: MenuOptions): Menu {
   }
 
   /**
-   * Outside the player there is no picture to stay in: the popup has the
-   * viewport. It opens above its button, or below where it would not fit
-   * above and below has more room. It grows from the button towards the
-   * side of the viewport with more room.
+   * Outside the player, or in a player with no room, there is no box to
+   * stay in: the popup has the viewport. It opens above its button, or
+   * below where it would not fit above and below has more room. It grows
+   * from the button towards the side of the viewport with more room. A
+   * compact player's sheet stays as wide as the player, `across`.
    */
-  function float(): void {
+  function float(across: DOMRect | null): void {
     const box = host.getBoundingClientRect();
     const view = document.documentElement;
     const above = box.top - AIR;
@@ -289,6 +298,12 @@ export function menu(options: MenuOptions): Menu {
       popup.style.marginBottom = '0';
     }
     popup.style.maxHeight = `${Math.max(0, Math.floor(Math.min(most, down ? below : above)))}px`;
+    if (across !== null) {
+      popup.style.left = `${across.left - box.left}px`;
+      popup.style.width = `${across.width}px`;
+      popup.style.maxWidth = '';
+      return;
+    }
     const leftward = box.right - AIR;
     const rightward = view.clientWidth - box.left - AIR;
     if (rightward > leftward) {

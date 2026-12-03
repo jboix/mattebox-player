@@ -130,6 +130,58 @@ describe('the arrows', () => {
     expect(host(focused())).toBe('mbx-seek-bar');
   });
 
+  it('leave up and down to a vertical slider, and go to its row with left and right', async () => {
+    const player = await tv(`
+      <mbx-seek-bar></mbx-seek-bar>
+      <mbx-play-button></mbx-play-button>
+      <mbx-volume>
+        <mbx-mute-button></mbx-mute-button>
+        <mbx-volume-slider orientation="vertical"></mbx-volume-slider>
+      </mbx-volume>
+      <mbx-spacer></mbx-spacer>
+      <mbx-fullscreen-button></mbx-fullscreen-button>`);
+    // A plain volume in place of the video's, which a browser may apply a moment later.
+    let volume = 0.5;
+    Object.defineProperty(player.media, 'muted', { get: () => false, set: () => {} });
+    Object.defineProperty(player.media, 'volume', {
+      get: () => volume,
+      set: (next: number) => {
+        volume = next;
+        player.media.dispatchEvent(new Event('volumechange'));
+      },
+    });
+    player.media.dispatchEvent(new Event('volumechange'));
+    inner(player, 'mbx-mute-button').focus();
+    // Up from the mute button: the slider that opens over it, nearer than the seek bar.
+    key(focused() as Element, 'ArrowUp');
+    expect(host(focused())).toBe('mbx-volume-slider');
+    expect(focused()?.getAttribute('aria-orientation')).toBe('vertical');
+    key(focused() as Element, 'ArrowUp');
+    expect(host(focused())).toBe('mbx-volume-slider');
+    expect(volume).toBeCloseTo(0.55, 5);
+    key(focused() as Element, 'ArrowDown');
+    key(focused() as Element, 'ArrowDown');
+    expect(volume).toBeCloseTo(0.45, 5);
+    // Nothing stands beside the slider: right goes down to the button under it,
+    // and no `navigateout` hands focus to the application.
+    let out = 0;
+    player.addEventListener('navigateout', () => {
+      out += 1;
+    });
+    const right = key(focused() as Element, 'ArrowRight');
+    expect(right.defaultPrevented).toBe(true);
+    expect(host(focused())).toBe('mbx-mute-button');
+    expect(volume).toBeCloseTo(0.45, 5);
+    // Up comes back to the slider, and left leaves it too, then moves along the row.
+    key(focused() as Element, 'ArrowUp');
+    expect(host(focused())).toBe('mbx-volume-slider');
+    key(focused() as Element, 'ArrowLeft');
+    expect(host(focused())).toBe('mbx-mute-button');
+    key(focused() as Element, 'ArrowLeft');
+    expect(host(focused())).toBe('mbx-play-button');
+    expect(out).toBe(0);
+  });
+
   it('leave left and right to a slider, which seeks', async () => {
     const player = await tv();
     inner(player, 'mbx-seek-bar').focus();

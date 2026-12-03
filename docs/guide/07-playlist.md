@@ -234,9 +234,10 @@ them:
 | `--mbx-tint`    | A row under the pointer     | `rgba(255, 255, 255, 0.1)`  | `rgba(28, 28, 32, 0.07)` |
 | `--mbx-line`    | The rule under the header   | `rgba(255, 255, 255, 0.16)` | `rgba(28, 28, 32, 0.16)` |
 
-`--mbx-radius` and `--mbx-font` apply too. Inside the player, `--mbx-tint`
-and `--mbx-line` are read from the player when you set them there. The
-parts have the same names inside and outside.
+`--mbx-radius`, `--mbx-font` and `--mbx-focus` apply too. Inside the
+player, `--mbx-tint` and `--mbx-line` are read from the player when you set
+them there, and `--mbx-popup` is the ground. The parts have the same names
+inside and outside.
 
 ### mbx-up-next
 

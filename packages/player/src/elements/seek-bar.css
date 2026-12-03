@@ -72,7 +72,7 @@
   position: absolute;
   top: 0;
   bottom: 0;
-  background: rgba(255, 255, 255, 0.3);
+  background: var(--mbx-tint, rgba(255, 255, 255, 0.3));
 }
 [part~="hover"] {
   position: absolute;
@@ -90,8 +90,11 @@
   margin-left: -1px;
   background: var(--mbx-live);
 }
+/* A layer over the controls that come after the seek bar: a button is a
+   layer of its own, and a row of buttons may sit where the preview rises. */
 [part~="preview"] {
   position: absolute;
+  z-index: 1;
   bottom: 100%;
   margin-bottom: 0.3077em;
   transform: translateX(-50%);

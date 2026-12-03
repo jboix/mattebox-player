@@ -27,7 +27,10 @@
  * it listens last, so the focused control, and a spatial navigation in
  * the capture phase, decide before it. Space is left to a
  * focused button, which is its own. A key another handler prevented is
- * left alone. A click on the video toggles play.
+ * left alone. A click on the picture toggles play. The picture is the
+ * video and the stage around it, which shows where the box is taller or
+ * wider than the picture. Anything the page placed over it takes its own
+ * press.
  *
  * Not while something is open over the picture: a menu of the bar, or a
  * child of the player that carries `open`, as a transcript panel does. The
@@ -38,8 +41,9 @@
  * hidden and hides it while it shows, and never plays or pauses, as on a
  * phone's own players. The pointer's `pointerType` tells the two apart,
  * not the device, since a laptop can have both. `tap-plays` gives a tap
- * the click's play and pause back. During a cast the bar stays, so a tap
- * plays and pauses there too.
+ * the click's play and pause back, and `click-shows` gives a click the
+ * tap's show and hide. During a cast the bar stays, so a press plays and
+ * pauses there whatever the two say.
  * Fullscreen goes on the player itself, so the bar comes along.
  *
  * A narrow bar collapses the buttons row by `priority`: each child carries
@@ -50,7 +54,18 @@
  * the width. The mark is an attribute and the hiding is one `::slotted`
  * rule here, so a page styles or overrides it by the tag. The volume's
  * slider is a candidate of its own, and counts at its unfolded width, so
- * the row is sized for what the pointer will make of it.
+ * the row is sized for what the pointer will make of it. A child that
+ * grows, as a seek bar among the buttons does, counts at its `min-width`:
+ * its width is what the others left.
+ *
+ * A child that is not a custom element is a group, as a `<div>` around a
+ * few buttons is. The controls inside it are candidates too, in the order
+ * of the document, and a group goes with its last control, once every
+ * child of it is collapsed or `hidden`.
+ *
+ * `fade-children` keeps the bar opaque while it hides, and fades each
+ * child and the `ground` part in its place, for a child with a
+ * `backdrop-filter`.
  */
 
 import { captionsHeight } from '../controls/captions.js';
@@ -58,12 +73,14 @@ import type { CueLift } from '../controls/cues.js';
 import { cueLift, cueStyle } from '../controls/cues.js';
 import type { Fullscreen } from '../controls/fullscreen.js';
 import { fullscreen } from '../controls/fullscreen.js';
+import { el } from '../dom.js';
 import type { PlayerHost } from '../host.js';
 import { videoOf } from '../host.js';
 import {
   AIRPLAY_BUTTON,
   AUDIO_MENU,
   CHAPTERS_MENU,
+  CONTROL_BAR,
   DRM_BADGE,
   MUTE_BUTTON,
   PIP_BUTTON,
@@ -122,9 +139,12 @@ const SLIDER_WIDTH = 5;
 /** Room kept between the last button and the edge, in em, so nothing sits flush against it. */
 const SLACK = 0.5;
 
+/** Marks the rule that hides a collapsed control inside a group. */
+const NESTED = 'data-mattebox-collapse';
+
 interface Candidate {
   readonly node: Element;
-  /** The bar child it sits in, for the order among equals. */
+  /** Its place in the order of the document, for the order among equals. */
   readonly index: number;
   readonly priority: number;
 }
@@ -133,9 +153,14 @@ function shown(node: Element): boolean {
   return node.getClientRects().length > 0;
 }
 
-/** The slider inside a volume group child, when it has one. */
-function slider(child: Element): Element | null {
-  return child.localName === VOLUME ? child.querySelector(VOLUME_SLIDER) : null;
+/** Whether the bar collapsed `node`, or the node hides itself with `hidden`. */
+function gone(node: Element): boolean {
+  return node.hasAttribute('collapsed') || node.hasAttribute('hidden');
+}
+
+/** Whether a group's slider unfolds along the row. A vertical one opens over the row and takes no room in it. */
+function inRow(node: Element): boolean {
+  return node.getAttribute('orientation') !== 'vertical';
 }
 
 /** A child's priority: its attribute, else its tag's default, else zero. */
@@ -168,6 +193,24 @@ function panels(player: PlayerHost): Element[] {
 function toggle(video: HTMLVideoElement): void {
   if (video.paused) video.play().catch(() => undefined);
   else video.pause();
+}
+
+/**
+ * Puts the rule that hides a collapsed control in the tree `bar` is in,
+ * once. The bar's `::slotted` rule reaches its children and no further,
+ * so a control inside a group needs a rule from outside the bar. First in
+ * its tree, after the cue rules, which the bar puts first: a rule of the
+ * page with the same weight comes later and wins.
+ */
+function hideNested(bar: Element): void {
+  const root = bar.getRootNode();
+  const tree = root instanceof ShadowRoot ? root : document.head;
+  if (tree.querySelector(`style[${NESTED}]`) !== null) return;
+  const rule = style(`${CONTROL_BAR} [collapsed]{display:none}`);
+  rule.setAttribute(NESTED, '');
+  const cues = tree.querySelector('style[data-mattebox-cue]');
+  if (cues === null) tree.prepend(rule);
+  else cues.after(rule);
 }
 
 export class MbxControlBar extends Component {
@@ -212,29 +255,35 @@ export class MbxControlBar extends Component {
     this.buttonsRow.setAttribute('part', 'row buttons-row');
     this.buttons = document.createElement('slot');
     this.buttonsRow.append(this.buttons);
-    root.append(style(STYLE), this.seekRow, this.buttonsRow);
+    // Under the rows. It draws nothing until `fade-children`.
+    root.append(style(STYLE), el('div', 'ground'), this.seekRow, this.buttonsRow);
   }
 
-  /**
-   * What the buttons need: their widths and their margins, which are the
-   * gaps between them, the spacer aside since it takes what is left, and a
-   * folded slider at the width it unfolds to. The row's own width says nothing, because the
-   * spacer fills it whatever the buttons take.
-   */
   /** The bar's em in pixels: its sizes follow the player's font size. */
   private em(): number {
     return Number.parseFloat(getComputedStyle(this).fontSize) || 16;
   }
 
-  private needed(children: readonly Element[]): number {
+  /**
+   * What the buttons need: their widths and their margins, which are the
+   * gaps between them, the spacer aside since it takes what is left. Any
+   * other child that grows has the width the others left too, so it
+   * counts at its `min-width`, a length or nothing: a seek bar among the
+   * buttons at the least it keeps. A folded slider counts at the width it
+   * unfolds to. The row's own width says nothing, because what grows
+   * fills it whatever the buttons take.
+   */
+  private needed(children: readonly Element[], sliders: readonly Element[]): number {
     let sum = 0;
     for (const child of children) {
       if (child.localName === SPACER || !shown(child)) continue;
-      const margins = getComputedStyle(child);
-      sum += child.getBoundingClientRect().width;
-      sum += Number.parseFloat(margins.marginLeft) + Number.parseFloat(margins.marginRight);
-      const folded = slider(child);
-      if (folded !== null && shown(folded)) {
+      const box = getComputedStyle(child);
+      sum += Number.parseFloat(box.marginLeft) + Number.parseFloat(box.marginRight);
+      if (box.flexGrow === '0') sum += child.getBoundingClientRect().width;
+      else if (box.minWidth.endsWith('px')) sum += Number.parseFloat(box.minWidth);
+    }
+    for (const folded of sliders) {
+      if (shown(folded)) {
         sum += Math.max(0, SLIDER_WIDTH * this.em() - folded.getBoundingClientRect().width);
       }
     }
@@ -251,25 +300,50 @@ export class MbxControlBar extends Component {
   private collapse(): void {
     const children = this.buttons.assignedElements();
     const candidates: Candidate[] = [];
-    for (const [index, child] of children.entries()) {
-      child.removeAttribute('collapsed');
-      const inner = slider(child);
-      inner?.removeAttribute('collapsed');
-      // A nested slider goes before its group, so it sorts as if it sat
-      // after it. What is not shown, by its own `hidden` or a page's rule,
-      // takes no room, so marking it would hide nothing and say something
-      // false.
-      if (inner !== null && shown(inner)) {
-        candidates.push({ node: inner, index: index + 0.5, priority: priority(inner) });
+    /** The sliders inside a volume group, which fold. */
+    const sliders: Element[] = [];
+    const add = (node: Element): void => {
+      node.removeAttribute('collapsed');
+      candidates.push({ node, index: candidates.length, priority: priority(node) });
+    };
+    // In the order of the document, so a slider sorts after its group and
+    // goes before it, and a control sorts after the group it sits in.
+    const read = (nodes: readonly Element[]): void => {
+      for (const node of nodes) {
+        add(node);
+        const inner = node.localName === VOLUME ? node.querySelector(VOLUME_SLIDER) : null;
+        if (inner !== null) {
+          inner.removeAttribute('collapsed');
+          if (inRow(inner)) {
+            add(inner);
+            sliders.push(inner);
+          }
+        }
+        if (node.localName.includes('-') || node.childElementCount === 0) continue;
+        hideNested(this);
+        read(Array.from(node.children));
       }
-      if (shown(child)) candidates.push({ node: child, index, priority: priority(child) });
-    }
+    };
+    read(children);
     candidates.sort((a, b) => b.priority - a.priority || b.index - a.index);
     const room = this.buttonsRow.clientWidth - SLACK * this.em();
     for (const { node, priority: level } of candidates) {
-      if (level === 0) return;
-      if (this.needed(children) <= room) return;
+      if (level === 0 || this.needed(children, sliders) <= room) return;
+      // What is not shown, by its own `hidden`, a page's rule or a group
+      // that went, takes no room, so marking it would hide nothing and
+      // say something false.
+      if (!shown(node)) continue;
       node.setAttribute('collapsed', '');
+      // A group with nothing left to show would keep its own box. By the
+      // two attributes the bar hears change, and not by what shows: a
+      // control a rule of the page hides may come back without a word.
+      for (
+        let group = node.parentElement;
+        group !== null && group !== this && Array.from(group.children).every(gone);
+        group = group.parentElement
+      ) {
+        group.setAttribute('collapsed', '');
+      }
     }
   }
 
@@ -438,8 +512,15 @@ export class MbxControlBar extends Component {
     const click = (event: Event): void => {
       const open = this.openAtPress;
       this.openAtPress = false;
-      // The video and nothing else: a control handles its own click.
-      if (event.composedPath()[0] !== videoOf(player)) return;
+      // The video, or the stage around it where the box is taller or wider
+      // than the picture, and nothing else: a control handles its own click.
+      const first = event.composedPath()[0];
+      if (
+        first !== videoOf(player) &&
+        first !== player.shadowRoot?.querySelector('[part~="stage"]')
+      ) {
+        return;
+      }
       // A press beside what is open closes it, and does nothing else: the viewer
       // meant to leave the menu or the panel, not to pause. A menu closed itself already.
       const shown = panels(player);
@@ -447,8 +528,9 @@ export class MbxControlBar extends Component {
         for (const panel of shown) panel.removeAttribute('open');
         return;
       }
-      if (this.touch && !this.hasAttribute('tap-plays') && !player.hasAttribute('casting')) {
-        // The press showed a hidden bar already; a tap on a shown one hides it.
+      const plays = this.touch ? this.hasAttribute('tap-plays') : !this.hasAttribute('click-shows');
+      if (!plays && !player.hasAttribute('casting')) {
+        // The press showed a hidden bar already; a press on a shown one hides it.
         if (this.shownAtPress) this.rest(player);
         return;
       }
@@ -471,11 +553,17 @@ export class MbxControlBar extends Component {
 
     // The row's width, its children, and what they hide or reprioritise on
     // their own: each can change what fits. `collapsed` is left out of the
-    // filter, since the bar writes it.
+    // filter, since the bar writes it. The children are watched in the
+    // whole tree and not by `slotchange`, which a control that comes or
+    // goes inside a group does not fire.
     const collapse = (): void => {
       this.collapse();
     };
-    this.listen(this.buttons, ['slotchange'], collapse);
+    const tree = new MutationObserver(collapse);
+    tree.observe(this, { childList: true, subtree: true });
+    this.keep(() => {
+      tree.disconnect();
+    });
     this.observe(this, ['hidden', 'priority', 'slot'], collapse, true);
     if (typeof ResizeObserver !== 'undefined') {
       this.resizer = new ResizeObserver(collapse);
@@ -489,9 +577,8 @@ export class MbxControlBar extends Component {
     this.timer = undefined;
     this.resizer?.disconnect();
     this.resizer = null;
-    for (const child of this.buttons.assignedElements()) {
-      child.removeAttribute('collapsed');
-      slider(child)?.removeAttribute('collapsed');
+    for (const node of Array.from(this.querySelectorAll('[collapsed]'))) {
+      node.removeAttribute('collapsed');
     }
     this.cues?.dispose();
     this.cues = null;

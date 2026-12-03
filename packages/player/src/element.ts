@@ -51,7 +51,8 @@ import type { DrawerOptions } from './controls/drawer.js';
 import { drawer } from './controls/drawer.js';
 import type { Marker, Markers } from './controls/markers.js';
 import { createMarkers } from './controls/markers.js';
-import { live as liveOf } from './controls/session.js';
+import { fraction, spans } from './controls/ranges.js';
+import { live as liveOf, span } from './controls/session.js';
 import { createSpots, type Spots } from './controls/spots.js';
 import { languageName } from './controls/track-names.js';
 import type { Block, PlayerAddon, PlayerHost } from './host.js';
@@ -155,6 +156,9 @@ const PLAYSINLINE = 'playsinline';
  */
 const LAYOUT = 'layout';
 const LAYOUTS = ['compact', 'regular', 'wide'];
+/** Set by the seek bar while the stream can be sought: every stream but a live one with a short window. */
+const SEEKABLE = 'seekable';
+
 /**
  * Where a compact player shows a menu or the playlist. Without the
  * attribute they are sheets inside the player, over the picture. With it,
@@ -188,6 +192,16 @@ const STATE_EVENTS = [
   'waiting',
   'canplay',
 ];
+
+/** What moves the position or the buffer, besides the events of the state. */
+const POSITION_EVENTS = ['timeupdate', 'progress', 'durationchange'];
+
+/**
+ * How long the position waits to be written while the clock moves it. A
+ * write restyles every control, about seven times the work of the rest of
+ * a `timeupdate`. A change of state writes at once.
+ */
+const PLACE_MS = 1000;
 
 /**
  * How long the video waits for data before the live region says so. A
@@ -306,7 +320,17 @@ let defaults: MatteboxPlayerOptions = {};
 // biome-ignore lint/suspicious/noUnsafeDeclarationMerging: method overloads only, no properties
 export class MatteboxPlayerElement extends HTMLElement implements PlayerHost {
   static get observedAttributes(): readonly string[] {
-    return [...FORWARDED, ...OWN, CONTROLS, CHAPTERS, PLAYSINLINE, LAYOUT, LANGUAGE, 'lang'];
+    return [
+      ...FORWARDED,
+      ...OWN,
+      CONTROLS,
+      CHAPTERS,
+      PLAYSINLINE,
+      LAYOUT,
+      LANGUAGE,
+      'lang',
+      SEEKABLE,
+    ];
   }
 
   /**
@@ -352,6 +376,8 @@ export class MatteboxPlayerElement extends HTMLElement implements PlayerHost {
   declare private unwatch: (() => void) | null;
   /** Runs out when the video has waited `LOADING_MS`. */
   declare private slow: ReturnType<typeof setTimeout> | undefined;
+  /** The wait before the position is written, while one runs. */
+  declare private due: ReturnType<typeof setTimeout> | undefined;
   /** The audio track the live region last saw, so it says only a change. Undefined before the first play. */
   declare private heardAudio: string | undefined;
   /** The subtitle track it last saw: null for off, undefined before the first play. */
@@ -461,6 +487,7 @@ export class MatteboxPlayerElement extends HTMLElement implements PlayerHost {
     this.wordsEpoch = 0;
     this.unwatch = null;
     this.slow = undefined;
+    this.due = undefined;
     this.heardAudio = undefined;
     this.heardText = undefined;
     this.offTracks = null;
@@ -482,6 +509,16 @@ export class MatteboxPlayerElement extends HTMLElement implements PlayerHost {
         this.note(name);
         this.reflect();
         this.tell(name, was);
+      });
+    }
+    for (const name of POSITION_EVENTS) {
+      this.playback.media.addEventListener(name, () => {
+        // One write for the events of a second, with the values at its end.
+        if (this.due !== undefined) return;
+        this.due = setTimeout(() => {
+          this.due = undefined;
+          this.place();
+        }, PLACE_MS);
       });
     }
     // A native session's tracks; an engine session's are on `tracks:selected`.
@@ -1305,6 +1342,43 @@ export class MatteboxPlayerElement extends HTMLElement implements PlayerHost {
     this.toggleAttribute('error', this.failure !== null);
     this.toggleAttribute('blocked', this.stop !== null);
     this.reflecting = false;
+    this.place();
+  }
+
+  /**
+   * The position and the end of the buffer around it, each from 0 to 1 of
+   * the span the seek bar maps, as `--mbx-progress` and `--mbx-buffered` on
+   * the element. A page's ring or dial follows them in CSS, with no seek
+   * bar. Read on the events the seek bar reads, so the two agree.
+   *
+   * A style write on the element restyles every control, since they all
+   * inherit from it. So a value is written to three decimals, and only
+   * when it changed: a paused video writes nothing, and a long programme
+   * writes a thousand times from its start to its end. While the clock
+   * moves the position, it is written once per `PLACE_MS`. A change of
+   * state, such as a seek, a pause or the end, writes at once.
+   */
+  private place(): void {
+    const video = this.playback.media;
+    let at = 1;
+    let end = 1;
+    // A live stream that no seek bar offers to seek has one place, its end.
+    // Every other stream has the span the seek bar maps.
+    if (liveOf(this.engine) === undefined || this.hasAttribute(SEEKABLE)) {
+      const range = span(video, this.engine);
+      const time = video.currentTime;
+      at = end = fraction(time, range);
+      for (const part of spans(video.buffered)) {
+        if (part.start <= time && time <= part.end) end = Math.max(at, fraction(part.end, range));
+      }
+    }
+    for (const [name, part] of [
+      ['--mbx-progress', at],
+      ['--mbx-buffered', end],
+    ] as const) {
+      const value = String(Math.round(part * 1000) / 1000);
+      if (this.style.getPropertyValue(name) !== value) this.style.setProperty(name, value);
+    }
   }
 
   /**
@@ -1345,6 +1419,11 @@ export class MatteboxPlayerElement extends HTMLElement implements PlayerHost {
   }
 
   attributeChangedCallback(name: string): void {
+    if (name === SEEKABLE) {
+      // The seek bar's word on a live stream decides where the position is.
+      this.place();
+      return;
+    }
     if (name === LANGUAGE || name === 'lang') {
       this.relocale();
       return;

@@ -45,8 +45,53 @@ slot[name="seek"]::slotted(*) {
 ::slotted([collapsed]) {
   display: none;
 }
+/* A seek bar among the buttons grows into what they leave. The collapse
+   counts it at this width, so the buttons go before it gets shorter. */
+slot:not([name])::slotted(mbx-seek-bar) {
+  min-width: 6em;
+}
+/* The ground: a layer under the rows that can fade by itself. It draws
+   nothing until fade-children. */
+[part~="ground"] {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: -1;
+  display: none;
+  border-radius: inherit;
+  pointer-events: none;
+}
+/* fade-children: the bar stays opaque while it hides, and each child and
+   the ground fade in its place. A backdrop-filter draws nothing behind an
+   ancestor that is not opaque (Filter Effects 2, the backdrop root), so a
+   blur on a child would go for as long as the bar itself fades. The shade
+   moves from the bar to the ground. A stacking context keeps the ground
+   over the picture and under the rows. */
+:host([fade-children]) {
+  background: none;
+  isolation: isolate;
+}
+:host([fade-children][idle]) {
+  opacity: 1;
+}
+:host([fade-children]) [part~="ground"] {
+  display: block;
+  background: linear-gradient(transparent, rgba(0, 0, 0, 0.6));
+}
+:host([fade-children]) [part~="ground"],
+:host([fade-children]) ::slotted(*) {
+  transition: opacity 0.2s;
+}
+:host([fade-children][idle]) [part~="ground"],
+:host([fade-children][idle]) ::slotted(*) {
+  opacity: 0;
+}
 @media (prefers-reduced-motion: reduce) {
-  :host {
+  :host,
+  :host([fade-children]) [part~="ground"],
+  :host([fade-children]) ::slotted(*) {
     transition: none;
   }
 }

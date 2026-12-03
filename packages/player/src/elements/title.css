@@ -95,11 +95,13 @@
   padding: 0.75em calc(var(--mbx-pad) + 0.5em) 2.5em;
   background: linear-gradient(to bottom, rgba(0, 0, 0, 0.55), rgba(0, 0, 0, 0));
 }
-:host([layout="compact"]) [part~="artwork"],
-:host([layout="compact"]) [part~="subheading"] {
+/* `full` keeps the artwork, the subheading and the heading's lines: a
+   narrow card for sound alone is compact by its width and has the room. */
+:host([layout="compact"]:not([full])) [part~="artwork"],
+:host([layout="compact"]:not([full])) [part~="subheading"] {
   display: none;
 }
-:host([layout="compact"]) [part~="text"] [part~="heading"]:not(:empty) {
+:host([layout="compact"]:not([full])) [part~="text"] [part~="heading"]:not(:empty) {
   display: block;
   font-size: 1.1429em;
   white-space: nowrap;

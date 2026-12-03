@@ -291,6 +291,44 @@ describe('the element', () => {
     expect(element.hasAttribute('open')).toBe(false);
   });
 
+  it('keeps its panel over the preview of the seek bar', async () => {
+    const { player, element } = await mount([nativeHandler()]);
+    player.setAttribute('layout', 'regular');
+    player.style.width = `${window.innerWidth - 20}px`;
+    const seek = document.createElement('mbx-seek-bar');
+    player.querySelector('mbx-control-bar')?.prepend(seek);
+    element.before(document.createElement('mbx-spacer'));
+    // A rule of the page, so a hit test finds the preview: it takes no pointer of its own.
+    const style = document.createElement('style');
+    style.textContent = 'mbx-seek-bar::part(preview) { pointer-events: auto; }';
+    document.body.append(style);
+    await wait(0);
+    inside(element, 'button').click();
+    // Half the player, from the button leftwards, so the seek bar shows beside it.
+    const box = inside(element, 'panel');
+    box.style.width = '200px';
+    box.style.left = 'auto';
+    box.style.right = '0';
+    const panel = box.getBoundingClientRect();
+    const rail = inside(seek, 'rail').getBoundingClientRect();
+    // The pointer beside the panel: the preview reaches under its edge.
+    inside(seek, 'slider').dispatchEvent(
+      new PointerEvent('pointermove', {
+        bubbles: true,
+        clientX: panel.left - 4,
+        clientY: rail.top + rail.height / 2,
+      }),
+    );
+    const tip = inside(seek, 'preview').getBoundingClientRect();
+    const x = panel.left + 4;
+    const y = tip.top + tip.height / 2;
+    expect(tip.left).toBeLessThan(x);
+    expect(tip.right).toBeGreaterThan(x);
+    expect(y).toBeGreaterThan(panel.top);
+    expect(y).toBeLessThan(panel.bottom);
+    expect(document.elementFromPoint(x, y)).toBe(element);
+  });
+
   it('shows the video facts of a native session, and says the engine is not there', async () => {
     const { element } = await mount([nativeHandler()]);
     inside(element, 'button').click();

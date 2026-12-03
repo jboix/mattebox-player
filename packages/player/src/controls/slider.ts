@@ -16,6 +16,13 @@
  * The steps are read on every key, so an element can take them from its
  * attributes as they change.
  *
+ * A vertical slider is the same slider on the other axis: the pointer is
+ * read from the foot of the rail, and the fill grows from there. The keys
+ * do not change with it. Right and Up raise the value, Left and Down lower
+ * it, as the WAI-ARIA slider pattern has them for either orientation.
+ * Nothing follows the direction of the text, so a right-to-left page does
+ * not flip it.
+ *
  * A drag ends on `pointerup`, and also on a move that reports no button
  * held: the button went up where no `pointerup` reached the slider, such
  * as outside the window, and the thumb must not stay on the pointer. A
@@ -48,6 +55,8 @@ export interface Slider {
   range(min: number, max: number): void;
   /** Where the thumb sits, and what a screen reader hears. */
   set(value: number, text: string): void;
+  /** Turns the slider on its vertical axis, or back. It then carries `aria-orientation`. */
+  vertical(on: boolean): void;
   dispose(): void;
 }
 
@@ -72,19 +81,23 @@ export function slider(options: SliderOptions): Slider {
   let max = 1;
   let value = 0;
   let held = false;
+  let upright = false;
 
+  /** The whole inline style each time, so a change of axis leaves nothing of the other one. */
   function paint(): void {
     const fraction = max > min ? (value - min) / (max - min) : 0;
-    const percent = `${fraction * 100}%`;
-    fill.style.width = percent;
-    thumb.style.left = percent;
+    const percent = `:${fraction * 100}%`;
+    fill.style.cssText = (upright ? 'height' : 'width') + percent;
+    thumb.style.cssText = (upright ? 'bottom' : 'left') + percent;
   }
 
-  /** The value under a horizontal pointer position. */
-  function at(clientX: number): number {
+  /** The value under the pointer: along the rail from its left, or from its foot when vertical. */
+  function at(event: PointerEvent): number {
     const rect = rail.getBoundingClientRect();
-    if (rect.width === 0) return min;
-    return min + clamp((clientX - rect.left) / rect.width, 0, 1) * (max - min);
+    const size = upright ? rect.height : rect.width;
+    if (size === 0) return min;
+    const along = upright ? rect.bottom - event.clientY : event.clientX - rect.left;
+    return min + clamp(along / size, 0, 1) * (max - min);
   }
 
   function hold(on: boolean): void {
@@ -102,7 +115,7 @@ export function slider(options: SliderOptions): Slider {
     } catch {
       // Nothing to capture; the drag still follows moves over the root.
     }
-    onInput(at(event.clientX), false);
+    onInput(at(event), false);
   }
 
   function move(event: PointerEvent): void {
@@ -113,13 +126,13 @@ export function slider(options: SliderOptions): Slider {
       up(event);
       return;
     }
-    onInput(at(event.clientX), false);
+    onInput(at(event), false);
   }
 
   function up(event: PointerEvent): void {
     if (!held) return;
     hold(false);
-    onInput(at(event.clientX), false);
+    onInput(at(event), false);
   }
 
   function cancel(): void {
@@ -187,6 +200,13 @@ export function slider(options: SliderOptions): Slider {
       value = clamp(next, min, max);
       root.setAttribute('aria-valuenow', String(value));
       root.setAttribute('aria-valuetext', text);
+      paint();
+    },
+    vertical(on: boolean): void {
+      upright = on;
+      // Horizontal is the role's default, so it is not said.
+      if (on) root.setAttribute('aria-orientation', 'vertical');
+      else root.removeAttribute('aria-orientation');
       paint();
     },
     dispose(): void {

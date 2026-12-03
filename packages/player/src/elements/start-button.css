@@ -9,7 +9,8 @@
 }
 /* A square plate with two corners cut at 45 degrees, like a panel of the
    mark. The plate is a layer under the glyph, so the cut does not clip the
-   button's focus ring. */
+   button's focus ring. A page with a shape of its own on the button
+   removes the plate with --mbx-start-plate: none. */
 [part~="button"] {
   position: relative;
   z-index: 0;
@@ -22,6 +23,7 @@
 }
 [part~="button"]::before {
   content: "";
+  display: var(--mbx-start-plate, block);
   position: absolute;
   top: 0;
   right: 0;

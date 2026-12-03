@@ -33,7 +33,7 @@
   opacity: 1;
 }
 [part~="button"]:focus {
-  outline: 2px solid var(--mbx-accent);
+  outline: 2px solid var(--mbx-focus, var(--mbx-accent));
   outline-offset: -2px;
 }
 [part~="button"]:focus:not(:focus-visible) {
@@ -48,8 +48,10 @@
 :host([inline]) [part~="button"] {
   display: none;
 }
+/* Over the seek bar's preview, which is a layer over the buttons. */
 [part~="panel"] {
   position: absolute;
+  z-index: 2;
   right: 0;
   bottom: 100%;
   box-sizing: border-box;
@@ -136,7 +138,7 @@
 [part~="copy"]:focus,
 [part~="close"]:focus,
 [part~="window"]:focus {
-  outline: 2px solid var(--mbx-accent, #e0543c);
+  outline: 2px solid var(--mbx-focus, var(--mbx-accent, #e0543c));
   outline-offset: -2px;
 }
 [part~="tab"]:focus:not(:focus-visible),
@@ -153,7 +155,7 @@
   padding: 0.6667em;
 }
 [part~="body"]:focus {
-  outline: 2px solid var(--mbx-accent, #e0543c);
+  outline: 2px solid var(--mbx-focus, var(--mbx-accent, #e0543c));
   outline-offset: -2px;
 }
 [part~="body"]:focus:not(:focus-visible) {

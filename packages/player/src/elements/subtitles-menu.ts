@@ -3,7 +3,7 @@
  * video's `textTracks` of kind `subtitles` and `captions` for a native
  * session, with "off" because a text selection is releasable and an audio
  * one is not, and a Settings page behind it with the size and the
- * background. The glyph says whether a track is on: `icon` or `icon-on`.
+ * background. The glyph says whether a track is on: `icon-off` or `icon-on`.
  * Hidden without text tracks.
  *
  * The looks are attributes on the player, `subtitle-size` and

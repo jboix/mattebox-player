@@ -73,6 +73,29 @@ describe('<mbx-title>', () => {
     await expect.poll(() => title.style.getPropertyValue('--mbx-bar-rows')).toBe(rows());
   });
 
+  it('shows the heading alone on a compact player, and all of it with full', async () => {
+    const { player, title } = await mount({
+      heading: 'The rodents',
+      subheading: 'Episode 3',
+      artwork: 'https://cdn.test/rodents.jpg',
+    });
+    const shown = (part: string): string =>
+      getComputedStyle(title.shadowRoot?.querySelector(`[part~="${part}"]`) as Element).display;
+    const heading = (): string =>
+      getComputedStyle(title.shadowRoot?.querySelector('[part~="heading"]') as Element).whiteSpace;
+    player.setAttribute('layout', 'compact');
+    await expect.poll(() => title.getAttribute('layout')).toBe('compact');
+    expect([shown('artwork'), shown('subheading'), heading()]).toEqual(['none', 'none', 'nowrap']);
+    title.toggleAttribute('full', true);
+    expect([shown('artwork'), shown('subheading'), heading()]).toEqual([
+      'block',
+      'block',
+      'normal',
+    ]);
+    // It stays at the top: the foot is the bar's.
+    expect(getComputedStyle(title).top).toBe('0px');
+  });
+
   it('lets the page keep it to the time before the first play', async () => {
     const { player, title } = await mount({ heading: 'The rodents' });
     const sheet = document.createElement('style');

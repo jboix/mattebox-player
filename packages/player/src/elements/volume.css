@@ -1,6 +1,7 @@
 :host {
   display: inline-flex;
   align-items: center;
+  position: relative;
 }
 :host([hidden]) {
   display: none;
@@ -17,10 +18,29 @@
 ::slotted(mbx-volume-slider[collapsed]) {
   display: none;
 }
+/* A vertical slider opens upward from the top edge of the group, so the
+   pointer goes from the mute button to it without leaving the group. It is
+   as wide as the group, and folded it has no width, so nothing over the
+   button takes the pointer. Above the captions and the seek bar. */
+::slotted(mbx-volume-slider[orientation="vertical"]) {
+  position: absolute;
+  z-index: 2;
+  bottom: 100%;
+  left: 0;
+  max-width: 100%;
+  background: var(--mbx-surface);
+  border-radius: var(--mbx-radius);
+  transition-property: opacity;
+}
 :host(:hover) ::slotted(mbx-volume-slider),
-:host(:focus-within:not([pointer])) ::slotted(mbx-volume-slider) {
+:host(:focus-within:not([pointer])) ::slotted(mbx-volume-slider),
+:host([touch]) ::slotted(mbx-volume-slider[orientation="vertical"]) {
   width: 5em;
   opacity: 1;
+}
+/* The mute button's name would show where the slider opens. */
+:host([vertical]) {
+  --mbx-tooltip: none;
 }
 @media (prefers-reduced-motion: reduce) {
   ::slotted(mbx-volume-slider) {

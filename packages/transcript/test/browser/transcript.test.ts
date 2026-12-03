@@ -235,6 +235,17 @@ describe('<mbx-transcript>', () => {
     expect(panel.hasAttribute('open')).toBe(false);
   });
 
+  it("takes its ground from the player's popup token, inside the player", async () => {
+    const { player, panel } = await mount(fakeEngine({}));
+    panel.setAttribute('open', '');
+    // Without the token, the colour drawn for a dark picture.
+    expect(getComputedStyle(panel).backgroundColor).toBe('rgba(28, 28, 32, 0.95)');
+    expect(getComputedStyle(part(panel, 'popup')).backgroundColor).toBe('rgb(28, 28, 32)');
+    player.style.setProperty('--mbx-popup', 'rgb(250, 249, 246)');
+    expect(getComputedStyle(panel).backgroundColor).toBe('rgb(250, 249, 246)');
+    expect(getComputedStyle(part(panel, 'popup')).backgroundColor).toBe('rgb(250, 249, 246)');
+  });
+
   it('searches every line without regard to case or accents, and marks the seek bar', async () => {
     const fake = fakeEngine({});
     const { player, panel } = await mount(fake);

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { at, clip, EMPTY, fraction, window } from '../../src/controls/ranges.js';
+import { span } from '../../src/controls/session.js';
 
 describe('window', () => {
   it('maps zero to the duration for VOD', () => {
@@ -23,6 +24,19 @@ describe('window', () => {
     expect(window(Number.NaN, [], false)).toEqual(EMPTY);
     expect(window(Number.POSITIVE_INFINITY, [{ start: 0, end: 10 }], false)).toEqual(EMPTY);
     expect(window(0, [], false)).toEqual(EMPTY);
+  });
+});
+
+describe('span', () => {
+  it('maps zero to the duration for VOD, and leaves the seekable range unread', () => {
+    // WebKit over GStreamer loses a file's duration when `seekable` is read while it loads.
+    const video = {
+      duration: 120,
+      get seekable(): TimeRanges {
+        throw new Error('read');
+      },
+    } as HTMLVideoElement;
+    expect(span(video, null)).toEqual({ start: 0, end: 120 });
   });
 });
 

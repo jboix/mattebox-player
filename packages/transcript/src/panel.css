@@ -11,7 +11,7 @@
   box-sizing: border-box;
   width: 24em;
   max-width: 100%;
-  background: rgba(28, 28, 32, 0.95);
+  background: var(--mbx-popup, rgba(28, 28, 32, 0.95));
   color: var(--mbx-text);
   font: 400 0.875em / 1.3 var(--mbx-font);
 }
@@ -111,7 +111,7 @@
   padding: 0.4286em;
   overflow-y: auto;
   overscroll-behavior: contain;
-  background: rgb(28, 28, 32);
+  background: var(--mbx-popup, rgb(28, 28, 32));
   border-radius: var(--mbx-radius);
   box-shadow: 0 4px 16px rgba(0, 0, 0, 0.5);
   scrollbar-width: thin;
@@ -188,7 +188,7 @@
   background: var(--mbx-tint, rgba(255, 255, 255, 0.08));
 }
 [part~="search"]:focus-within {
-  outline: 2px solid var(--mbx-accent);
+  outline: 2px solid var(--mbx-focus, var(--mbx-accent));
   outline-offset: -2px;
 }
 [part~="field"] {
@@ -386,7 +386,7 @@
 [part~="item"]:focus,
 [part~="chooser"]:focus,
 [part~="more"]:focus {
-  outline: 2px solid var(--mbx-accent);
+  outline: 2px solid var(--mbx-focus, var(--mbx-accent));
   outline-offset: -2px;
 }
 [part~="line"]:focus:not(:focus-visible),
@@ -430,7 +430,7 @@
 :host([layout="compact"]) [part~="tools"],
 :host([layout="compact"]) [part~="list"],
 :host([layout="compact"]) [part~="status"] {
-  background: rgb(28, 28, 32);
+  background: var(--mbx-popup, rgb(28, 28, 32));
 }
 :host([layout="compact"]) [part~="header"] {
   padding: 0.125em 0.375em;

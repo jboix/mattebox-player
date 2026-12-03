@@ -4,7 +4,8 @@
  * the volume up is how a viewer says they want to hear it. `step` is
  * what an arrow key moves it by and `page` what Page Up and Page Down
  * do, as fractions of one; the name comes from `label`. While a pointer
- * holds the thumb the element carries `dragging`.
+ * holds the thumb the element carries `dragging`. `orientation="vertical"`
+ * turns it on its vertical axis, with the top as the loudest.
  */
 import type { Slider } from '../controls/slider.js';
 import { slider } from '../controls/slider.js';
@@ -18,7 +19,7 @@ const PAGE = 0.2;
 
 export class MbxVolumeSlider extends Component {
   static get observedAttributes(): readonly string[] {
-    return ['label'];
+    return ['label', 'orientation'];
   }
 
   declare private readonly bar: Slider;
@@ -53,6 +54,7 @@ export class MbxVolumeSlider extends Component {
   protected override render(): void {
     const video = this.player?.media;
     if (video === undefined) return;
+    this.bar.vertical(this.getAttribute('orientation') === 'vertical');
     this.bar.label(this.word('label', 'volume', 'Volume'));
     const level = video.muted ? 0 : video.volume;
     this.bar.set(level, `${Math.round(level * 100)}%`);

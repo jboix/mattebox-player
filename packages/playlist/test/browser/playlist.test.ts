@@ -323,6 +323,33 @@ describe('the playlist controls', () => {
   });
 });
 
+describe("the list's ground", () => {
+  it('is the popup token of the player, beside the picture and as a sheet', async () => {
+    const player = new MatteboxPlayerElement({ handlers: [nativeHandler()] });
+    player.setAttribute('controls', 'custom');
+    player.setAttribute('layout', 'regular');
+    player.style.width = '800px';
+    player.style.height = '450px';
+    player.innerHTML = '<mbx-playlist open></mbx-playlist>';
+    document.body.append(player);
+    await customElements.whenDefined('mattebox-player');
+    createPlaylist(player).load([{ src: silence(5), type: 'audio/wav', heading: 'One' }]);
+    const panel = player.querySelector('mbx-playlist') as HTMLElement;
+    const header = panel.shadowRoot?.querySelector('[part~="header"]') as HTMLElement;
+    await expect.poll(() => panel.getAttribute('layout')).toBe('regular');
+    // Without the token, the colours drawn for a dark picture.
+    expect(getComputedStyle(panel).backgroundColor).toBe('rgba(28, 28, 32, 0.95)');
+    player.style.setProperty('--mbx-popup', 'rgb(250, 249, 246)');
+    expect(getComputedStyle(panel).backgroundColor).toBe('rgb(250, 249, 246)');
+
+    player.setAttribute('layout', 'compact');
+    await expect.poll(() => panel.getAttribute('layout')).toBe('compact');
+    expect(getComputedStyle(header).backgroundColor).toBe('rgb(250, 249, 246)');
+    player.style.removeProperty('--mbx-popup');
+    expect(getComputedStyle(header).backgroundColor).toBe('rgb(28, 28, 32)');
+  });
+});
+
 describe('the list on a compact player', () => {
   it('is a sheet inside the player, and beside the picture again on a larger player', async () => {
     const player = new MatteboxPlayerElement({ handlers: [nativeHandler()] });

@@ -1,6 +1,6 @@
 /**
  * <mbx-airplay-button>: opens Safari's AirPlay picker for the video, and
- * is hidden where there is no AirPlay. The glyph is `icon` or
+ * is hidden where there is no AirPlay. The glyph is `icon-default` or
  * `icon-active`, the name `label` or `label-active`, and the element sets
  * `airplay` on the player while the video plays on a target.
  *

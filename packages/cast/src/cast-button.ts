@@ -3,7 +3,7 @@
  * and is hidden where there is no Cast: a browser without the SDK, or no
  * device on the network. `receiver` is the receiver application id, the
  * Default Media Receiver without one; `sdk="none"` leaves loading the
- * sender SDK to the page. The glyph is `icon` or `icon-active`, the name
+ * sender SDK to the page. The glyph is `icon-default` or `icon-active`, the name
  * `label-start` or `label-stop`.
  *
  * Before each request goes to the receiver the button dispatches

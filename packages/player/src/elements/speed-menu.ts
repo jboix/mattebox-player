@@ -4,7 +4,13 @@
  * space-separated, and the video's own value is the truth, read on
  * `ratechange` and listed even when it is not one of them. The name comes
  * from `label`, the word for one from `label-normal`.
+ *
+ * The button holds the rate in force in its `value` part, in the words of
+ * its row in the menu. The part is not displayed until a rule of the page
+ * displays it, in place of the glyph or beside it. The button's name stays
+ * the menu's: `aria-label` names it, so its text is not read after it.
  */
+import { el } from '../dom.js';
 import type { PlayerHost } from '../host.js';
 import type { Messages } from '../messages.js';
 import { MenuElement, single } from './menu-element.js';
@@ -17,8 +23,12 @@ export class MbxSpeedMenu extends MenuElement {
     return ['rates', 'label', 'label-normal', 'label-back'];
   }
 
+  declare private readonly value: HTMLElement;
+
   constructor() {
     super(...single('playback-speed'));
+    this.value = el('span', 'value');
+    this.menu.button.append(this.value);
     // A Chromecast plays its own engine, and an AirPlay target ignores the
     // video's rate: the speed would change nothing, under either.
     this.leaves = 'device';
@@ -57,6 +67,7 @@ export class MbxSpeedMenu extends MenuElement {
     ]);
     const current = String(video.playbackRate);
     if (!items.some(([id]) => id === current)) items.push([current, `${current}×`]);
+    this.value.textContent = items.find(([id]) => id === current)?.[1] ?? '';
     this.compose({
       name: 'rate',
       items,

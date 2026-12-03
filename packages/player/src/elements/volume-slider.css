@@ -2,3 +2,36 @@
   width: 5em;
   flex: none;
 }
+/* Vertical: the rail runs from the foot to the top, the track is a column
+   in its middle, and the fill and the thumb rise from the foot. */
+:host([orientation="vertical"]) {
+  width: 2.5em;
+  height: 6em;
+}
+:host([orientation="vertical"]) [part~="slider"] {
+  height: 100%;
+}
+:host([orientation="vertical"]) [part~="rail"] {
+  top: 0.5em;
+  right: 0;
+  bottom: 0.5em;
+  left: 0;
+}
+:host([orientation="vertical"]) [part~="track"] {
+  top: 0;
+  right: auto;
+  bottom: 0;
+  left: 50%;
+  width: 0.25em;
+  height: auto;
+  transform: translateX(-50%);
+}
+:host([orientation="vertical"]) [part~="fill"] {
+  top: auto;
+  right: 0;
+}
+:host([orientation="vertical"]) [part~="thumb"] {
+  top: auto;
+  left: 50%;
+  margin: 0 0 -0.375em -0.375em;
+}

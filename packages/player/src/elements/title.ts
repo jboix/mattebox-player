@@ -11,6 +11,11 @@
  * attribute only: the programme's image is the poster already. With none,
  * the element draws nothing.
  *
+ * A compact player shows the heading alone, on one line at the top of the
+ * picture. `full` keeps the artwork, the subheading and the heading's
+ * lines there, for a narrow player that has the room, such as a card for
+ * sound alone. The stylesheet reads it, and the script does not.
+ *
  * Shown while the video is paused, which includes before the first play,
  * and hidden while it plays. A drag on the seek bar and a switch to another
  * source keep the state from before, so a seek while playing never shows

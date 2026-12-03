@@ -10,11 +10,27 @@
  * and a slider that stayed out until something else took it would read as
  * stuck. So the group carries `pointer` from a pointer press until a key
  * is pressed or focus leaves, and focus unfolds the slider only without it.
+ *
+ * A slider with `orientation="vertical"` opens upward instead, over the
+ * mute button, and takes no room in the row. The group then carries
+ * `vertical`, and the mute button shows no tooltip, which would sit where
+ * the slider opens. The slider is never taller than the room the player has
+ * over the group, measured when the pointer or the focus comes in. Outside
+ * the player the room is the viewport's.
+ *
+ * A finger has no hover to hold that slider open, and where it folds under
+ * a finger the tap falls on the picture. So the group carries `touch` from
+ * a finger's press inside it until a press outside, and holds the vertical
+ * slider open meanwhile.
  */
+import type { PlayerHost } from '../host.js';
 import { MUTE_BUTTON, VOLUME_SLIDER } from '../tags.js';
 import { Component } from './component.js';
 import { style } from './shared.js';
 import STYLE from './volume.css?inline';
+
+/** Air between the top of a slider that opens upward and the player's, in pixels. */
+const AIR = 8;
 
 export class MbxVolume extends Component {
   constructor() {
@@ -30,16 +46,32 @@ export class MbxVolume extends Component {
     super.connectedCallback();
   }
 
-  protected override attach(): void {
-    this.listen(this, ['pointerdown'], () => {
+  protected override attach(player: PlayerHost): void {
+    this.listen(this, ['pointerdown'], (event) => {
       this.toggleAttribute('pointer', true);
+      this.toggleAttribute('touch', (event as PointerEvent).pointerType === 'touch');
     });
     this.listen(this, ['keydown', 'focusout'], () => {
       this.removeAttribute('pointer');
     });
+    this.listen(document, ['pointerdown'], (event) => {
+      if (!event.composedPath().includes(this)) this.removeAttribute('touch');
+    });
+    const fit = (): void => {
+      const slider = this.querySelector<HTMLElement>(VOLUME_SLIDER);
+      const up = slider?.getAttribute('orientation') === 'vertical';
+      this.toggleAttribute('vertical', up);
+      if (slider === null) return;
+      const top = this.hasAttribute('outside') ? 0 : player.getBoundingClientRect().top;
+      slider.style.maxHeight = up
+        ? `${Math.max(0, this.getBoundingClientRect().top - top - AIR)}px`
+        : '';
+    };
+    this.listen(this, ['pointerenter', 'focusin'], fit);
+    fit();
   }
 
   protected override detach(): void {
-    this.removeAttribute('pointer');
+    for (const name of ['pointer', 'vertical', 'touch']) this.removeAttribute(name);
   }
 }

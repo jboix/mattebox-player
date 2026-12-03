@@ -1,7 +1,7 @@
 /**
  * What the menus share: the primitive in the shadow root, the glyph slots
  * on its button, the name from `label`, the Back item's name from
- * `label-back`, the popup fitted under the top of the picture, and what
+ * `label-back`, the popup fitted under the top of the player, and what
  * the menu's children add to it. A subclass fills the entries in
  * `render()`, which runs on attach, on every observed attribute, and
  * whenever it asks.
@@ -114,7 +114,6 @@ export abstract class MenuElement<S extends string = 'default'>
     const root = this.attachShadow({ mode: 'open' });
     this.menu = menu({
       host: this,
-      picture: () => this.player?.media.getBoundingClientRect() ?? null,
       frame: () => this.player,
       back: (page) => fill(this.word('label-back', 'menuBack', 'Back from {page}'), { page }),
       // The drawer is the compact player's. A menu outside the player is the page's.

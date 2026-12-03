@@ -1,8 +1,10 @@
 :host {
   position: relative;
 }
+/* Over the seek bar's preview, which is a layer over the buttons. */
 [part~="popup"] {
   position: absolute;
+  z-index: 2;
   right: 0;
   bottom: 100%;
   margin-bottom: 0.5714em;
@@ -14,12 +16,17 @@
   flex-direction: column;
   overflow-y: auto;
   overscroll-behavior: contain;
-  background: rgba(28, 28, 32, 0.95);
+  background: var(--mbx-popup, rgba(28, 28, 32, 0.95));
   border-radius: var(--mbx-radius);
   box-shadow: 0 4px 16px rgba(0, 0, 0, 0.5);
   font-size: 0.875em;
 }
 [part~="popup"][hidden] {
+  display: none;
+}
+/* The choice in force, in words, for a page that shows it on the button.
+   Not displayed until a rule of the page displays it. */
+[part~="value"] {
   display: none;
 }
 [part~="section"] {
@@ -29,13 +36,13 @@
 [part~="section"] + [part~="section"] {
   margin-top: 0.4286em;
   padding-top: 0.4286em;
-  border-top: 1px solid rgba(255, 255, 255, 0.12);
+  border-top: 1px solid var(--mbx-line, rgba(255, 255, 255, 0.12));
 }
 /* A list after a row that opens a page is ruled off from it, as from a list. */
 [part~="page-item"] + [part~="section"] {
   margin-top: 0.4286em;
   padding-top: 0.4286em;
-  border-top: 1px solid rgba(255, 255, 255, 0.12);
+  border-top: 1px solid var(--mbx-line, rgba(255, 255, 255, 0.12));
 }
 [part~="section-label"] {
   padding: 0.3636em 1.0909em 0.1818em;
@@ -68,7 +75,7 @@
   padding-left: 1em;
 }
 [part~="item"]:hover {
-  background: rgba(255, 255, 255, 0.12);
+  background: var(--mbx-tint, rgba(255, 255, 255, 0.12));
 }
 /* Beside a picture: two lines, then an ellipsis, within a bounded width.
    A long chapter title reads whole more often, and the menu keeps its shape. */
@@ -95,7 +102,7 @@
   margin-right: 0.8571em;
   object-fit: cover;
   border-radius: 2px;
-  background: rgba(255, 255, 255, 0.08);
+  background: var(--mbx-tint, rgba(255, 255, 255, 0.08));
 }
 /* The badges sit at the end of the row, after the name. */
 [part~="item-badge"] {
@@ -150,7 +157,7 @@
   margin-left: 0;
 }
 [part~="item"]:focus {
-  outline: 2px solid var(--mbx-accent);
+  outline: 2px solid var(--mbx-focus, var(--mbx-accent));
   outline-offset: -2px;
 }
 [part~="item"]:focus:not(:focus-visible) {
@@ -203,7 +210,7 @@
 [part~="title"] {
   margin: -0.5275em -0.5275em 0.5275em;
   padding: 0.9231em 1.4066em;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+  border-bottom: 1px solid var(--mbx-line, rgba(255, 255, 255, 0.12));
 }
 /* The Back item reaches the popup's edges, as the title does, so its rule
    and its highlight cover the whole row. Its top corners are the popup's,
@@ -213,7 +220,7 @@
   width: auto;
   margin: -0.5275em -0.5275em 0.5275em;
   padding: 0.9231em 1.7583em 0.9231em 2.989em;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+  border-bottom: 1px solid var(--mbx-line, rgba(255, 255, 255, 0.12));
   border-radius: 0;
   border-top-left-radius: inherit;
   border-top-right-radius: inherit;
@@ -233,7 +240,7 @@
 }
 [part~="checked"] {
   position: relative;
-  background: rgba(255, 255, 255, 0.08);
+  background: var(--mbx-tint, rgba(255, 255, 255, 0.08));
 }
 [part~="checked"]::before {
   content: "";
@@ -256,7 +263,7 @@
   margin: 0;
   padding-bottom: calc(0.4286em + env(safe-area-inset-bottom, 0px));
   border-radius: 0.75em 0.75em 0 0;
-  background: rgb(28, 28, 32);
+  background: var(--mbx-popup, rgb(28, 28, 32));
   /* No shadow: it would fall on the page around the player. */
   box-shadow: none;
   font-size: 1em;

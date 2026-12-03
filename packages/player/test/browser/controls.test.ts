@@ -33,6 +33,7 @@ import type { ThumbnailsApi } from 'mattebox/stages/thumbnails';
 import type { TrickApi } from 'mattebox/stages/trick-play';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { userEvent } from 'vitest/browser';
+import GUIDE from '../../../../docs/guide/03-the-element.md?raw';
 import { icon } from '../../src/controls/icons.js';
 import type { LiveApi, PdtApi } from '../../src/namespaces.js';
 import { compose, fakeMedia, media, once, silence } from './helpers.js';
@@ -342,6 +343,84 @@ describe('the state attributes on the player', () => {
   });
 });
 
+describe('the position on the player', () => {
+  const read = (player: MatteboxPlayerElement): string[] => [
+    player.style.getPropertyValue('--mbx-progress'),
+    player.style.getPropertyValue('--mbx-buffered'),
+  ];
+
+  it('is --mbx-progress and --mbx-buffered, from 0 to 1, for a rule of the page', async () => {
+    const player = await custom({ muted: '' });
+    // Before the duration is known.
+    expect(read(player)).toEqual(['0', '0']);
+    await media(player.media).metadata(10);
+    expect(read(player)).toEqual(['0', '1']);
+    // The buffer grows with no change of state: written within a second.
+    await media(player.media).buffer(4);
+    await expect.poll(() => read(player), { timeout: 3000 }).toEqual(['0', '0.4']);
+    player.media.currentTime = 2.5;
+    await once(player.media, 'seeked');
+    expect(read(player)).toEqual(['0.25', '0.4']);
+    // A child of the player reads them in CSS.
+    const ring = document.createElement('div');
+    ring.style.opacity = 'var(--mbx-progress)';
+    player.append(ring);
+    expect(getComputedStyle(ring).opacity).toBe('0.25');
+    // Past the buffer, nothing is buffered ahead: never less than the position.
+    player.media.currentTime = 6;
+    await once(player.media, 'seeked');
+    expect(read(player)).toEqual(['0.6', '0.6']);
+    await media(player.media).buffer(10);
+    await player.media.play();
+    await media(player.media).end();
+    expect(read(player)).toEqual(['1', '1']);
+  });
+
+  it('has three decimals, and is written once for the events of a second, when it changed', async () => {
+    const player = await ready(3);
+    // A seek is a change of state: written at once.
+    player.media.currentTime = 1;
+    await once(player.media, 'seeked');
+    expect(read(player)).toEqual(['0.333', '1']);
+    const write = vi.spyOn(player.style, 'setProperty');
+    try {
+      // The clock and the buffer move, as they do while the video plays.
+      await media(player.media).buffer(1.5);
+      tickClock(player);
+      await media(player.media).buffer(2);
+      tickClock(player);
+      expect(write).not.toHaveBeenCalled();
+      await expect.poll(() => read(player), { timeout: 3000 }).toEqual(['0.333', '0.667']);
+      // The position did not move, and the buffer moved once.
+      expect(write).toHaveBeenCalledTimes(1);
+      // Nothing changed: the next second writes nothing.
+      tickClock(player);
+      await new Promise((resolve) => setTimeout(resolve, 1200));
+      expect(write).toHaveBeenCalledTimes(1);
+    } finally {
+      write.mockRestore();
+    }
+  });
+
+  it('is a place in the window of a live stream the seek bar offers to seek, and 1 on any other', async () => {
+    // A 10 s window over a 2 s goal is five goals: worth a bar.
+    const player = await session({ live: liveApi(8), bufferGoal: 2 });
+    expect(player.hasAttribute('seekable')).toBe(true);
+    player.media.currentTime = 5;
+    await once(player.media, 'seeked');
+    expect(read(player)).toEqual(['0.5', '1']);
+    // No seek bar says the stream is seekable: it is at its end.
+    control(player, 'mbx-seek-bar').remove();
+    expect(read(player)).toEqual(['1', '1']);
+
+    const short = await session({ live: liveApi(8), bufferGoal: 30 });
+    expect(short.hasAttribute('seekable')).toBe(false);
+    short.media.currentTime = 5;
+    await once(short.media, 'seeked');
+    expect(read(short)).toEqual(['1', '1']);
+  });
+});
+
 describe('the play button', () => {
   it('plays and pauses, swapping the glyph and the name', async () => {
     const player = await ready(10);
@@ -535,6 +614,22 @@ describe('the bar when narrow', () => {
     await expect.poll(() => collapsed(player)).toEqual([]);
   });
 
+  it('counts no room for a vertical slider, which opens over the row, and never folds it away', async () => {
+    const player = await custom();
+    const root = bar(player) as MbxControlBar;
+    const slider = root.querySelector('mbx-volume-slider') as HTMLElement;
+    slider.setAttribute('orientation', 'vertical');
+    player.style.width = '800px';
+    await laidOut();
+    // The width at which a slider along the row is folded away.
+    player.style.width = `${need(root) + 40}px`;
+    await laidOut();
+    expect(collapsed(player)).toEqual([]);
+    player.style.width = '160px';
+    await expect.poll(() => collapsed(player).length).toBeGreaterThan(0);
+    expect(collapsed(player)).not.toContain('mbx-volume-slider');
+  });
+
   it('knows the diagnostics by its tag, and takes it first', async () => {
     const player = await custom();
     const root = await wide(player);
@@ -548,6 +643,134 @@ describe('the bar when narrow', () => {
     await laidOut();
     player.style.width = `${need(root) - 4}px`;
     await expect.poll(() => collapsed(player)).toEqual(['mbx-diagnostics']);
+  });
+
+  it('counts a seek bar among the buttons at its minimum width, not at the width it grew to', async () => {
+    const player = await custom();
+    const root = bar(player) as MbxControlBar;
+    const seek = control(player, 'mbx-seek-bar');
+    // Out of the seek row: the seek bar takes what the buttons leave.
+    seek.setAttribute('slot', '');
+    player.style.width = '800px';
+    await laidOut();
+    // It fills the row at any width, and the row is not full for that.
+    expect(collapsed(player)).toEqual([]);
+    expect(seek.getBoundingClientRect().width).toBeGreaterThan(96);
+    // Narrow: the buttons go, and the seek bar keeps its minimum.
+    player.style.width = '300px';
+    await expect.poll(() => collapsed(player)).toContain('mbx-speed-menu');
+    expect(collapsed(player)).not.toContain('mbx-seek-bar');
+    expect(seek.getBoundingClientRect().width).toBeGreaterThanOrEqual(96);
+    const row = root.shadowRoot?.querySelector('[part~="buttons-row"]') as HTMLElement;
+    expect(row.scrollWidth).toBeLessThanOrEqual(row.clientWidth);
+    // A minimum the page wrote counts in its place.
+    seek.style.minWidth = '200px';
+    const before = collapsed(player).length;
+    player.style.width = '301px';
+    await expect.poll(() => collapsed(player).length).toBeGreaterThan(before);
+  });
+
+  /** A bar of groups, as a page writes pills: a `<div>` around the controls it holds. */
+  async function grouped(): Promise<{
+    player: MatteboxPlayerElement;
+    root: MbxControlBar;
+    groups: [HTMLElement, HTMLElement, HTMLElement];
+  }> {
+    const player = mount({ controls: 'custom', layout: 'regular' });
+    const root = document.createElement('mbx-control-bar');
+    // A box of its own, which stays when its controls go, from a rule of
+    // the page that sets its display.
+    const sheet = document.createElement('style');
+    sheet.textContent = '.pill { display: flex; padding: 0 8px; }';
+    document.body.append(sheet);
+    const group = (...tags: string[]): HTMLElement => {
+      const node = document.createElement('div');
+      node.className = 'pill';
+      node.append(...tags.map((tag) => document.createElement(tag)));
+      return node;
+    };
+    const first = group('mbx-play-button');
+    const second = group('mbx-mute-button');
+    const third = group('mbx-speed-menu', 'mbx-skip-button', 'mbx-fullscreen-button');
+    root.append(first, second, document.createElement('mbx-spacer'), third);
+    player.append(root);
+    player.style.width = '800px';
+    await settled();
+    await laidOut();
+    return { player, root, groups: [first, second, third] };
+  }
+
+  it('collapses the controls inside a group by priority, and hides them', async () => {
+    const { player, root, groups } = await grouped();
+    expect(collapsed(player)).toEqual([]);
+    const width = (): number =>
+      groups.reduce((sum, node) => sum + node.getBoundingClientRect().width, 0);
+    // The three groups, their gaps and the bar's padding, less a few pixels.
+    player.style.width = `${Math.ceil(width() + 16 + 32) - 4}px`;
+    // The speed menu is a 4, the skip a 2 and mute a 1.
+    await expect.poll(() => collapsed(player)).toEqual(['mbx-speed-menu']);
+    const speed = control(player, 'mbx-speed-menu');
+    expect(getComputedStyle(speed).display).toBe('none');
+    // The group is measured with what it still shows.
+    expect(groups[2].hasAttribute('collapsed')).toBe(false);
+    player.style.width = '800px';
+    await expect.poll(() => collapsed(player)).toEqual([]);
+    expect(getComputedStyle(speed).display).not.toBe('none');
+    // The rule that hides it is in the bar's tree once, however often the bar reads a group.
+    expect(root.isConnected).toBe(true);
+    expect(document.querySelectorAll('style[data-mattebox-collapse]').length).toBe(1);
+  });
+
+  it('collapses a group with its last control, and never one that keeps a control', async () => {
+    const { player, groups } = await grouped();
+    // Beside mute, a control that hides itself with `hidden`: it keeps no group.
+    const live = document.createElement('mbx-live-button');
+    groups[1].append(live);
+    await laidOut();
+    expect(live.hidden).toBe(true);
+    player.style.width = '150px';
+    // Mute was all its group showed. Play and fullscreen never go, and their groups stay.
+    await expect
+      .poll(() => collapsed(player))
+      .toEqual(['div', 'mbx-mute-button', 'mbx-speed-menu', 'mbx-skip-button']);
+    expect(groups[1].hasAttribute('collapsed')).toBe(true);
+    expect(getComputedStyle(groups[1]).display).toBe('none');
+    expect(groups[0].hasAttribute('collapsed')).toBe(false);
+    expect(groups[2].hasAttribute('collapsed')).toBe(false);
+    player.style.width = '800px';
+    await expect.poll(() => collapsed(player)).toEqual([]);
+  });
+
+  it('keeps a group whose other control a rule of the page hides, since it may show again', async () => {
+    const { player, groups } = await grouped();
+    const other = document.createElement('mbx-play-button');
+    other.style.display = 'none';
+    groups[1].append(other);
+    await laidOut();
+    player.style.width = '150px';
+    await expect.poll(() => collapsed(player)).toContain('mbx-mute-button');
+    // The bar hears no rule of the page change, so it does not hide the group over it.
+    expect(groups[1].hasAttribute('collapsed')).toBe(false);
+    other.style.display = '';
+    expect(other.getClientRects().length).toBeGreaterThan(0);
+  });
+
+  it('reads a control that comes into a group later, and a priority written inside one', async () => {
+    const { player, groups } = await grouped();
+    const width = groups.reduce((sum, node) => sum + node.getBoundingClientRect().width, 0);
+    // Room for the three groups, their gaps, the bar's padding and the slack, and not for one more button.
+    player.style.width = `${Math.ceil(width + 16 + 32) + 12}px`;
+    await laidOut();
+    expect(collapsed(player)).toEqual([]);
+    const skip = document.createElement('mbx-skip-button');
+    skip.setAttribute('priority', '9');
+    groups[0].append(skip);
+    // The highest number goes first, whatever group it sits in.
+    await expect.poll(() => collapsed(player)).toEqual(['9']);
+    skip.setAttribute('priority', '1');
+    await expect.poll(() => collapsed(player)).toEqual(['mbx-speed-menu']);
+    skip.remove();
+    await expect.poll(() => collapsed(player)).toEqual([]);
   });
 
   it('lets go of the marks when the bar is removed', async () => {
@@ -636,6 +859,50 @@ describe('the bar while idle', () => {
     await player.media.play();
     vi.advanceTimersByTime(500);
     expect(idle(player)).toBe(true);
+  });
+
+  it('fades by its own opacity, and its children keep theirs', async () => {
+    const player = await ready();
+    const root = bar(player) as MbxControlBar;
+    const ground = root.shadowRoot?.querySelector('[part~="ground"]') as HTMLElement;
+    // The ground draws nothing: the shade is the bar's own background.
+    expect(getComputedStyle(ground).display).toBe('none');
+    expect(getComputedStyle(root).backgroundImage).toContain('linear-gradient');
+    root.toggleAttribute('idle', true);
+    await expect.poll(() => getComputedStyle(root).opacity).toBe('0');
+    expect(getComputedStyle(playButton(player)).opacity).toBe('1');
+    expect(getComputedStyle(root).pointerEvents).toBe('none');
+  });
+
+  it('stays opaque under fade-children, and fades each child and the ground', async () => {
+    const player = await ready();
+    const root = bar(player) as MbxControlBar;
+    root.toggleAttribute('fade-children', true);
+    const ground = root.shadowRoot?.querySelector('[part~="ground"]') as HTMLElement;
+    const seek = control(player, 'mbx-seek-bar');
+    // The shade is the ground's, under the rows, and the bar draws none.
+    expect(getComputedStyle(root).backgroundImage).toBe('none');
+    expect(getComputedStyle(ground).backgroundImage).toContain('linear-gradient');
+    expect(getComputedStyle(ground).opacity).toBe('1');
+    const box = root.getBoundingClientRect();
+    expect(ground.getBoundingClientRect().height).toBe(box.height);
+    const at = playButton(player).getBoundingClientRect();
+    expect(root.shadowRoot?.elementFromPoint(at.left + 2, at.top + 2)).not.toBe(ground);
+
+    root.toggleAttribute('idle', true);
+    // An ancestor that is not opaque would take the blur from a child's backdrop-filter.
+    expect(getComputedStyle(root).opacity).toBe('1');
+    await expect.poll(() => getComputedStyle(playButton(player)).opacity).toBe('0');
+    await expect.poll(() => getComputedStyle(seek).opacity).toBe('0');
+    await expect.poll(() => getComputedStyle(ground).opacity).toBe('0');
+    expect(getComputedStyle(root).opacity).toBe('1');
+    // A hidden bar takes no pointer, and neither do its controls, as without the attribute.
+    expect(getComputedStyle(root).pointerEvents).toBe('none');
+    expect(getComputedStyle(playButton(player)).pointerEvents).toBe('none');
+
+    root.toggleAttribute('idle', false);
+    await expect.poll(() => getComputedStyle(playButton(player)).opacity).toBe('1');
+    await expect.poll(() => getComputedStyle(ground).opacity).toBe('1');
   });
 
   it('never hides while paused', async () => {
@@ -843,6 +1110,69 @@ describe('the shortcuts', () => {
     await once(player.media, 'pause');
   });
 
+  /** What a press at the middle of the player's width, `down` pixels under its top, lands on. */
+  function under(player: MatteboxPlayerElement, down: number): Element {
+    const box = player.getBoundingClientRect();
+    const x = box.left + box.width / 2;
+    const y = box.top + down;
+    const outer = document.elementFromPoint(x, y);
+    // The document names the player for anything in its shadow root.
+    const node = outer === player ? player.shadowRoot?.elementFromPoint(x, y) : outer;
+    if (node === null || node === undefined) throw new Error('nothing there');
+    return node;
+  }
+
+  it('toggles play on a click beside the picture, in a box taller than it', async () => {
+    const player = await ready(10);
+    const video = player.querySelector('video') as HTMLVideoElement;
+    // The picture is a strip in the middle, with the player's ground over and under it.
+    player.style.height = '700px';
+    expect(video.getBoundingClientRect().top - player.getBoundingClientRect().top).toBeGreaterThan(
+      100,
+    );
+    const beside = under(player, 20);
+    expect(beside).not.toBe(video);
+    expect(beside.getAttribute('part')).toBe('stage');
+    (beside as HTMLElement).click();
+    await once(player.media, 'play');
+    (beside as HTMLElement).click();
+    await once(player.media, 'pause');
+    // What the page placed there takes its own press.
+    const own = document.createElement('div');
+    own.style.cssText = 'position: absolute; top: 0; left: 0; right: 0; height: 60px';
+    player.append(own);
+    expect(under(player, 20)).toBe(own);
+    own.click();
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(player.media.paused).toBe(true);
+  });
+
+  it('closes an open menu or panel on a click beside the picture, and does not play or pause', async () => {
+    const player = await ready(10);
+    player.style.height = '700px';
+    const beside = under(player, 20) as HTMLElement;
+    const press = (): void => {
+      beside.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, composed: true }));
+      beside.click();
+    };
+    const menu = control(player, 'mbx-speed-menu');
+    inner(menu).click();
+    expect(menu.hasAttribute('open')).toBe(true);
+    press();
+    expect(menu.hasAttribute('open')).toBe(false);
+    // As a transcript or a playlist is: a child of the player that carries `open`.
+    const panel = document.createElement('test-open-panel');
+    panel.setAttribute('open', '');
+    player.append(panel);
+    press();
+    expect(panel.hasAttribute('open')).toBe(false);
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(player.media.paused).toBe(true);
+    // Nothing is open any more: the next click plays.
+    press();
+    await once(player.media, 'play');
+  });
+
   /** A mouse on the video: the press, then the click the browser sends after it. */
   function clickPicture(player: MatteboxPlayerElement): void {
     const video = player.querySelector('video') as HTMLVideoElement;
@@ -935,6 +1265,46 @@ describe('a tap on the picture', () => {
     );
     video.click();
     await once(player.media, 'play');
+  });
+
+  /** A mouse on the video: the press, then the click the browser sends after it. */
+  function click(player: MatteboxPlayerElement): void {
+    const video = player.querySelector('video') as HTMLVideoElement;
+    video.dispatchEvent(
+      new PointerEvent('pointerdown', { bubbles: true, composed: true, pointerType: 'mouse' }),
+    );
+    video.click();
+  }
+
+  it('shows and hides the bar on a mouse click under click-shows, and never plays or pauses', async () => {
+    const player = await ready();
+    bar(player)?.setAttribute('click-shows', '');
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    await player.media.play();
+    vi.advanceTimersByTime(IDLE_MS);
+    expect(idle(player)).toBe(true);
+
+    click(player);
+    expect(idle(player)).toBe(false);
+    expect(player.media.paused).toBe(false);
+    click(player);
+    expect(idle(player)).toBe(true);
+    expect(player.media.paused).toBe(false);
+    // A tap keeps its own rule, with or without the attribute.
+    tap(player);
+    expect(idle(player)).toBe(false);
+    tap(player);
+    expect(idle(player)).toBe(true);
+    expect(player.media.paused).toBe(false);
+  });
+
+  it('plays and pauses on a click under click-shows during a cast, since the bar stays', async () => {
+    const player = await ready();
+    bar(player)?.setAttribute('click-shows', '');
+    player.setAttribute('casting', 'test');
+    click(player);
+    await once(player.media, 'play');
+    expect(idle(player)).toBe(false);
   });
 });
 
@@ -1032,6 +1402,24 @@ describe('the default composition', () => {
         expect(svg.getAttribute('part')).toBe('icon');
       }
     }
+  });
+
+  it("has the icon slots the guide's table of controls gives each element", () => {
+    const rows = GUIDE.split('\n')
+      .map((line) => line.split('|').map((cell) => cell.trim()))
+      .filter((cells) => /^`mbx-[a-z-]+`$/.test(cells[1] ?? '') && cells.length === 7);
+    // Every control of the table, from the bar to the title.
+    expect(rows.length).toBeGreaterThan(25);
+    const wrong: string[] = [];
+    for (const cells of rows) {
+      const tag = (cells[1] as string).slice(1, -1);
+      const given = [...(cells[4] as string).matchAll(/`([a-z-]+)`/g)].map((match) => match[1]);
+      const node = document.createElement(tag);
+      const slots = [...(node.shadowRoot?.querySelectorAll('slot[name^="icon"]') ?? [])];
+      const has = slots.map((slot) => slot.getAttribute('name'));
+      if (given.sort().join() !== has.sort().join()) wrong.push(`${tag}: ${given} for ${has}`);
+    }
+    expect(wrong).toEqual([]);
   });
 });
 
@@ -1143,6 +1531,84 @@ describe('the volume slider', () => {
     volume.setAttribute('label', 'Volum');
     expect(knob.getAttribute('aria-label')).toBe('Volum');
   });
+
+  it('turns on its vertical axis with orientation: the pointer is read from the foot, and the fill rises from it', async () => {
+    const player = await custom();
+    const volume = control(player, 'mbx-volume-slider');
+    volume.setAttribute('orientation', 'vertical');
+    const knob = volume.shadowRoot?.querySelector('[role="slider"]') as HTMLElement;
+    const part = (name: string) => inside(volume, name).getBoundingClientRect();
+    expect(knob.getAttribute('aria-orientation')).toBe('vertical');
+    inner(control(player, 'mbx-mute-button')).focus();
+    await expect.poll(() => part('rail').width).toBeGreaterThan(20);
+    const rail = part('rail');
+    expect(rail.height).toBeGreaterThan(rail.width);
+    const at = (fraction: number) => ({
+      bubbles: true,
+      button: 0,
+      // Off the middle: the horizontal position says nothing.
+      clientX: rail.left + 2,
+      clientY: rail.bottom - rail.height * fraction,
+    });
+    knob.dispatchEvent(new PointerEvent('pointerdown', at(0.25)));
+    await once(player.media, 'volumechange');
+    expect(player.media.volume).toBeCloseTo(0.25, 2);
+    knob.dispatchEvent(new PointerEvent('pointerup', at(0.75)));
+    await once(player.media, 'volumechange');
+    expect(player.media.volume).toBeCloseTo(0.75, 2);
+    const fill = part('fill');
+    expect(Math.round(fill.bottom)).toBe(Math.round(part('track').bottom));
+    expect(fill.height).toBeCloseTo(rail.height * 0.75, 0);
+    const thumb = part('thumb');
+    expect(thumb.top + thumb.height / 2).toBeCloseTo(rail.bottom - rail.height * 0.75, 0);
+    expect(thumb.left + thumb.width / 2).toBeCloseTo(rail.left + rail.width / 2, 0);
+
+    // Back on the horizontal axis, nothing of the vertical one is left.
+    volume.removeAttribute('orientation');
+    expect(knob.hasAttribute('aria-orientation')).toBe(false);
+    await expect.poll(() => part('rail').width).toBeGreaterThan(40);
+    expect(part('fill').width).toBeCloseTo(part('rail').width * 0.75, 0);
+    expect(Math.round(part('fill').height)).toBe(Math.round(part('track').height));
+  });
+
+  it('keeps the keys of a slider when vertical, and a right-to-left page flips nothing', async () => {
+    document.documentElement.dir = 'rtl';
+    try {
+      const player = await custom();
+      const volume = control(player, 'mbx-volume-slider');
+      volume.setAttribute('orientation', 'vertical');
+      const knob = volume.shadowRoot?.querySelector('[role="slider"]') as HTMLElement;
+      const keyed = async (key: string): Promise<number> => {
+        press(knob, key);
+        await once(player.media, 'volumechange');
+        return player.media.volume;
+      };
+      expect(await keyed('Home')).toBe(0);
+      expect(await keyed('ArrowUp')).toBeCloseTo(0.05, 5);
+      expect(await keyed('ArrowRight')).toBeCloseTo(0.1, 5);
+      expect(await keyed('ArrowDown')).toBeCloseTo(0.05, 5);
+      expect(await keyed('ArrowLeft')).toBe(0);
+      expect(await keyed('PageUp')).toBeCloseTo(0.2, 5);
+      expect(await keyed('End')).toBe(1);
+
+      // The foot is still the quiet end.
+      inner(control(player, 'mbx-mute-button')).focus();
+      const rail = () => inside(volume, 'rail').getBoundingClientRect();
+      await expect.poll(() => rail().width).toBeGreaterThan(20);
+      knob.dispatchEvent(
+        new PointerEvent('pointerdown', {
+          bubbles: true,
+          button: 0,
+          clientX: rail().left,
+          clientY: rail().bottom - rail().height * 0.25,
+        }),
+      );
+      await once(player.media, 'volumechange');
+      expect(player.media.volume).toBeCloseTo(0.25, 2);
+    } finally {
+      document.documentElement.removeAttribute('dir');
+    }
+  });
 });
 
 describe('the volume group', () => {
@@ -1186,6 +1652,113 @@ describe('the volume group', () => {
     group.append(own);
     bar(player)?.append(group);
     expect([...group.children]).toEqual([own]);
+  });
+
+  it('opens a vertical slider upward from its top edge, as wide as the group, and folds it to nothing', async () => {
+    const player = await custom();
+    const group = control(player, 'mbx-volume');
+    const slider = control(player, 'mbx-volume-slider');
+    const mute = inner(control(player, 'mbx-mute-button'));
+    const tip = () => getComputedStyle(mute, '::after').display;
+    expect(tip()).toBe('block');
+    slider.setAttribute('orientation', 'vertical');
+    await expect.poll(() => slider.getBoundingClientRect().width).toBe(0);
+    mute.focus();
+    await expect.poll(() => slider.getBoundingClientRect().width).toBeGreaterThan(20);
+    const box = group.getBoundingClientRect();
+    const up = slider.getBoundingClientRect();
+    // No gap between the two: the pointer never leaves the group on its way up.
+    expect(Math.round(up.bottom)).toBe(Math.round(box.top));
+    expect([up.left, up.width].map(Math.round)).toEqual([box.left, box.width].map(Math.round));
+    expect(up.height).toBeGreaterThan(up.width);
+    // The slider takes no room in the row.
+    expect(Math.round(box.width)).toBe(Math.round(mute.getBoundingClientRect().width));
+    // The mute button's name would show where the slider opens.
+    expect(group.hasAttribute('vertical')).toBe(true);
+    expect(tip()).toBe('none');
+    mute.blur();
+    await expect.poll(() => slider.getBoundingClientRect().width).toBe(0);
+
+    // Along the row again, with the tooltip back.
+    slider.removeAttribute('orientation');
+    mute.focus();
+    await expect.poll(() => slider.getBoundingClientRect().width).toBeGreaterThan(40);
+    expect(group.hasAttribute('vertical')).toBe(false);
+    expect(tip()).toBe('block');
+    expect(slider.style.maxHeight).toBe('');
+  });
+
+  it('keeps a vertical slider open while the pointer goes from the mute button up to it', async () => {
+    const player = await custom();
+    const group = control(player, 'mbx-volume');
+    const slider = control(player, 'mbx-volume-slider');
+    slider.setAttribute('orientation', 'vertical');
+    const wide = () => slider.getBoundingClientRect().width;
+    // Folded, nothing over the mute button takes the pointer.
+    const box = group.getBoundingClientRect();
+    expect(group.contains(document.elementFromPoint(box.left + box.width / 2, box.top - 20))).toBe(
+      false,
+    );
+    await userEvent.hover(control(player, 'mbx-mute-button'));
+    await expect.poll(wide).toBeGreaterThan(20);
+    // The slider is the element just over the group's top edge.
+    expect(document.elementFromPoint(box.left + box.width / 2, box.top - 1)).toBe(slider);
+    await userEvent.hover(slider);
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    expect(group.matches(':hover')).toBe(true);
+    expect(wide()).toBeGreaterThan(20);
+    expect(getComputedStyle(slider).opacity).toBe('1');
+    await userEvent.hover(playButton(player));
+    await expect.poll(wide).toBe(0);
+  });
+
+  it('holds a vertical slider open from a finger on the group until a press outside it', async () => {
+    const player = await custom();
+    const group = control(player, 'mbx-volume');
+    const slider = control(player, 'mbx-volume-slider');
+    const mute = inner(control(player, 'mbx-mute-button'));
+    const wide = () => slider.getBoundingClientRect().width;
+    const touch = (target: EventTarget, pointerType = 'touch'): void => {
+      target.dispatchEvent(
+        new PointerEvent('pointerdown', { bubbles: true, composed: true, pointerType }),
+      );
+    };
+    // Along the row a finger holds nothing: the slider folds as it always did.
+    touch(mute);
+    await new Promise((resolve) => setTimeout(resolve, 250));
+    expect(wide()).toBe(0);
+    touch(document.body);
+
+    slider.setAttribute('orientation', 'vertical');
+    touch(mute);
+    expect(group.hasAttribute('touch')).toBe(true);
+    await expect.poll(wide).toBeGreaterThan(20);
+    // A press on the slider itself is inside the group.
+    touch(slider);
+    expect(wide()).toBeGreaterThan(20);
+    touch(document.body);
+    expect(group.hasAttribute('touch')).toBe(false);
+    await expect.poll(wide).toBe(0);
+    // A mouse holds nothing either: its hover does.
+    touch(mute, 'mouse');
+    expect(group.hasAttribute('touch')).toBe(false);
+  });
+
+  it('keeps a vertical slider under the top of a short player', async () => {
+    const player = await custom();
+    const slider = control(player, 'mbx-volume-slider');
+    slider.setAttribute('orientation', 'vertical');
+    const mute = inner(control(player, 'mbx-mute-button'));
+    mute.focus();
+    await expect.poll(() => slider.getBoundingClientRect().width).toBeGreaterThan(20);
+    expect(Math.round(slider.getBoundingClientRect().height)).toBe(96);
+    mute.blur();
+    player.style.height = '120px';
+    await laidOut();
+    mute.focus();
+    await expect.poll(() => slider.getBoundingClientRect().height).toBeLessThan(96);
+    expect(slider.getBoundingClientRect().height).toBeGreaterThan(30);
+    expect(slider.getBoundingClientRect().top).toBeGreaterThan(player.getBoundingClientRect().top);
   });
 });
 
@@ -1501,6 +2074,16 @@ describe('the start button', () => {
     const start = control(player, 'mbx-start-button');
     start.setAttribute('label-play', 'Reproduir');
     expect(inner(start).getAttribute('aria-label')).toBe('Reproduir');
+  });
+
+  it('draws its plate under the glyph, and none with --mbx-start-plate: none', async () => {
+    const player = await ready();
+    const button = inner(control(player, 'mbx-start-button'));
+    const plate = (): CSSStyleDeclaration => getComputedStyle(button, '::before');
+    expect(plate().display).toBe('block');
+    expect(plate().backgroundColor).toBe('rgb(28, 28, 32)');
+    player.style.setProperty('--mbx-start-plate', 'none');
+    expect(plate().display).toBe('none');
   });
 });
 
@@ -2102,6 +2685,55 @@ describe('the seek bar', () => {
     element.setAttribute('label-of', '{current} de {duration}');
     expect(knob(element).getAttribute('aria-label')).toBe('Cerca');
     expect(knob(element).getAttribute('aria-valuetext')).toBe('0:00 de 0:10');
+  });
+
+  /** A rule of the page, so a hit test finds the preview: it takes no pointer of its own. */
+  function hittable(rules = ''): void {
+    const style = document.createElement('style');
+    style.textContent = `mbx-seek-bar::part(preview) { pointer-events: auto; } ${rules}`;
+    document.body.append(style);
+  }
+
+  it('draws its preview over the buttons, where their row sits over the seek row', async () => {
+    const player = await loaded();
+    hittable('mbx-control-bar::part(buttons-row) { order: -1; }');
+    const element = control(player, 'mbx-seek-bar');
+    const play = inner(playButton(player)).getBoundingClientRect();
+    const rail = inside(element, 'rail').getBoundingClientRect();
+    const x = play.left + play.width / 2;
+    hover(element, (x - rail.left) / rail.width);
+    const tip = inside(element, 'preview').getBoundingClientRect();
+    // A point in the preview and in the play button at once.
+    const y = tip.top + tip.height / 2;
+    expect(y).toBeGreaterThan(play.top);
+    expect(y).toBeLessThan(play.bottom);
+    expect(document.elementFromPoint(x, y)).toBe(element);
+  });
+
+  it('keeps its preview under an open menu', async () => {
+    const player = await loaded();
+    // Inside the viewport, where a hit test answers, and still with a popup.
+    player.setAttribute('layout', 'regular');
+    player.style.width = `${window.innerWidth - 20}px`;
+    await laidOut();
+    hittable();
+    const element = control(player, 'mbx-seek-bar');
+    const menu = control(player, 'mbx-speed-menu');
+    inner(menu).click();
+    await expect.poll(() => popup(menu).hidden).toBe(false);
+    const list = popup(menu).getBoundingClientRect();
+    const rail = inside(element, 'rail').getBoundingClientRect();
+    // The pointer at the popup's edge: the preview crosses it.
+    hover(element, (list.left - rail.left) / rail.width);
+    const tip = inside(element, 'preview').getBoundingClientRect();
+    const from = Math.max(tip.left, list.left);
+    const to = Math.min(tip.right, list.right);
+    expect(to - from).toBeGreaterThan(4);
+    const x = (from + to) / 2;
+    const y = tip.top + tip.height / 2;
+    expect(y).toBeGreaterThan(list.top);
+    expect(y).toBeLessThan(list.bottom);
+    expect(document.elementFromPoint(x, y)).toBe(menu);
   });
 });
 
@@ -2715,6 +3347,101 @@ function rowName(item: HTMLElement | undefined): string | undefined {
     .map((node) => node.textContent)
     .join('');
 }
+
+describe('the colour tokens', () => {
+  const FOCUS = 'rgb(1, 2, 3)';
+
+  /** What holds focus in the composition: a button, a slider, a menu item and the picture. */
+  async function focusable(player: MatteboxPlayerElement): Promise<HTMLElement[]> {
+    const menu = control(player, 'mbx-speed-menu');
+    inner(menu).click();
+    await expect.poll(() => popup(menu).hidden).toBe(false);
+    return [
+      inner(playButton(player)),
+      knob(control(player, 'mbx-seek-bar')),
+      knob(control(player, 'mbx-volume-slider')),
+      items(menu)[0] as HTMLElement,
+      inner(control(player, 'mbx-live-button')),
+    ];
+  }
+
+  it('draw every focus ring in the accent, and in --mbx-focus once the page sets it', async () => {
+    // A live session, so the live button is there to take the focus.
+    const player = await session({ live: liveApi(8), bufferGoal: 2 });
+    const nodes = await focusable(player);
+    const stage = player.shadowRoot?.querySelector('[part~="stage"]') as HTMLElement;
+    const ring = (node: HTMLElement): string => {
+      node.focus();
+      expect(node.matches(':focus')).toBe(true);
+      return getComputedStyle(node).outlineColor;
+    };
+    for (const node of nodes) expect(ring(node)).toBe('rgb(224, 84, 60)');
+    player.focus();
+    expect(getComputedStyle(stage).outlineColor).toBe('rgb(224, 84, 60)');
+    player.style.setProperty('--mbx-focus', FOCUS);
+    for (const node of nodes) expect(ring(node)).toBe(FOCUS);
+    player.focus();
+    expect(getComputedStyle(stage).outlineColor).toBe(FOCUS);
+    // The accent is still the fill of the sliders.
+    const fill = inside(control(player, 'mbx-seek-bar'), 'fill');
+    expect(getComputedStyle(fill).backgroundColor).toBe('rgb(224, 84, 60)');
+  });
+
+  /** The colours a light theme changes, each by the part that draws it. */
+  async function grounds(player: MatteboxPlayerElement): Promise<Record<string, string>> {
+    const menu = control(player, 'mbx-speed-menu');
+    if (popup(menu).hidden) inner(menu).click();
+    await expect.poll(() => popup(menu).hidden).toBe(false);
+    const seek = control(player, 'mbx-seek-bar');
+    const of = (node: Element | null | undefined): CSSStyleDeclaration =>
+      getComputedStyle(node as Element);
+    return {
+      popup: of(popup(menu)).backgroundColor,
+      checked: of(menu.shadowRoot?.querySelector('[part~="checked"]')).backgroundColor,
+      rule: of(inside(menu, 'title')).borderBottomColor,
+      track: of(inside(seek, 'track')).backgroundColor,
+      volume: of(inside(control(player, 'mbx-volume-slider'), 'track')).backgroundColor,
+      buffered: of(inside(seek, 'buffered-range')).backgroundColor,
+    };
+  }
+
+  it('keep the colours of a dark picture while the page sets none', async () => {
+    const player = await ready();
+    expect(await grounds(player)).toEqual({
+      popup: 'rgba(28, 28, 32, 0.95)',
+      checked: 'rgba(255, 255, 255, 0.08)',
+      rule: 'rgba(255, 255, 255, 0.12)',
+      track: 'rgba(255, 255, 255, 0.35)',
+      volume: 'rgba(255, 255, 255, 0.35)',
+      buffered: 'rgba(255, 255, 255, 0.3)',
+    });
+    player.setAttribute('layout', 'compact');
+    const menu = control(player, 'mbx-speed-menu');
+    await expect.poll(() => menu.getAttribute('layout')).toBe('compact');
+    expect(getComputedStyle(popup(menu)).backgroundColor).toBe('rgb(28, 28, 32)');
+  });
+
+  it('take the popup, the track, the tint and the line of a light theme from the player', async () => {
+    const player = await ready();
+    player.style.setProperty('--mbx-popup', 'rgb(255, 255, 255)');
+    player.style.setProperty('--mbx-track', 'rgb(220, 217, 209)');
+    player.style.setProperty('--mbx-tint', 'rgba(23, 23, 26, 0.07)');
+    player.style.setProperty('--mbx-line', 'rgba(23, 23, 26, 0.1)');
+    expect(await grounds(player)).toEqual({
+      popup: 'rgb(255, 255, 255)',
+      checked: 'rgba(23, 23, 26, 0.07)',
+      rule: 'rgba(23, 23, 26, 0.1)',
+      track: 'rgb(220, 217, 209)',
+      volume: 'rgb(220, 217, 209)',
+      buffered: 'rgba(23, 23, 26, 0.07)',
+    });
+    // The sheet of a compact player has the popup's ground.
+    player.setAttribute('layout', 'compact');
+    const menu = control(player, 'mbx-speed-menu');
+    await expect.poll(() => menu.getAttribute('layout')).toBe('compact');
+    expect(getComputedStyle(popup(menu)).backgroundColor).toBe('rgb(255, 255, 255)');
+  });
+});
 
 describe('the quality menu', () => {
   it('names what plays in the Auto row, and stops once a quality is pinned', async () => {
@@ -3360,6 +4087,111 @@ describe('a long menu', () => {
   });
 });
 
+describe('a menu and the room its player has', () => {
+  /** Sound alone, by the rule the guide gives: the video takes no room. */
+  function soundAlone(player: MatteboxPlayerElement): void {
+    player.media.style.aspectRatio = 'auto';
+    player.media.style.height = '0';
+  }
+
+  /** A player of one row: no picture, no seek row, and the bar in flow as the whole of it. */
+  async function oneRow(): Promise<[MatteboxPlayerElement, HTMLElement]> {
+    const player = await ready(10);
+    soundAlone(player);
+    const root = bar(player) as HTMLElement;
+    for (const node of root.querySelectorAll('[slot="seek"]')) node.remove();
+    root.style.position = 'static';
+    root.style.padding = '4px';
+    await laidOut();
+    expect(player.getBoundingClientRect().height).toBeLessThan(60);
+    return [player, control(player, 'mbx-speed-menu')];
+  }
+
+  const view = (): number => document.documentElement.clientHeight;
+
+  it('opens in the box of a player whose video has no height', async () => {
+    const player = await ready(10);
+    soundAlone(player);
+    player.style.height = '420px';
+    const menu = control(player, 'mbx-speed-menu');
+    inner(menu).click();
+    await expect.poll(() => popup(menu).hidden).toBe(false);
+    const list = popup(menu).getBoundingClientRect();
+    // Every row shows: the room is the box's, from its top to the button.
+    expect(popup(menu).scrollHeight).toBe(popup(menu).clientHeight);
+    expect(list.height).toBeGreaterThan(200);
+    expect(list.top).toBeGreaterThanOrEqual(player.getBoundingClientRect().top);
+    expect(list.bottom).toBeLessThanOrEqual(inner(menu).getBoundingClientRect().top);
+  });
+
+  it('opens over the page from a player of one row, below it or above, and fits the viewport', async () => {
+    const [player, menu] = await oneRow();
+    const button = inner(menu);
+    // At the top of the page there is room below alone.
+    button.click();
+    await expect.poll(() => popup(menu).hidden).toBe(false);
+    let list = popup(menu).getBoundingClientRect();
+    expect(list.height).toBeGreaterThan(200);
+    expect(list.top).toBeGreaterThanOrEqual(button.getBoundingClientRect().bottom);
+    expect(list.bottom).toBeLessThanOrEqual(view());
+    expect(list.left).toBeGreaterThanOrEqual(0);
+    expect(menu.shadowRoot?.querySelector<HTMLElement>('[part~="backdrop"]')?.hidden).toBe(true);
+    button.click();
+
+    // At the foot of the viewport it opens above.
+    player.style.marginTop = `${view() - player.getBoundingClientRect().bottom}px`;
+    await laidOut();
+    button.click();
+    await expect.poll(() => popup(menu).hidden).toBe(false);
+    list = popup(menu).getBoundingClientRect();
+    expect(list.height).toBeGreaterThan(200);
+    expect(list.bottom).toBeLessThanOrEqual(button.getBoundingClientRect().top);
+    expect(list.top).toBeGreaterThanOrEqual(0);
+    button.click();
+
+    // The page's maximum still holds.
+    player.style.setProperty('--mbx-menu-max-height', '120px');
+    button.click();
+    await expect.poll(() => popup(menu).hidden).toBe(false);
+    expect(popup(menu).getBoundingClientRect().height).toBeLessThanOrEqual(120);
+  });
+
+  it('opens the sheet of a compact player of one row over the page, as wide as the player', async () => {
+    const [player, menu] = await oneRow();
+    player.setAttribute('layout', 'compact');
+    await expect.poll(() => menu.getAttribute('layout')).toBe('compact');
+    inner(menu).click();
+    await expect.poll(() => popup(menu).hidden).toBe(false);
+    const list = popup(menu).getBoundingClientRect();
+    const box = player.getBoundingClientRect();
+    expect(list.height).toBeGreaterThan(200);
+    expect([list.left, list.width].map(Math.round)).toEqual([box.left, box.width].map(Math.round));
+    expect(list.top).toBeGreaterThanOrEqual(inner(menu).getBoundingClientRect().bottom);
+    expect(list.bottom).toBeLessThanOrEqual(view());
+    // Nothing of the player is left to dim, and the first row is still the way back.
+    expect(menu.shadowRoot?.querySelector<HTMLElement>('[part~="backdrop"]')?.hidden).toBe(true);
+    const back = items(menu)[0];
+    expect(back?.getAttribute('part')?.split(' ')).toContain('back-item');
+    back?.click();
+    expect(popup(menu).hidden).toBe(true);
+  });
+
+  it('still shows in the drawer of a compact player of one row', async () => {
+    const [player, menu] = await oneRow();
+    player.setAttribute('layout', 'compact');
+    player.setAttribute('drawer', '');
+    await expect.poll(() => menu.getAttribute('layout')).toBe('compact');
+    inner(menu).click();
+    const dialog = menu.shadowRoot?.querySelector<HTMLDialogElement>('dialog[part~="drawer"]');
+    expect(dialog?.open).toBe(true);
+    expect(popup(menu).parentElement).toBe(dialog);
+    expect(popup(menu).style.maxHeight).toBe('');
+    expect(Math.round(popup(menu).getBoundingClientRect().bottom)).toBe(view());
+    await userEvent.keyboard('{Escape}');
+    expect(popup(menu).hidden).toBe(true);
+  });
+});
+
 describe('a menu on a compact player', () => {
   it('is a sheet at the foot of the player, over the controls', async () => {
     const player = await ready(10);
@@ -3723,6 +4555,49 @@ describe('the speed menu', () => {
     player.media.playbackRate = 3;
     await once(player.media, 'ratechange');
     expect(items(menu).map((item) => item.value)).toEqual(['1', '2', '4', '3']);
+  });
+
+  it('holds the rate in force in its value part, in the words of its row, for a page to show', async () => {
+    const player = await ready(10);
+    const menu = control(player, 'mbx-speed-menu');
+    const value = inside(menu, 'value');
+    const checked = () =>
+      items(menu).find((item) => item.getAttribute('aria-checked') === 'true')?.textContent;
+    expect(inner(menu).contains(value)).toBe(true);
+    expect(value.textContent).toBe('Normal');
+    // Not displayed until a rule of the page displays it.
+    expect(getComputedStyle(value).display).toBe('none');
+    const style = document.createElement('style');
+    style.textContent = 'mbx-speed-menu::part(value) { display: block; }';
+    document.body.append(style);
+    expect(getComputedStyle(value).display).toBe('block');
+
+    // A choice in the menu, then a rate from script that the menu does not list.
+    items(menu)
+      .find((item) => item.value === '1.5')
+      ?.click();
+    await once(player.media, 'ratechange');
+    expect(value.textContent).toBe('1.5×');
+    player.media.playbackRate = 3;
+    await once(player.media, 'ratechange');
+    expect(value.textContent).toBe('3×');
+    expect(value.textContent).toBe(checked());
+
+    // The word for one: the page's, else the language's.
+    player.media.playbackRate = 1;
+    await once(player.media, 'ratechange');
+    menu.setAttribute('label-normal', '1×');
+    expect(value.textContent).toBe('1×');
+    menu.removeAttribute('label-normal');
+    const languages = { ar, ca, de, es, fr, hi, it: italian, ja, ko, pt, zh };
+    for (const [language, words] of Object.entries(languages)) {
+      MatteboxPlayerElement.addLocale(language, words);
+      player.setAttribute('lang', language);
+      await expect.poll(() => value.textContent).toBe(words.speedNormal);
+      expect(value.textContent).toBe(checked());
+      // The name is the menu's alone, so the rate is not said after it.
+      expect(inner(menu).getAttribute('aria-label')).toBe(words.speed);
+    }
   });
 });
 
@@ -4429,6 +5304,27 @@ describe('the settings menu', () => {
       expect(detail.textContent).toBe(name);
       expect(detail.scrollWidth > detail.clientWidth).toBe(cut);
     }
+  });
+
+  it('opens over the page from a player of one row, as any menu does, and its pages with it', async () => {
+    const [player, settings] = await folded(tracksEngine(tracks));
+    player.media.style.aspectRatio = 'auto';
+    player.media.style.height = '0';
+    (bar(player) as HTMLElement).style.position = 'static';
+    await laidOut();
+    expect(player.getBoundingClientRect().height).toBeLessThan(150);
+    inner(settings).click();
+    await expect.poll(() => popup(settings).hidden).toBe(false);
+    const under = (): void => {
+      const list = popup(settings).getBoundingClientRect();
+      expect(list.height).toBeGreaterThan(96);
+      expect(list.top).toBeGreaterThanOrEqual(inner(settings).getBoundingClientRect().bottom);
+      expect(list.bottom).toBeLessThanOrEqual(document.documentElement.clientHeight);
+    };
+    under();
+    row(settings, 'speed').click();
+    expect(texts(settings).slice(0, 2)).toEqual(['Playback speed', '0.5×']);
+    under();
   });
 
   it("opens a menu's page with a Back, keeps it open on a choice, and shows the choice on the link", async () => {

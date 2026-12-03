@@ -121,9 +121,10 @@ them:
 | `--mbx-line`    | The rules and the scrollbar  | `rgba(255, 255, 255, 0.16)` | `rgba(28, 28, 32, 0.16)`  |
 | `--mbx-mark`    | The matched text of a search | `rgba(243, 237, 228, 0.3)`  | `rgba(224, 84, 60, 0.28)` |
 
-`--mbx-radius` and `--mbx-font` apply too. Inside the player, `--mbx-tint`,
-`--mbx-line` and `--mbx-mark` are read from the player when you set them there. The
-parts have the same names inside and outside.
+`--mbx-radius`, `--mbx-font` and `--mbx-focus` apply too. Inside the
+player, `--mbx-tint`, `--mbx-line` and `--mbx-mark` are read from the player
+when you set them there, and `--mbx-popup` is the ground. The parts have the
+same names inside and outside.
 
 ## Availability by source
 

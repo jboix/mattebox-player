@@ -12,7 +12,10 @@
  *   The opposite arrow returns to where the last move came from, so down
  *   then up lands where it started.
  * - On a slider, left and right stay the slider's: they seek or set the
- *   volume. Up and down move focus.
+ *   volume. Up and down move focus. A vertical slider, which carries
+ *   `aria-orientation="vertical"`, keeps up and down instead, and left and
+ *   right move focus. With no control on that side, focus goes to the
+ *   control under the slider, the button it opened from.
  * - Inside an element that carries `open`, a menu, every arrow and Enter
  *   stay the menu's.
  * - While the player carries `idle`, or after the pointer moved, the first
@@ -141,19 +144,32 @@ export class MbxSpatialNav extends Component {
       return;
     }
     const slider = current.getAttribute('role') === 'slider';
-    if (slider && (direction === 'left' || direction === 'right')) {
+    const upright = current.getAttribute('aria-orientation') === 'vertical';
+    // A slider keeps the arrows along its own axis.
+    if (slider && upright === (direction === 'up' || direction === 'down')) {
       if (name !== event.key) this.again(event, name);
       return;
     }
     const list = candidates(player).filter((element) => element !== current);
     const back = this.move;
-    const next =
+    const rect = current.getBoundingClientRect();
+    // A vertical slider stands on its row, and its foot touches the row's
+    // top: without the foot, the row is under it and not beside it.
+    const body = upright ? new DOMRect(rect.x, rect.y, rect.width, rect.height - 2) : rect;
+    let next =
       back !== null &&
       back.to === current &&
       back.direction === OPPOSITE[direction] &&
       list.includes(back.from)
         ? back.from
-        : nearest(current.getBoundingClientRect(), list, direction);
+        : nearest(body, list, direction);
+    let way = direction;
+    // Nothing beside a vertical slider: focus goes down to the row, and up
+    // from there comes back.
+    if (next === null && upright) {
+      way = 'down';
+      next = nearest(rect, list, way);
+    }
     event.preventDefault();
     if (next === null) {
       this.dispatchEvent(
@@ -161,7 +177,7 @@ export class MbxSpatialNav extends Component {
       );
       return;
     }
-    this.move = { from: current, to: next, direction };
+    this.move = { from: current, to: next, direction: way };
     next.focus();
   }
 

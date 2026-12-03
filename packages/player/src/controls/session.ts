@@ -34,7 +34,10 @@ export function span(video: HTMLVideoElement, engine: Mattebox | null): Span {
   const on = live(engine) !== undefined;
   const own = on ? (engine?.stats.snapshot().live?.span ?? null) : null;
   if (own !== null && own.end > own.start) return own;
-  return window(video.duration, spans(video.seekable), on);
+  // The seekable range is read for a live stream alone. WebKit over
+  // GStreamer loses the duration of a file when `seekable` is read while
+  // the file loads, and VOD maps zero to the duration without it.
+  return window(video.duration, on ? spans(video.seekable) : [], on);
 }
 
 /** The goal each engine had outside a scan or a scrub. */
