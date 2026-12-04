@@ -1,6 +1,6 @@
 {
   "name": "@mattebox/player-subtitle-translation",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Subtitle translation in <mattebox-player>: the browser's Translator API translates the subtitles on the device, into a language the stream does not have.",
   "author": "Josep Boix Requesens",
   "repository": {
