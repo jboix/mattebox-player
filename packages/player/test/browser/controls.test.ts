@@ -2594,6 +2594,149 @@ describe('the seek bar', () => {
     expect(player.media.paused).toBe(true);
   });
 
+  it('keeps a position that arrives while the seek the drag wrote is in flight', async () => {
+    const player = await ready(10);
+    const seeks = slowSeeks(player.media);
+    const element = control(player, 'mbx-seek-bar');
+    // The clock stands still, so the wait for the seek never runs out.
+    vi.useFakeTimers({ toFake: ['performance'] });
+    pointer(element, 'pointerdown', 0.2);
+    await nextFrame();
+    expect(seeks.writes).toHaveLength(1);
+    expect(seeks.writes[0]).toBeCloseTo(2, 3);
+    pointer(element, 'pointermove', 0.4);
+    await nextFrame();
+    pointer(element, 'pointermove', 0.6);
+    await nextFrame();
+    await nextFrame();
+    // A write here would restart the seek to 2 before it showed its picture.
+    expect(seeks.writes).toHaveLength(1);
+    // The thumb follows the pointer meanwhile.
+    expect(inside(element, 'fill').style.width).toBe('60%');
+  });
+
+  it('writes the newest kept position when the seek ends', async () => {
+    const player = await ready(10);
+    const seeks = slowSeeks(player.media);
+    const element = control(player, 'mbx-seek-bar');
+    vi.useFakeTimers({ toFake: ['performance'] });
+    pointer(element, 'pointerdown', 0.2);
+    await nextFrame();
+    pointer(element, 'pointermove', 0.4);
+    pointer(element, 'pointermove', 0.6);
+    await nextFrame();
+    expect(seeks.writes).toHaveLength(1);
+    seeks.end();
+    // Written in the `seeked` event, not a frame later. 4 was never written:
+    // 6 replaced it while the seek to 2 was in flight.
+    expect(seeks.writes).toHaveLength(2);
+    expect(seeks.writes[1]).toBeCloseTo(6, 3);
+    await nextFrame();
+    expect(seeks.writes).toHaveLength(2);
+  });
+
+  it('writes nothing at the end of a seek when the pointer is back where the video is', async () => {
+    const player = await ready(10);
+    const seeks = slowSeeks(player.media);
+    const element = control(player, 'mbx-seek-bar');
+    vi.useFakeTimers({ toFake: ['performance'] });
+    pointer(element, 'pointerdown', 0.2);
+    await nextFrame();
+    pointer(element, 'pointermove', 0.4);
+    await nextFrame();
+    pointer(element, 'pointermove', 0.2);
+    await nextFrame();
+    seeks.end();
+    await nextFrame();
+    expect(seeks.writes).toHaveLength(1);
+  });
+
+  it('writes one position a frame while no seek is in flight', async () => {
+    const player = await ready(10);
+    const seeks = slowSeeks(player.media);
+    const element = control(player, 'mbx-seek-bar');
+    pointer(element, 'pointerdown', 0.2);
+    await nextFrame();
+    seeks.end();
+    pointer(element, 'pointermove', 0.4);
+    pointer(element, 'pointermove', 0.5);
+    await nextFrame();
+    expect(seeks.writes).toHaveLength(2);
+    expect(seeks.writes[1]).toBeCloseTo(5, 3);
+    seeks.end();
+    pointer(element, 'pointermove', 0.7);
+    await nextFrame();
+    expect(seeks.writes).toHaveLength(3);
+    expect(seeks.writes[2]).toBeCloseTo(7, 3);
+  });
+
+  it('writes the newest position once a seek has not ended for half a second', async () => {
+    const player = await ready(10);
+    const seeks = slowSeeks(player.media);
+    const element = control(player, 'mbx-seek-bar');
+    vi.useFakeTimers({ toFake: ['performance'] });
+    pointer(element, 'pointerdown', 0.2);
+    await nextFrame();
+    pointer(element, 'pointermove', 0.4);
+    await nextFrame();
+    vi.advanceTimersByTime(499);
+    await nextFrame();
+    expect(seeks.writes).toHaveLength(1);
+    // The pointer rests: no new position arrives, and the kept one still goes out.
+    vi.advanceTimersByTime(1);
+    await nextFrame();
+    expect(seeks.writes).toHaveLength(2);
+    expect(seeks.writes[1]).toBeCloseTo(4, 3);
+    // The wait starts again at that write.
+    pointer(element, 'pointermove', 0.6);
+    vi.advanceTimersByTime(499);
+    await nextFrame();
+    expect(seeks.writes).toHaveLength(2);
+    vi.advanceTimersByTime(1);
+    await nextFrame();
+    expect(seeks.writes).toHaveLength(3);
+    expect(seeks.writes[2]).toBeCloseTo(6, 3);
+  });
+
+  it('seeks to the released position whatever seek is in flight, and stays paused for the drag', async () => {
+    const player = await ready(10);
+    await player.media.play();
+    const seeks = slowSeeks(player.media);
+    const element = control(player, 'mbx-seek-bar');
+    vi.useFakeTimers({ toFake: ['performance'] });
+    pointer(element, 'pointerdown', 0.2);
+    await nextFrame();
+    pointer(element, 'pointermove', 0.4);
+    await nextFrame();
+    // The pause is the drag's, as before: a kept position changes nothing of it.
+    expect(player.media.paused).toBe(true);
+    expect(player.getAttribute('scrubbing')).toBe('playing');
+    pointer(element, 'pointerup', 0.6, 0);
+    // Written at the release, while the seek to 2 is in flight.
+    expect(seeks.writes).toHaveLength(2);
+    expect(seeks.writes[1]).toBeCloseTo(6, 3);
+    await expect.poll(() => player.media.paused).toBe(false);
+    expect(player.hasAttribute('scrubbing')).toBe(false);
+    // The position the drag kept is dropped: the seek ends and nothing follows it.
+    seeks.end();
+    await nextFrame();
+    expect(seeks.writes).toHaveLength(2);
+  });
+
+  it('seeks at the release to a position the drag kept and never wrote', async () => {
+    const player = await ready(10);
+    const seeks = slowSeeks(player.media);
+    const element = control(player, 'mbx-seek-bar');
+    vi.useFakeTimers({ toFake: ['performance'] });
+    pointer(element, 'pointerdown', 0.2);
+    await nextFrame();
+    pointer(element, 'pointermove', 0.4);
+    await nextFrame();
+    pointer(element, 'pointerup', 0.4, 0);
+    expect(seeks.writes).toHaveLength(2);
+    expect(seeks.writes[1]).toBeCloseTo(4, 3);
+  });
+
   it('lets the thumb go on a move with no button held, when the pointerup never reached it', async () => {
     const player = await ready(10);
     const element = control(player, 'mbx-seek-bar');
@@ -3012,6 +3155,45 @@ function trickApi(
     },
     frameAt: () => Promise.resolve(frame),
     previews: frame !== null,
+  };
+}
+
+/** One animation frame: what the seek bar queued before the call has run. */
+function nextFrame(): Promise<void> {
+  return new Promise((resolve) => {
+    requestAnimationFrame(() => {
+      resolve();
+    });
+  });
+}
+
+/**
+ * Makes every seek of `video` stay in flight until the test ends it, the
+ * way a seek waits for its segment. The fake video ends a seek in the same
+ * task and never reads as `seeking`. `writes` lists every `currentTime`
+ * written.
+ */
+function slowSeeks(video: HTMLVideoElement): { readonly writes: number[]; end(): void } {
+  let time = video.currentTime;
+  let seeking = false;
+  const writes: number[] = [];
+  Object.defineProperty(video, 'seeking', { configurable: true, get: () => seeking });
+  Object.defineProperty(video, 'currentTime', {
+    configurable: true,
+    get: () => time,
+    set: (value: number) => {
+      time = value;
+      seeking = true;
+      writes.push(value);
+      video.dispatchEvent(new Event('seeking'));
+    },
+  });
+  return {
+    writes,
+    end(): void {
+      seeking = false;
+      video.dispatchEvent(new Event('seeked'));
+    },
   };
 }
 

@@ -1335,9 +1335,10 @@ track, WebCodecs, and clear fMP4. A tile comes from `engine.thumbnails`.
 A drag on the seek bar scrubs when the session has an I-frame track. The
 video pauses and shows the I-frame at each position, and the release seeks
 there. `scrub="false"` on the seek bar turns this off. Without scrubbing,
-the video pauses and seeks as the pointer moves, and
-the release resumes playback if it was playing. Thumbnail tiles never drive a drag:
-they are previews, not frames of the video.
+the video pauses and seeks as the pointer moves. A position that arrives
+during a seek waits for the seek to end, for half a second at most. The
+release seeks to its own position and resumes playback if it was playing.
+Thumbnail tiles never drive a drag: they are previews, not frames of the video.
 
 `<mbx-scan-button>` shows only with an I-frame track. Place one of each
 direction around the play button:

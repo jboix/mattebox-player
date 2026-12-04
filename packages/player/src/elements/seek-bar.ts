@@ -20,10 +20,11 @@
  * (`engine.trick.available`), the drag scrubs: the video pauses and shows
  * the I-frame at every position, and the release seeks there. See the
  * engine guide's trick play chapter. `scrub="false"` turns this off.
- * Otherwise the video pauses, `currentTime` is written at most once per
- * frame, so the bar never fights a slow seek, and the release resumes
- * playback if it was playing. Thumbnail tiles never drive a drag: they are
- * previews, not frames of the video.
+ * Otherwise the video pauses and the drag seeks, one seek at a time: a
+ * position that arrives during a seek is kept, and the newest one is
+ * written when the seek ends. The release seeks to its own position and
+ * resumes playback if it was playing. Thumbnail tiles never drive a drag:
+ * they are previews, not frames of the video.
  *
  * The preview above the pointer carries the time and a picture of that
  * time from the sources `preview` names, in order of preference: `frames`
@@ -88,6 +89,9 @@ const REPEAT_GAP_MS = 400;
 const MOVES_PER_STEP = 8;
 /** ...up to this many steps a move. */
 const MAX_STEPS = 12;
+
+/** A seek of the drag gets this long to end before a newer position replaces it. */
+const SEEK_WAIT_MS = 500;
 
 /** The keys that cancel a target: Escape, and Back as a remote sends it. */
 const CANCEL_KEYS = ['Escape', 'GoBack', 'BrowserBack'];
@@ -186,8 +190,10 @@ export class MbxSeekBar extends Component {
   declare private divided: string;
   declare private list: Chapter[];
   declare private pending: number | null;
-  /** The last time a frame wrote during the drag, so the release does not seek there again. */
+  /** The last time the drag wrote, so the release does not seek there again. */
   declare private written: number | null;
+  /** When the drag wrote it, on the `performance.now()` clock. */
+  declare private since: number;
   declare private frame: number;
 
   constructor() {
@@ -195,6 +201,7 @@ export class MbxSeekBar extends Component {
     this.range = EMPTY;
     this.pending = null;
     this.written = null;
+    this.since = 0;
     this.frame = 0;
     this.divided = '';
     this.list = [];
@@ -451,8 +458,8 @@ export class MbxSeekBar extends Component {
     if (video === undefined) return;
     this.bar.set(value, this.say(value));
     if (!this.bar.dragging()) {
-      // The release, or a key: written now, and it supersedes whatever a
-      // frame queued during the drag was about to write.
+      // The release, or a key: written now, whatever seek is in flight, and
+      // it supersedes the position the drag kept for the next write.
       this.pending = null;
       if (this.drag !== 'none') this.settle(value);
       else video.currentTime = value;
@@ -467,20 +474,42 @@ export class MbxSeekBar extends Component {
       return;
     }
     this.pending = value;
+    this.queue();
+  }
+
+  /** Has the drag's newest position written in the next frame. */
+  private queue(): void {
     if (this.frame === 0) {
       this.frame = requestAnimationFrame(() => {
+        this.frame = 0;
         this.flush();
       });
     }
   }
 
+  /**
+   * Writes the drag's newest position, unless the seek the drag wrote
+   * before is still in flight. A write restarts the seek. A drag that wrote
+   * on every frame showed no picture where a seek takes longer than a
+   * frame, because no seek ever ended. The position is kept instead, and
+   * `seeked` writes it. Every frame looks again meanwhile, so a seek that
+   * has not ended after `SEEK_WAIT_MS` does not hold the drag.
+   */
   private flush(): void {
-    this.frame = 0;
     const video = this.player?.media;
-    if (this.pending === null || video === undefined) return;
-    video.currentTime = this.pending;
-    if (this.drag === 'seek') this.written = this.pending;
+    const value = this.pending;
+    if (value === null || video === undefined) return;
+    const now = performance.now();
+    if (video.seeking && now - this.since < SEEK_WAIT_MS) {
+      this.queue();
+      return;
+    }
     this.pending = null;
+    // The pointer is back where the video already is: nothing to seek to.
+    if (value === video.currentTime) return;
+    video.currentTime = value;
+    this.since = now;
+    if (this.drag === 'seek') this.written = value;
   }
 
   /** The width the page asked for through the token, or the default. */
@@ -686,6 +715,10 @@ export class MbxSeekBar extends Component {
       this.render();
     };
     this.listen(player.media, EVENTS, tick);
+    // The seek the drag wrote has ended: the position kept meanwhile goes out.
+    this.listen(player.media, ['seeked'], () => {
+      this.flush();
+    });
     this.keep(followChapters(player, tick));
     this.listen(player, ['markerschange', 'breakschange', 'spotschange'], tick);
     this.listen(player, ['sourcechange'], () => {

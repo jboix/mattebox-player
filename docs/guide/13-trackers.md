@@ -88,9 +88,9 @@ From there, a tracker listens to what it needs: the video's own events
 `sourcechange`, and the engine's namespaces, such as `engine.qoe` when the
 `qoe` stage is in the stack.
 
-- A drag on the seek bar pauses the video, seeks at each frame and plays
-  again at the release. The player carries `scrubbing` through the drag,
-  so a tracker skips those events and counts one seek.
+- A drag on the seek bar pauses the video, seeks as the pointer moves and
+  plays again at the release. The player carries `scrubbing` through the
+  drag, so a tracker skips those events and counts one seek.
 - A click on the seek bar seeks once.
 
 ## sessionId() and deviceId()

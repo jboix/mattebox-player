@@ -60,7 +60,7 @@ export function logTracker(
         target.addEventListener(name, fn);
         offs.push(() => target.removeEventListener(name, fn));
       };
-      // A drag on the seek bar pauses, seeks at each frame and resumes: the
+      // A drag on the seek bar pauses, seeks as the pointer moves and resumes: the
       // player carries `scrubbing` through it, with the state from before,
       // and the tracker counts the drag as one seek, from where it began to
       // where it settled, with no pause and no play.
