@@ -5,7 +5,7 @@
   <text x="44" y="176" font-family="-apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="26" font-weight="400" fill="#111114">Player alone</text>
   <text x="44" y="200" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="15" fill="#6b6b74">main · no stages</text>
   <rect x="480" y="150" width="420" height="54" fill="#f0f0f3"/>
-  <rect x="480" y="150" width="139.0" height="54" fill="#a1a1aa"/>
+  <rect x="480" y="150" width="139.1" height="54" fill="#a1a1aa"/>
   <text x="1056" y="186" text-anchor="end" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="26" font-weight="400" fill="#6b6b74">74.5 KB</text>
   <text x="44" y="260" font-family="-apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="26" font-weight="400" fill="#111114">+ HLS on demand</text>
   <text x="44" y="284" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="15" fill="#6b6b74">main · + hls-cmaf, abr</text>
@@ -20,13 +20,13 @@
   <text x="44" y="428" font-family="-apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="26" font-weight="400" fill="#111114">+ subtitles</text>
   <text x="44" y="452" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="15" fill="#6b6b74">main · + text-webvtt, text-webvtt-segmented</text>
   <rect x="480" y="402" width="420" height="54" fill="#f0f0f3"/>
-  <rect x="480" y="402" width="166.6" height="54" fill="#a1a1aa"/>
+  <rect x="480" y="402" width="166.7" height="54" fill="#a1a1aa"/>
   <text x="1056" y="438" text-anchor="end" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="26" font-weight="400" fill="#6b6b74">89.3 KB</text>
   <text x="44" y="512" font-family="-apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="26" font-weight="400" fill="#111114">+ live captions</text>
   <text x="44" y="536" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="15" fill="#6b6b74">main · + live-captions</text>
   <rect x="480" y="486" width="420" height="54" fill="#f0f0f3"/>
   <rect x="480" y="486" width="174.6" height="54" fill="#a1a1aa"/>
-  <text x="1056" y="522" text-anchor="end" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="26" font-weight="400" fill="#6b6b74">93.5 KB</text>
+  <text x="1056" y="522" text-anchor="end" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="26" font-weight="400" fill="#6b6b74">93.6 KB</text>
   <text x="44" y="596" font-family="-apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="26" font-weight="400" fill="#111114">+ Chromecast</text>
   <text x="44" y="620" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="15" fill="#6b6b74">main · + cast</text>
   <rect x="480" y="570" width="420" height="54" fill="#f0f0f3"/>
@@ -61,7 +61,7 @@
   <text x="44" y="1124" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="15" fill="#6b6b74">main · + every package</text>
   <rect x="480" y="1074" width="420" height="54" fill="#f0f0f3"/>
   <rect x="480" y="1074" width="391.7" height="54" fill="#a1a1aa"/>
-  <text x="1056" y="1110" text-anchor="end" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="26" font-weight="400" fill="#6b6b74">209.8 KB</text>
+  <text x="1056" y="1110" text-anchor="end" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="26" font-weight="400" fill="#6b6b74">209.9 KB</text>
   <line x1="480" y1="1176" x2="900" y2="1176" stroke="#d4d4d9" stroke-width="2"/>
   <line x1="480.0" y1="1176" x2="480.0" y2="1184" stroke="#d4d4d9" stroke-width="2"/>
   <text x="480.0" y="1208" text-anchor="middle" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="15" fill="#6b6b74">0</text>

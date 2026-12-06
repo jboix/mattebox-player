@@ -16,15 +16,18 @@
  * Reads happen on the events the video already fires; the live window has
  * no event of its own and moves with the clock, so `timeupdate` covers it.
  * While a pointer holds the thumb, the played layer follows the pointer.
- * The element carries `dragging` meanwhile. With an I-frame track
- * (`engine.trick.available`), the drag scrubs: the video pauses and shows
- * the I-frame at every position, and the release seeks there. See the
- * engine guide's trick play chapter. `scrub="false"` turns this off.
- * Otherwise the video pauses and the drag seeks, one seek at a time: a
- * position that arrives during a seek is kept, and the newest one is
- * written when the seek ends. The release seeks to its own position and
- * resumes playback if it was playing. Thumbnail tiles never drive a drag:
- * they are previews, not frames of the video.
+ * The element carries `dragging` meanwhile. The video pauses and the drag
+ * seeks, one seek at a time: a position that arrives during a seek is
+ * kept, and the newest one is written when the seek ends. The release
+ * seeks to its own position and resumes playback if it was playing.
+ *
+ * Under `scrub`, the drag scrubs where the session has an I-frame track
+ * (`engine.trick.available`): the video pauses and shows the I-frame at
+ * every position, and the release seeks there. See the engine guide's
+ * trick play chapter. The scrub is off without the attribute, because it
+ * needs a stream whose I-frames load fast. `scrub` and `scrub="on"` turn
+ * it on. `scrub="false"` and `scrub="off"` do not. Thumbnail tiles never
+ * drive a drag: they are previews, not frames of the video.
  *
  * The preview above the pointer carries the time and a picture of that
  * time from the sources `preview` names, in order of preference: `frames`
@@ -328,9 +331,12 @@ export class MbxSeekBar extends Component {
     return wall(this.player?.engine ?? null, time) ?? `-${format(this.range.end - time)}`;
   }
 
-  /** Scrubs when the session has an I-frame track and the page allows it; seeks otherwise. */
+  /** Scrubs when the page asks for it and the session has an I-frame track; seeks otherwise. */
   private dragStart(): void {
     const trick = optional(this.player?.engine ?? null).trick;
+    // The page asks with `scrub`. Any value asks, but `false` and `off`.
+    const asked = this.getAttribute('scrub');
+    const scrub = asked !== null && asked !== 'false' && asked !== 'off';
     this.dragged = null;
     // The pause below is the drag's, not the viewer's: the player says so,
     // with the state from before, which the play buttons keep showing.
@@ -341,7 +347,7 @@ export class MbxSeekBar extends Component {
       // out once, on the release.
       this.resume = false;
       this.drag = 'hold';
-    } else if (trick?.available === true && this.getAttribute('scrub') !== 'false') {
+    } else if (scrub && trick?.available === true) {
       trick.scrubStart();
       this.drag = 'scrub';
     } else {

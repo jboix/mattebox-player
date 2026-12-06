@@ -119,7 +119,7 @@ export const STREAMS: readonly StreamEntry[] = [
     label: 'Apple · advanced example (HLS, fMP4, I-frame playlists)',
     url: 'https://devstreaming-cdn.apple.com/videos/streaming/examples/img_bipbop_adv_example_fmp4/master.m3u8',
     tags: ['I-frames', 'frame previews', 'alternate audio', 'subtitles'],
-    note: 'an I-frame track: the seek bar scrubs, the preview decodes frames, the scan buttons show',
+    note: 'an I-frame track: the seek bar scrubs under scrub="on", the preview decodes frames, the scan buttons show',
   },
   {
     group: 'Tracks and chapters',
@@ -147,7 +147,7 @@ export const STREAMS: readonly StreamEntry[] = [
     label: 'Apple · advanced example (HLS, MPEG-TS, I-frame playlists)',
     url: 'https://devstreaming-cdn.apple.com/videos/streaming/examples/img_bipbop_adv_example_ts/master.m3u8',
     tags: ['I-frames', 'TS', 'alternate audio', 'subtitles'],
-    note: 'TS I-frames: the seek bar scrubs; the preview shows no decoded frame',
+    note: 'TS I-frames: the seek bar scrubs under scrub="on"; the preview shows no decoded frame',
   },
   {
     group: 'Seeking and previews',
@@ -160,7 +160,7 @@ export const STREAMS: readonly StreamEntry[] = [
     label: 'DASH-IF livesim · trick mode',
     url: 'https://livesim2.dashif.org/vod/testpic_2s/Manifest_trickmode.mpd',
     tags: ['I-frames', 'frame previews'],
-    note: 'a trick-mode AdaptationSet: the seek bar scrubs and the scan buttons show',
+    note: 'a trick-mode AdaptationSet: the seek bar scrubs under scrub="on" and the scan buttons show',
   },
   {
     group: 'Seeking and previews',

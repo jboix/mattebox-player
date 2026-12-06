@@ -684,7 +684,7 @@ const KNOB_DEFAULTS: Readonly<Record<string, string>> = {
   'saver-maximum': '500',
   'buffer-goal': '30',
   chapters: 'divided titles',
-  scrub: 'true',
+  scrub: 'off',
   preview: 'frames tiles',
   'key-mode': 'instant',
   'live-captions-language': '',
@@ -1447,7 +1447,11 @@ function loadPreferences(): void {
   }
   for (const k of knobInputs) {
     const value = prefs.knobs?.[k.dataset.knob as string];
-    if (typeof value === 'string') writeKnob(k, value);
+    // A list keeps its default when it no longer offers the saved value,
+    // such as `true` from when the scrub was on by default.
+    const offered =
+      !(k instanceof HTMLSelectElement) || [...k.options].some((o) => o.value === value);
+    if (typeof value === 'string' && offered) writeKnob(k, value);
   }
   for (const f of captionFlags) {
     const value = prefs.captions?.[f.dataset.caption as string];

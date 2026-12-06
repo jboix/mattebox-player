@@ -3212,10 +3212,11 @@ function pointer(element: HTMLElement, type: string, fraction: number, buttons =
 }
 
 describe('the seek bar over an I-frame track', () => {
-  it('scrubs through the engine while dragging, and ends the scrub where it lets go', async () => {
+  it('scrubs through the engine while dragging under scrub="on", and ends the scrub where it lets go', async () => {
     const trick = trickApi();
     const player = await session({ trick });
     const element = control(player, 'mbx-seek-bar');
+    element.setAttribute('scrub', 'on');
     pointer(element, 'pointerdown', 0.2);
     pointer(element, 'pointermove', 0.4);
     pointer(element, 'pointerup', 0.6, 0);
@@ -3226,22 +3227,93 @@ describe('the seek bar over an I-frame track', () => {
     const trick = trickApi();
     const player = await session({ trick });
     const element = control(player, 'mbx-seek-bar');
+    element.setAttribute('scrub', 'on');
     pointer(element, 'pointerdown', 0.3);
     knob(element).dispatchEvent(new PointerEvent('pointercancel', { bubbles: true }));
     await Promise.resolve();
     expect(trick.calls).toEqual(['start', 'to 3', 'end 3']);
   });
 
-  it('seeks instead under scrub="false"', async () => {
+  it('seeks, and asks the engine for no scrub, without the scrub attribute', async () => {
+    const trick = trickApi();
+    const player = await session({ trick });
+    await player.media.play();
+    const seeks = slowSeeks(player.media);
+    const element = control(player, 'mbx-seek-bar');
+    expect(element.hasAttribute('scrub')).toBe(false);
+    pointer(element, 'pointerdown', 0.2);
+    await nextFrame();
+    // The drag is a plain seek: it pauses the video and writes the position itself.
+    expect(player.media.paused).toBe(true);
+    expect(seeks.writes).toHaveLength(1);
+    expect(seeks.writes[0]).toBeCloseTo(2, 3);
+    pointer(element, 'pointerup', 0.6, 0);
+    expect(seeks.writes).toHaveLength(2);
+    expect(seeks.writes[1]).toBeCloseTo(6, 3);
+    expect(trick.calls).toEqual([]);
+    await expect.poll(() => player.media.paused).toBe(false);
+  });
+
+  it.each([
+    ['scrub', ''],
+    ['scrub="on"', 'on'],
+    ['scrub="true"', 'true'],
+    ['scrub="scrub"', 'scrub'],
+  ])('scrubs under %s', async (_markup, value) => {
+    const trick = trickApi();
+    const player = await session({ trick });
+    const seeks = slowSeeks(player.media);
+    const element = control(player, 'mbx-seek-bar');
+    element.setAttribute('scrub', value);
+    pointer(element, 'pointerdown', 0.2);
+    pointer(element, 'pointerup', 0.6, 0);
+    expect(trick.calls).toEqual(['start', 'to 2', 'end 6']);
+    // The engine seeks during a scrub: the bar writes no position of its own.
+    await nextFrame();
+    expect(seeks.writes).toEqual([]);
+  });
+
+  it.each(['false', 'off'])('seeks instead under scrub="%s"', async (value) => {
     const trick = trickApi();
     const player = await session({ trick });
     const element = control(player, 'mbx-seek-bar');
-    element.setAttribute('scrub', 'false');
+    element.setAttribute('scrub', value);
     pointer(element, 'pointerdown', 0.2);
     pointer(element, 'pointerup', 0.6, 0);
     expect(trick.calls).toEqual([]);
     await once(player.media, 'seeked');
     expect(player.media.currentTime).toBeCloseTo(6, 0);
+  });
+
+  it('seeks without an I-frame track, also under scrub="on"', async () => {
+    const player = await ready(10);
+    const element = control(player, 'mbx-seek-bar');
+    element.setAttribute('scrub', 'on');
+    pointer(element, 'pointerdown', 0.2);
+    pointer(element, 'pointerup', 0.6, 0);
+    await once(player.media, 'seeked');
+    expect(player.media.currentTime).toBeCloseTo(6, 0);
+  });
+
+  it('reads the scrub attribute at each drag, so a change applies to the next one', async () => {
+    const trick = trickApi();
+    const player = await session({ trick });
+    const element = control(player, 'mbx-seek-bar');
+    const drag = (): string[] => {
+      trick.calls.length = 0;
+      pointer(element, 'pointerdown', 0.2);
+      pointer(element, 'pointerup', 0.6, 0);
+      return [...trick.calls];
+    };
+    expect(drag()).toEqual([]);
+    element.setAttribute('scrub', 'on');
+    expect(drag()).toEqual(['start', 'to 2', 'end 6']);
+    element.setAttribute('scrub', 'false');
+    expect(drag()).toEqual([]);
+    element.setAttribute('scrub', '');
+    expect(drag()).toEqual(['start', 'to 2', 'end 6']);
+    element.removeAttribute('scrub');
+    expect(drag()).toEqual([]);
   });
 
   it('prefers the tile under preview="tiles frames", and decodes a frame where there is none', async () => {

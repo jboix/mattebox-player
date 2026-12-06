@@ -195,6 +195,26 @@ it('the chapters menu is in the bar, and the seek bar knob writes chapters="none
   await expect.poll(() => accessibleName($('mbx-chapters-menu', bar()))).toBe('Capítols');
 });
 
+it('the scrub knob starts off, and on it writes scrub="on" on the seek bar and in the markup', async () => {
+  const first = await mount({ row: 'none' });
+  const knob = () => first.$<HTMLSelectElement>('[data-knob="scrub"]');
+  const seekBar = () => first.$('mbx-seek-bar', first.bar());
+  expect(knob().value).toBe('off');
+  expect(seekBar().hasAttribute('scrub')).toBe(false);
+  expect(first.$('#markup').textContent).toContain('<mbx-seek-bar></mbx-seek-bar>');
+  await userEvent.selectOptions(knob(), 'on');
+  expect(seekBar().getAttribute('scrub')).toBe('on');
+  expect(first.$('#markup').textContent).toContain('<mbx-seek-bar scrub="on"></mbx-seek-bar>');
+  await userEvent.selectOptions(knob(), 'off');
+  expect(seekBar().hasAttribute('scrub')).toBe(false);
+  expect(first.$('#markup').textContent).toContain('<mbx-seek-bar></mbx-seek-bar>');
+  // A visit from when the scrub was on by default saved `true`: the knob starts off all the same.
+  localStorage.setItem('mattebox.demo.options', JSON.stringify({ knobs: { scrub: 'true' } }));
+  const { $, bar } = await first.remount();
+  expect($<HTMLSelectElement>('[data-knob="scrub"]').value).toBe('off');
+  expect($('mbx-seek-bar', bar()).hasAttribute('scrub')).toBe(false);
+});
+
 it('the Data saver tick writes saver on the quality menu, and the markup follows the level and the caps', async () => {
   const { $, bar, player } = await mount({ row: 'none' });
   const menu = () => $('mbx-quality-menu', bar());
