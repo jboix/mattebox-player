@@ -33,7 +33,7 @@ npm run verify    # everything CI checks
 demo's sources, in Chromium, Firefox and WebKit. CI runs it on every pull
 request and nightly, `verify` does not.
 
-Requirements: Node 24 or later (see `.nvmrc`) and npm. The workspace uses npm
+Requirements: Node 26.13 or later (see `.nvmrc`) and npm. The workspace uses npm
 workspaces; `package-lock.json` is the one lockfile.
 
 ## Layout
