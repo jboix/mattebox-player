@@ -48,6 +48,6 @@
     "release:ci": "semantic-release"
   },
   "peerDependencies": {
-    "mattebox": "^0.21.3"
+    "mattebox": "^0.21.4"
   }
 }
