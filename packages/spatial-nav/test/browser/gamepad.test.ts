@@ -119,8 +119,14 @@ const BAR = `
       <mbx-speed-menu></mbx-speed-menu>
       <mbx-subtitles-menu></mbx-subtitles-menu>`;
 
-/** A player with the spatial navigation, the gamepad and its bubble. */
-async function rig(extra = ''): Promise<MatteboxPlayerElement> {
+/**
+ * A player with the spatial navigation, the gamepad and its bubble.
+ * `before` runs on the player before it has a source.
+ */
+async function rig(
+  extra = '',
+  before?: (player: MatteboxPlayerElement) => void,
+): Promise<MatteboxPlayerElement> {
   const player = new MatteboxPlayerElement({ handlers: [nativeHandler()] });
   player.setAttribute('controls', 'custom');
   player.setAttribute('muted', '');
@@ -134,6 +140,7 @@ async function rig(extra = ''): Promise<MatteboxPlayerElement> {
   // Until `canplay`, not `loadedmetadata` alone: WebKit ends a seek at 0 when it is made before
   // the load's own events were dispatched, although `readyState` already reads as loaded.
   const playable = once(player.media, 'canplay');
+  before?.(player);
   player.setAttribute('src', silence(30));
   await once(player.media, 'loadedmetadata');
   await playable;
@@ -292,13 +299,17 @@ describe('<mbx-gamepad>', () => {
   });
 
   it('goes to the next and previous chapter with the shoulders', async () => {
-    const player = await rig();
-    const track = player.media.addTextTrack('chapters');
-    track.addCue(new VTTCue(0, 10, 'One'));
-    track.addCue(new VTTCue(10, 20, 'Two'));
-    track.addCue(new VTTCue(20, 30, 'Three'));
-    // A disabled track lists no cues; the player hides it on its own a little later.
-    track.mode = 'hidden';
+    // The cues are there before the source. WebKit ends a seek at 0 when it
+    // starts shortly after a cue became active at the position, and the
+    // first cue is active as soon as it is added to a loaded video.
+    const player = await rig('', (player) => {
+      const track = player.media.addTextTrack('chapters');
+      track.addCue(new VTTCue(0, 10, 'One'));
+      track.addCue(new VTTCue(10, 20, 'Two'));
+      track.addCue(new VTTCue(20, 30, 'Three'));
+      // A disabled track lists no cues; the player hides it on its own a little later.
+      track.mode = 'hidden';
+    });
     const pad = plug();
     // Each press waits until its seek is done: at the time, and no longer
     // seeking. WebKit reads 0 while a seek is pending, so a press during the
