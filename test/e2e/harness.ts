@@ -1,14 +1,23 @@
 /**
- * The demo page, mounted inside the test page. `mount` puts the demo's own
+ * A demo page, mounted inside the test page. `mount` puts the page's own
  * markup in the document, runs the head's inline theme script, and imports a
  * fresh instance of the demo's script, so every test starts on the page a
  * visitor gets. The options replace the query string the hosted page reads.
  */
 import type { MatteboxPlayerElement } from '@mattebox/player';
-import html from '../../demo/index.html?raw';
+import index from '../../demo/index.html?raw';
+import tv from '../../demo/tv.html?raw';
 import '../../demo/src/style.css';
 
+/** The demo pages a test mounts: the markup, and the script it loads. */
+const PAGES = {
+  index: { html: index, script: 'main' },
+  tv: { html: tv, script: 'tv' },
+} as const;
+
 export interface MountOptions {
+  /** The page to mount: the element's own by default. */
+  readonly page?: keyof typeof PAGES;
   /**
    * What plays on arrival: the demo's `?row=` query. `none` waits for a
    * choice, so nothing from the internet is in flight under a test.
@@ -39,8 +48,6 @@ export function accessibleName(element: Element): string {
   return element.shadowRoot?.querySelector('button')?.getAttribute('aria-label') ?? '';
 }
 
-const page = new DOMParser().parseFromString(html, 'text/html');
-
 /** One import per mount: the demo's script runs on import, and holds the page's state. */
 let mounts = 0;
 
@@ -60,6 +67,8 @@ function query<T extends Element>(selector: string, root: ParentNode): T {
 }
 
 async function load(options: MountOptions): Promise<Demo> {
+  const { html, script: entry } = PAGES[options.page ?? 'index'];
+  const page = new DOMParser().parseFromString(html, 'text/html');
   document.body.replaceChildren(
     ...[...page.body.children]
       .filter((child) => !(child instanceof HTMLScriptElement))
@@ -83,7 +92,7 @@ async function load(options: MountOptions): Promise<Demo> {
   history.replaceState(history.state, '', url);
   try {
     mounts += 1;
-    await import(/* @vite-ignore */ `/demo/src/main.ts?mount=${mounts}`);
+    await import(/* @vite-ignore */ `/demo/src/${entry}.ts?mount=${mounts}`);
   } finally {
     history.replaceState(history.state, '', before);
   }
@@ -112,5 +121,6 @@ export async function mount(options: MountOptions = {}): Promise<Demo> {
 export function unmount(): void {
   document.body.replaceChildren();
   document.documentElement.removeAttribute('data-theme');
+  document.documentElement.removeAttribute('data-panel');
   localStorage.clear();
 }

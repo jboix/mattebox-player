@@ -12,6 +12,7 @@ import { setChildren } from './dom.js';
 import '@mattebox/player-360';
 import logoUrl from '../../docs/logo.svg';
 import { srgssr } from './connectors/srgssr.js';
+import { wirePanel } from './panel.js';
 import { wireTheme } from './theme.js';
 
 for (const img of document.querySelectorAll<HTMLImageElement>('img.logo')) img.src = logoUrl;
@@ -211,4 +212,5 @@ byId<HTMLButtonElement>('copy-code').addEventListener('click', () => {
   void navigator.clipboard?.writeText(code.textContent ?? '');
 });
 
+wirePanel(byId<HTMLButtonElement>('panel-toggle'));
 wireTheme(byId<HTMLButtonElement>('theme-toggle'));

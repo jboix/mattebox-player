@@ -127,7 +127,7 @@ export default defineConfig({
     // The hosted demo is lowered to the same target as the packages' default
     // build, so a deployment exercises what users ship.
     target: 'es2015',
-    // Four pages: the element, the playlist, the reels feed, and the ads.
+    // One entry per page, in the order of the tabs.
     rollupOptions: {
       input: {
         main: fileURLToPath(new URL('index.html', import.meta.url)),
@@ -135,6 +135,7 @@ export default defineConfig({
         reels: fileURLToPath(new URL('reels.html', import.meta.url)),
         ads: fileURLToPath(new URL('ads.html', import.meta.url)),
         view360: fileURLToPath(new URL('360.html', import.meta.url)),
+        tv: fileURLToPath(new URL('tv.html', import.meta.url)),
       },
     },
   },

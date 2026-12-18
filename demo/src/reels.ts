@@ -22,6 +22,7 @@ import { createPlaylist } from '@mattebox/player-playlist';
 import logoUrl from '../../docs/logo.svg';
 import { srgssr } from './connectors/srgssr.js';
 import { eventLog } from './event-log.js';
+import { wirePanel } from './panel.js';
 import { REELS } from './reel-list.js';
 import { wireTheme } from './theme.js';
 
@@ -52,6 +53,7 @@ const medians = {
   network: byId<HTMLElement>('median-network'),
 };
 
+wirePanel(byId<HTMLButtonElement>('panel-toggle'));
 wireTheme(byId<HTMLButtonElement>('theme-toggle'));
 
 // A long feed makes more requests than the browser's default of 250 entries.

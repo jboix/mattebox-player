@@ -38,6 +38,7 @@ import { CONNECTORS, DEMO_CONNECTORS } from './connectors/index.js';
 import { eventLog } from './event-log.js';
 import { LANGUAGES, registerLanguages, WORD_PACKAGES } from './languages.js';
 import { logTracker } from './log-tracker.js';
+import { wirePanel } from './panel.js';
 import { wireTheme } from './theme.js';
 
 // Before the first load reads the options: every player on the page gets the
@@ -725,35 +726,6 @@ function defaults(): void {
  */
 const SETUPS: Readonly<Record<string, () => void>> = {
   default: () => undefined,
-  // What a remote needs: focus moved by the arrows, scanning, and a seek bar
-  // that aims before it seeks. A TV has no volume, picture in picture or
-  // fullscreen of its own to offer.
-  tv: () => {
-    enabled.clear();
-    for (const name of [
-      'current-time',
-      'seek-bar',
-      'duration',
-      'live',
-      'scan-back',
-      'play',
-      'scan-forward',
-      'chapters',
-      'subtitles',
-      'audio',
-      'video',
-      'quality',
-      'transcript',
-    ]) {
-      enabled.add(name);
-    }
-    for (const screen of screens) {
-      if (screen.dataset.screen === 'spatial-nav') screen.checked = true;
-    }
-    setKnob('key-mode', 'preview');
-    setKnob('seek-step', '10');
-    setKnob('idle-ms', '5000');
-  },
   // One button for the menus a viewer opens now and then, as on YouTube.
   settings: () => {
     rows.settings = ['subtitles', 'audio', 'quality', 'speed'];
@@ -792,12 +764,6 @@ function readKnob(input: HTMLInputElement): string {
 function writeKnob(input: HTMLInputElement, value: string): void {
   if (input.type === 'checkbox') input.checked = value === 'on';
   else input.value = value;
-}
-
-/** Sets a knob's field. */
-function setKnob(name: string, value: string): void {
-  const input = knobInputs.find((k) => k.dataset.knob === name);
-  if (input !== undefined) writeKnob(input, value);
 }
 
 /** A knob's value, or null where it is empty or the default and needs no attribute. */
@@ -1464,11 +1430,10 @@ function loadPreferences(): void {
     language.value = prefs.language;
   }
   if (typeof prefs.castReceiver === 'string') castReceiver.value = prefs.castReceiver;
-  if (
-    typeof prefs.setup === 'string' &&
-    [...setupSelect.options].some((o) => o.value === prefs.setup)
-  ) {
-    setupSelect.value = prefs.setup;
+  if (typeof prefs.setup === 'string') {
+    // A setup the list no longer offers, such as the TV one, leaves its composition: Custom.
+    const offered = [...setupSelect.options].some((o) => o.value === prefs.setup);
+    setupSelect.value = offered ? prefs.setup : 'custom';
   }
 }
 
@@ -1638,6 +1603,7 @@ byId<HTMLButtonElement>('copy-markup').addEventListener('click', () => {
 
 // ---- the room ------------------------------------------------------------------
 
+wirePanel(byId<HTMLButtonElement>('panel-toggle'));
 wireTheme(byId<HTMLButtonElement>('theme-toggle'));
 
 loadPreferences();

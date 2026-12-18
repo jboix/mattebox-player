@@ -149,7 +149,7 @@ body {
 }
 
 .masthead h1 {
-  flex: 1;
+  flex: none;
   min-width: 0;
   margin: 0;
   font-family: var(--condensed);
@@ -160,6 +160,7 @@ body {
 }
 
 .chooser,
+.panel-toggle,
 .theme-toggle {
   flex: none;
   display: inline-flex;
@@ -173,7 +174,8 @@ body {
   margin-left: 0.5rem;
 }
 
-/* The room toggle is an icon alone, the size of the repository link beside it. */
+/* The toggles are icons alone, the size of the repository link beside them. */
+.panel-toggle,
 .theme-toggle {
   justify-content: center;
   width: 2rem;
@@ -181,13 +183,20 @@ body {
   padding: 0;
 }
 
+.panel-toggle svg,
 .theme-toggle svg {
   display: block;
   width: 1.1rem;
   height: 1.1rem;
 }
 
+/* The glyph's panel is filled while the panel shows. */
+:root[data-panel="closed"] .panel-fill {
+  opacity: 0;
+}
+
 .chooser:hover,
+.panel-toggle:hover,
 .theme-toggle:hover {
   color: var(--ink);
   border-color: var(--ink);
@@ -200,13 +209,17 @@ body {
   flex: none;
 }
 
-/* The other demo pages. On a wide screen their links sit in the masthead's
-   row. On a phone one button opens them as a list, so the row stays one row.
-   The list is a popover, which the wide layout draws in place. */
+/* The demo pages, as tabs on the masthead's lower edge, in one order on every
+   page. On a small screen one button opens them as a list, so the row stays
+   one row. The list is a popover, which the wide layout draws in place. */
 .pages {
-  flex: none;
+  flex: 1;
+  align-self: stretch;
   display: flex;
   align-items: center;
+  /* Over the masthead's padding, and its border. */
+  margin-top: -0.5rem;
+  margin-bottom: calc(-0.5rem - 1px);
 }
 
 .pages-toggle {
@@ -220,9 +233,9 @@ body {
   bottom: auto;
   left: auto;
   display: flex;
-  align-items: center;
+  align-items: stretch;
   width: auto;
-  height: auto;
+  height: 100%;
   margin: 0;
   padding: 0;
   overflow: visible;
@@ -230,22 +243,26 @@ body {
   background: none;
   color: inherit;
 }
-.pages-list > :not(:last-child) {
-  margin-right: calc(var(--step) * 1.5);
-}
 
 .page-link {
   flex: none;
-  padding: 0.4rem 0.8rem;
-  border: 1px solid var(--rule);
-  border-radius: 999px;
+  display: flex;
+  align-items: center;
+  padding: 3px 0.9rem 0;
+  border-bottom: 3px solid transparent;
   color: var(--ink-soft);
-  text-decoration: none;
+  font-family: var(--condensed);
+  font-size: 1.0625rem;
+  font-weight: 600;
   line-height: 1;
+  text-decoration: none;
 }
 .page-link:hover {
   color: var(--ink);
-  border-color: var(--ink);
+}
+.page-link[aria-current] {
+  color: var(--ink);
+  border-bottom-color: var(--accent);
 }
 
 /* The ads page's list of breaks, in the mono face. */
@@ -1191,6 +1208,63 @@ button:hover {
     display: none;
   }
 
+  /* The title takes the room the tabs leave. */
+  .masthead h1 {
+    flex: 1;
+  }
+
+  .pages {
+    flex: none;
+    margin-top: 0;
+    margin-bottom: 0;
+  }
+
+  /* The tabs fold into one button, and open as a list under the masthead. */
+  .pages-toggle {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2rem;
+    height: 2rem;
+    padding: 0;
+    color: var(--ink-soft);
+    background: transparent;
+  }
+
+  .pages-toggle svg {
+    display: block;
+    width: 1.1rem;
+    height: 1.1rem;
+    fill: currentColor;
+  }
+
+  .pages-list:not(:popover-open) {
+    display: none;
+  }
+
+  .pages-list:popover-open {
+    position: fixed;
+    top: 3.25rem;
+    right: var(--step);
+    bottom: auto;
+    height: auto;
+    left: auto;
+    flex-direction: column;
+    align-items: stretch;
+    padding: var(--step);
+    border: 1px solid var(--rule);
+    background: var(--panel);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
+  }
+  .pages-list:popover-open .page-link {
+    padding: 0.6rem 0.75rem;
+    border-bottom: 0;
+    border-left: 3px solid transparent;
+  }
+  .pages-list:popover-open .page-link[aria-current] {
+    border-left-color: var(--accent);
+  }
+
   #content-dialog {
     height: calc(100vh - 2rem);
   }
@@ -1200,7 +1274,49 @@ button:hover {
   }
 }
 
+/* The panel folded away: the player has the width, and the page scrolls as a
+   whole. A narrow screen does both already, and keeps its panel. */
+@media (min-width: 64.01rem) {
+  :root[data-panel="closed"],
+  :root[data-panel="closed"] body {
+    height: auto;
+  }
+
+  :root[data-panel="closed"] .masthead {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    background: var(--ground);
+  }
+
+  :root[data-panel="closed"] .rig {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "frame";
+  }
+
+  :root[data-panel="closed"] .frame {
+    overflow: visible;
+    padding-right: 0;
+  }
+
+  :root[data-panel="closed"] .flag-right {
+    display: none;
+  }
+
+  /* The feed has no height of its own: the window's, less the masthead and the rig's padding. */
+  :root[data-panel="closed"] .reels-stage {
+    height: calc(100vh - 6.5rem);
+  }
+}
+
+@media (max-width: 64rem) {
+  .panel-toggle {
+    display: none;
+  }
+}
+
 @media (prefers-reduced-motion: no-preference) {
+  .panel-toggle,
   .theme-toggle,
   .chooser,
   .segments button {
@@ -1412,47 +1528,6 @@ label[title] > span {
     text-overflow: ellipsis;
   }
 
-  /* The other pages fold into one button, and open as a list under the masthead. */
-  .pages-toggle {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 2rem;
-    height: 2rem;
-    padding: 0;
-    color: var(--ink-soft);
-    background: transparent;
-  }
-
-  .pages-toggle svg {
-    display: block;
-    width: 1.1rem;
-    height: 1.1rem;
-    fill: currentColor;
-  }
-
-  .pages-list:not(:popover-open) {
-    display: none;
-  }
-
-  .pages-list:popover-open {
-    position: fixed;
-    top: 3.25rem;
-    right: var(--step);
-    bottom: auto;
-    left: auto;
-    flex-direction: column;
-    align-items: stretch;
-    padding: var(--step);
-    border: 1px solid var(--rule);
-    background: var(--panel);
-    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
-  }
-  .pages-list:popover-open > :not(:last-child) {
-    margin-right: 0;
-    margin-bottom: 0.5rem;
-  }
-
   .rig {
     display: block;
     padding: 0 0 calc(var(--step) * 2);
@@ -1533,5 +1608,232 @@ label[title] > span {
     min-height: 0;
     border-top: 0;
     border-left: 1px solid var(--rule);
+  }
+}
+
+/* The TV page: a set, and the remote beside it. Both are dark in either room,
+   as the things are. */
+.room {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: calc(var(--step) * 2);
+  align-items: center;
+}
+
+/* The bezel, with its foot under it. */
+.tv {
+  position: relative;
+  margin-bottom: 1.25rem;
+  padding: 0.6rem 0.6rem 0.9rem;
+  background: #101013;
+  border: 1px solid #3a3a41;
+}
+.tv::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: -1.25rem;
+  width: 32%;
+  height: 1.25rem;
+  background: linear-gradient(#101013, #2b2b30);
+  transform: translateX(-50%) perspective(6rem) rotateX(35deg);
+  transform-origin: top;
+}
+
+.tv-screen {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+}
+.tv-player {
+  border: 0;
+}
+
+/* The application's films, over the foot of the picture and the player's bar. */
+.rail {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 3;
+  display: flex;
+  padding: 3rem 1rem 1rem;
+  background: linear-gradient(to top, #101013 70%, rgba(16, 16, 19, 0));
+}
+.rail[hidden] {
+  display: none;
+}
+
+.rail-card {
+  flex: 1 1 0;
+  min-width: 0;
+  max-width: 12rem;
+  padding: 0.4rem;
+  color: #aaa49a;
+  text-align: left;
+  background: #24242a;
+  border: 2px solid transparent;
+}
+.rail-card + .rail-card {
+  margin-left: 0.75rem;
+}
+.rail-card img {
+  display: block;
+  width: 100%;
+  height: 5.5rem;
+  object-fit: cover;
+}
+.rail-name {
+  display: block;
+  margin-top: 0.4rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* On a TV the focus is the only cursor, so every focus shows. */
+.rail-card:hover,
+.rail-card:focus {
+  color: #f3ede4;
+  border-color: #f3ede4;
+}
+.rail-card:focus {
+  outline: none;
+}
+.rail-card[aria-current] .rail-name::before {
+  content: "";
+  display: inline-block;
+  width: 0.5rem;
+  height: 0.5rem;
+  margin-right: 0.4rem;
+  background: #f08068;
+  border-radius: 50%;
+}
+
+.remote {
+  width: 11rem;
+  padding: 1.25rem 1rem 1.75rem;
+  background: linear-gradient(100deg, #2f2f35, #1c1c20);
+  border: 1px solid #3a3a41;
+  border-radius: 2rem;
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.35);
+  user-select: none;
+  touch-action: manipulation;
+}
+
+.remote-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.remote-row + .remote-row {
+  margin-top: 0.75rem;
+}
+
+.remote-label {
+  font: 500 0.75rem / 1 var(--mono);
+  color: #aaa49a;
+}
+
+.key {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.6rem;
+  height: 2.6rem;
+  padding: 0;
+  color: #f3ede4;
+  background: #3a3a41;
+  border: 1px solid #101013;
+  border-radius: 50%;
+}
+.remote svg {
+  display: block;
+  width: 1.25rem;
+  height: 1.25rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  pointer-events: none;
+}
+.remote svg.solid {
+  fill: currentColor;
+  stroke: none;
+}
+
+/* The five-way pad: a ring of four arrows around OK. */
+.pad {
+  position: relative;
+  width: 8.9rem;
+  height: 8.9rem;
+  margin: 1.25rem auto;
+  background: #3a3a41;
+  border: 1px solid #101013;
+  border-radius: 50%;
+}
+.pad .key {
+  position: absolute;
+  background: transparent;
+  border-color: transparent;
+}
+.pad .pad-up {
+  top: 0.1rem;
+  left: calc(50% - 1.3rem);
+}
+.pad .pad-down {
+  bottom: 0.1rem;
+  left: calc(50% - 1.3rem);
+}
+.pad .pad-left {
+  top: calc(50% - 1.3rem);
+  left: 0.1rem;
+}
+.pad .pad-right {
+  top: calc(50% - 1.3rem);
+  right: 0.1rem;
+}
+.pad .pad-ok {
+  top: calc(50% - 1.6rem);
+  left: calc(50% - 1.6rem);
+  width: 3.2rem;
+  height: 3.2rem;
+  background: #24242a;
+  border-color: #101013;
+}
+
+.key:hover,
+.pad .key:hover {
+  background: #4a4a52;
+}
+/* Held, or its key is down on the keyboard. */
+.key.pressed,
+.pad .key.pressed {
+  color: #1c1c20;
+  background: #f08068;
+}
+
+/* The remote goes under the set where the row is too narrow for both. */
+@media (max-width: 52rem) {
+  .room {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .remote {
+    margin: 0 auto;
+  }
+
+  .rail {
+    padding: 1.5rem 0.5rem 0.5rem;
+  }
+
+  .rail-card img {
+    height: 3rem;
+  }
+}
+
+@media (max-width: 40rem) {
+  /* The set and the remote are taller than a phone leaves free: they scroll with the page. */
+  .frame > section.room:first-child {
+    position: static;
   }
 }

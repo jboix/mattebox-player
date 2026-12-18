@@ -13,10 +13,11 @@
   />
   <link rel="stylesheet" href="/src/style.css" />
   <script>
-    // Before the first paint, so the page never flashes the other theme.
+    // Before the first paint, so the page never flashes the other theme, or a panel folded away.
     try {
       const theme = localStorage.getItem('mattebox.demo.theme');
       if (theme === 'light' || theme === 'dark') document.documentElement.dataset.theme = theme;
+      if (localStorage.getItem('mattebox.demo.panel') === 'closed') document.documentElement.dataset.panel = 'closed';
     } catch {}
   </script>
 </head>
@@ -24,21 +25,24 @@
   <header class="masthead">
     <a class="home" href="https://mattebox.ch/"><img class="logo" alt="Mattebox, the website"></a>
     <h1>Mattebox player</h1>
-    <button type="button" id="open-content" class="chooser">
-      <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12.8 12.8L17 17" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
-      <span>Load content</span>
-    </button>
     <nav class="pages" aria-label="Demo pages">
-      <button type="button" class="pages-toggle" popovertarget="pages-menu" aria-label="The other demo pages">
+      <button type="button" class="pages-toggle" popovertarget="pages-menu" aria-label="The demo pages">
         <svg viewBox="0 0 32 32" aria-hidden="true"><path fill-rule="evenodd" d="M4 13h24v14H4zM13.5 16v8l6.5-4zM7 8.5h18v2.5h-18zM10 4h12v2.5h-12z" /></svg>
       </button>
       <div id="pages-menu" class="pages-list" popover>
+        <a class="page-link" href="./" aria-current="page">Player</a>
         <a class="page-link" href="./playlist.html">Playlist</a>
         <a class="page-link" href="./reels.html">Reels</a>
         <a class="page-link" href="./ads.html">Ads</a>
         <a class="page-link" href="./360.html">360°</a>
+        <a class="page-link" href="./tv.html">TV</a>
       </div>
     </nav>
+    <button type="button" id="open-content" class="chooser">
+      <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12.8 12.8L17 17" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+      <span>Load content</span>
+    </button>
+    <button type="button" id="panel-toggle" class="panel-toggle" aria-controls="options"></button>
     <button type="button" id="theme-toggle" class="theme-toggle"></button>
     <a class="github" href="https://github.com/jboix/mattebox-player">
       <svg viewBox="0 0 16 16" role="img"><title>The repository on GitHub</title><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0 0 16 8c0-4.42-3.58-8-8-8z" /></svg>
@@ -128,11 +132,10 @@
         </div>
       </div>
 
-      <label class="field setup" title="A starting point for the whole composition: the controls, the screens and the knobs. Default is the demo&#x27;s own. TV adds the spatial navigation and the scan buttons, and makes the seek bar aim with a preview. Settings menu folds the subtitles, audio, quality and speed menus into one button. Any change after it makes it Custom.">
+      <label class="field setup" title="A starting point for the whole composition: the controls, the screens and the knobs. Default is the demo&#x27;s own. Settings menu folds the subtitles, audio, quality and speed menus into one button. Any change after it makes it Custom.">
         <span>Setup</span>
         <select id="setup">
           <option value="default">Default</option>
-          <option value="tv">TV</option>
           <option value="settings">Settings menu</option>
           <option value="custom" disabled>Custom</option>
         </select>
@@ -397,7 +400,7 @@
           <details>
             <summary><svg class="chevron" viewBox="0 0 12 8" aria-hidden="true"><path d="M1 1.5l5 5 5-5" /></svg><span class="section-title">Spatial navigation</span><code class="section-tag">mbx-spatial-nav</code><span class="changed" hidden></span></summary>
             <div class="section-body">
-              <p class="hint">From @mattebox/player-spatial-nav: the arrows move focus between the controls, as a TV remote does.</p>
+              <p class="hint">From @mattebox/player-spatial-nav: the arrows move focus between the controls, as a TV remote does. The <a href="./tv.html">TV page</a> puts a remote beside the player.</p>
             </div>
           </details>
           <label class="switch" title="Puts mbx-spatial-nav in the player, from @mattebox/player-spatial-nav: the arrows move focus between the controls, as a TV remote does."><input type="checkbox" data-screen="spatial-nav" aria-label="Spatial navigation" /></label>

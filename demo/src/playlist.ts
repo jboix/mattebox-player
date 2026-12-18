@@ -11,6 +11,7 @@ import { createPlaylist } from '@mattebox/player-playlist';
 import logoUrl from '../../docs/logo.svg';
 import { besideCss, followFullscreen } from './beside.js';
 import { eventLog } from './event-log.js';
+import { wirePanel } from './panel.js';
 import { wireTheme } from './theme.js';
 
 for (const img of document.querySelectorAll<HTMLImageElement>('img.logo')) img.src = logoUrl;
@@ -109,6 +110,7 @@ const log = eventLog(byId<HTMLElement>('log'), 'Events');
 const code = byId<HTMLPreElement>('code');
 const status = byId<HTMLElement>('status');
 
+wirePanel(byId<HTMLButtonElement>('panel-toggle'));
 wireTheme(byId<HTMLButtonElement>('theme-toggle'));
 
 /** Attribute names for an item's fields, as <mbx-playlist-item> reads them. */

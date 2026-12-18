@@ -11,6 +11,7 @@ import { ads, adsOf } from '@mattebox/player-ads';
 import logoUrl from '../../docs/logo.svg';
 import { setChildren } from './dom.js';
 import { eventLog } from './event-log.js';
+import { wirePanel } from './panel.js';
 import { wireTheme } from './theme.js';
 
 for (const img of document.querySelectorAll<HTMLImageElement>('img.logo')) img.src = logoUrl;
@@ -274,4 +275,5 @@ byId<HTMLButtonElement>('copy-code').addEventListener('click', () => {
   void navigator.clipboard?.writeText(code.textContent ?? '');
 });
 
+wirePanel(byId<HTMLButtonElement>('panel-toggle'));
 wireTheme(byId<HTMLButtonElement>('theme-toggle'));

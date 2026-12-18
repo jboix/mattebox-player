@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Mattebox TV demo</title>
+  <link rel="icon" type="image/svg+xml" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    rel="stylesheet"
+    href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600&family=Barlow:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap"
+  />
+  <link rel="stylesheet" href="/src/style.css" />
+  <script>
+    // Before the first paint, so the page never flashes the other theme, or a panel folded away.
+    try {
+      const theme = localStorage.getItem('mattebox.demo.theme');
+      if (theme === 'light' || theme === 'dark') document.documentElement.dataset.theme = theme;
+      if (localStorage.getItem('mattebox.demo.panel') === 'closed') document.documentElement.dataset.panel = 'closed';
+    } catch {}
+  </script>
+</head>
+<body>
+  <header class="masthead">
+    <a class="home" href="https://mattebox.ch/"><img class="logo" alt="Mattebox, the website"></a>
+    <h1>Mattebox player</h1>
+    <nav class="pages" aria-label="Demo pages">
+      <button type="button" class="pages-toggle" popovertarget="pages-menu" aria-label="The demo pages">
+        <svg viewBox="0 0 32 32" aria-hidden="true"><path fill-rule="evenodd" d="M4 13h24v14H4zM13.5 16v8l6.5-4zM7 8.5h18v2.5h-18zM10 4h12v2.5h-12z" /></svg>
+      </button>
+      <div id="pages-menu" class="pages-list" popover>
+        <a class="page-link" href="./">Player</a>
+        <a class="page-link" href="./playlist.html">Playlist</a>
+        <a class="page-link" href="./reels.html">Reels</a>
+        <a class="page-link" href="./ads.html">Ads</a>
+        <a class="page-link" href="./360.html">360°</a>
+        <a class="page-link" href="./tv.html" aria-current="page">TV</a>
+      </div>
+    </nav>
+    <button type="button" id="panel-toggle" class="panel-toggle" aria-controls="options"></button>
+    <button type="button" id="theme-toggle" class="theme-toggle"></button>
+  </header>
+
+  <main id="app" class="rig">
+    <div class="frame">
+      <section class="room" aria-label="TV">
+        <div class="tv">
+          <div id="screen" class="tv-screen">
+            <mattebox-player id="player" class="tv-player" controls="custom" autoplay muted>
+              <mbx-spatial-nav id="nav"></mbx-spatial-nav>
+              <mbx-gamepad></mbx-gamepad>
+              <mbx-gamepad-help></mbx-gamepad-help>
+              <mbx-title id="title"></mbx-title>
+              <mbx-start-button></mbx-start-button>
+              <mbx-marker-button></mbx-marker-button>
+              <mbx-error-screen></mbx-error-screen>
+              <mbx-spinner></mbx-spinner>
+              <mbx-control-bar idle-ms="5000" seek-step="10">
+                <mbx-current-time></mbx-current-time>
+                <mbx-seek-bar id="seek" step="10" key-mode="preview"></mbx-seek-bar>
+                <mbx-duration></mbx-duration>
+                <mbx-live-button></mbx-live-button>
+                <mbx-scan-button direction="backward"></mbx-scan-button>
+                <mbx-play-button></mbx-play-button>
+                <mbx-scan-button></mbx-scan-button>
+                <mbx-spacer></mbx-spacer>
+                <mbx-chapters-menu></mbx-chapters-menu>
+                <mbx-subtitles-menu></mbx-subtitles-menu>
+                <mbx-audio-menu></mbx-audio-menu>
+                <mbx-quality-menu></mbx-quality-menu>
+              </mbx-control-bar>
+            </mattebox-player>
+            <!-- The application's own row. navigateout brings focus here. -->
+            <nav id="rail" class="rail" aria-label="Films" hidden></nav>
+          </div>
+        </div>
+
+        <!-- Out of the tab order: the keyboard already sends these keys to the TV. -->
+        <section id="remote" class="remote" aria-label="Remote control">
+          <div class="remote-row">
+            <button type="button" tabindex="-1" class="key" data-key="GoBack" aria-label="Back" title="Back: GoBack. 10009 on Tizen, 461 on webOS. Escape on a keyboard."><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6L4 11l5 5M4 11h10a5 5 0 0 1 0 10h-3" /></svg></button>
+            <button type="button" tabindex="-1" class="key" data-volume="mute" aria-label="Mute" title="Mute. A TV keeps this key for itself: here it mutes the video."><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L12 19V5L7.5 9.5zM16 9.5l5 5M21 9.5l-5 5" /></svg></button>
+          </div>
+          <div class="pad">
+            <button type="button" tabindex="-1" class="key pad-up" data-key="ArrowUp" aria-label="Up" title="Up: ArrowUp, 38"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 15l6-6 6 6" /></svg></button>
+            <button type="button" tabindex="-1" class="key pad-left" data-key="ArrowLeft" aria-label="Left" title="Left: ArrowLeft, 37"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6" /></svg></button>
+            <button type="button" tabindex="-1" class="key pad-ok" data-key="Enter" title="OK: Enter, 13">OK</button>
+            <button type="button" tabindex="-1" class="key pad-right" data-key="ArrowRight" aria-label="Right" title="Right: ArrowRight, 39"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6" /></svg></button>
+            <button type="button" tabindex="-1" class="key pad-down" data-key="ArrowDown" aria-label="Down" title="Down: ArrowDown, 40"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg></button>
+          </div>
+          <div class="remote-row">
+            <button type="button" tabindex="-1" class="key" data-key="MediaRewind" aria-label="Rewind" title="Rewind: MediaRewind, 412"><svg class="solid" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6v12l-9-6zM21 6v12l-9-6z" /></svg></button>
+            <button type="button" tabindex="-1" class="key" data-key="MediaPlayPause" aria-label="Play or pause" title="Play or pause: MediaPlayPause. 10252 on Tizen."><svg class="solid" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6v12l9-6zM14 6h2.5v12H14zM18.5 6H21v12h-2.5z" /></svg></button>
+            <button type="button" tabindex="-1" class="key" data-key="MediaFastForward" aria-label="Fast forward" title="Fast forward: MediaFastForward, 417"><svg class="solid" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6v12l9-6zM12 6v12l9-6z" /></svg></button>
+          </div>
+          <div class="remote-row">
+            <button type="button" tabindex="-1" class="key" data-volume="down" aria-label="Volume down" title="Volume down. A TV keeps this key for itself: here it changes the volume of the video."><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h12" /></svg></button>
+            <span class="remote-label" aria-hidden="true">VOL</span>
+            <button type="button" tabindex="-1" class="key" data-volume="up" aria-label="Volume up" title="Volume up. A TV keeps this key for itself: here it changes the volume of the video."><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h12M12 6v12" /></svg></button>
+          </div>
+        </section>
+      </section>
+      <p id="status" class="status" aria-live="polite"></p>
+      <section class="flag flag-bottom" aria-labelledby="code-title">
+        <div class="flag-head">
+          <h2 id="code-title">Markup</h2>
+          <button type="button" id="copy-code">Copy</button>
+        </div>
+        <pre id="code"></pre>
+      </section>
+    </div>
+
+    <aside class="flag flag-right" id="options" aria-labelledby="options-title">
+      <div class="flag-head">
+        <h2 id="options-title">The TV</h2>
+      </div>
+      <p class="hint">Press the remote, or use the arrows, Enter and Escape on your keyboard. A game controller works too. Down from the buttons opens the films, which belong to the page and not to the player.</p>
+
+      <label class="field" title="key-mode on the seek bar. preview moves a target with the preview, and seeks on OK or a second after the last key. instant seeks on every key.">
+        <span>Keys on the seek bar</span>
+        <select id="key-mode">
+          <option value="preview">aim with the preview, seek on OK</option>
+          <option value="instant">seek at once</option>
+        </select>
+      </label>
+      <label class="field" title="initial on mbx-spatial-nav: the control the first key focuses, before any control had focus.">
+        <span>First control focused</span>
+        <select id="initial">
+          <option value="">Play, the default</option>
+          <option value="mbx-seek-bar">Seek bar</option>
+          <option value="mbx-quality-menu">Quality</option>
+        </select>
+      </label>
+
+      <fieldset class="group">
+        <legend>Keys and focus</legend>
+        <div id="log"></div>
+      </fieldset>
+    </aside>
+  </main>
+  <script type="module" src="/src/tv.ts"></script>
+</body>
+</html>

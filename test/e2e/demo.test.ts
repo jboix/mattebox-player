@@ -597,26 +597,47 @@ it('the Broadcasters route lists the connectors, SRG SSR first with its units an
   expect(visible($('#connector-data'))).toBe(false);
 });
 
-it('the TV setup composes the player for a remote, and an edit by hand makes it Custom', async () => {
-  const { $, $$, bar, player } = await mount({ row: 'none' });
-  expect($<HTMLSelectElement>('#setup').value).toBe('default');
+it('the spatial navigation switch adds the element, its import and its event to the markup', async () => {
+  const { $, $$, player } = await mount({ row: 'none' });
   expect($$('mbx-spatial-nav', player())).toHaveLength(0);
-  await userEvent.selectOptions($<HTMLSelectElement>('#setup'), 'tv');
+  await userEvent.click($('[data-screen="spatial-nav"]'));
   const text = $('#markup').textContent ?? '';
   expect(text).toContain('<mbx-spatial-nav>');
-  expect(text).toContain('key-mode="preview"');
   expect(text).toContain("import '@mattebox/player-spatial-nav'");
   expect(text).toContain("addEventListener('navigateout'");
-  expect(text).not.toContain('mbx-fullscreen-button');
   expect($$('mbx-spatial-nav', player())).toHaveLength(1);
-  expect($$('mbx-scan-button', bar())).toHaveLength(2);
-  // A knob changed by hand: the composition is no longer the TV setup.
-  const step = $<HTMLInputElement>('[data-knob="seek-step"]');
-  await userEvent.clear(step);
-  await userEvent.type(step, '20');
+  // A switch turned by hand: the composition is no longer a setup.
   expect($<HTMLSelectElement>('#setup').value).toBe('custom');
-  // Default puts the demo's own composition back.
   await userEvent.selectOptions($<HTMLSelectElement>('#setup'), 'default');
   expect($('#markup').textContent).not.toContain('mbx-spatial-nav');
-  expect($$('mbx-scan-button', bar())).toHaveLength(0);
+});
+
+it('options saved under the TV setup, which has a page of its own now, come back as Custom', async () => {
+  const first = await mount({ row: 'none' });
+  const saved = JSON.parse(localStorage.getItem('mattebox.demo.options') ?? '{}');
+  localStorage.setItem('mattebox.demo.options', JSON.stringify({ ...saved, setup: 'tv' }));
+  const again = await first.remount();
+  expect(again.$<HTMLSelectElement>('#setup').value).toBe('custom');
+});
+
+it('the side panel folds away, the page scrolls as a whole, and the choice is kept', async () => {
+  const first = await mount({ row: 'none' });
+  const panel = first.$('#options');
+  const button = first.$('#panel-toggle');
+  const wide = first.player().getBoundingClientRect().width;
+  expect(visible(panel)).toBe(true);
+  expect(button.getAttribute('aria-expanded')).toBe('true');
+  expect(getComputedStyle(first.$('.frame')).overflowY).toBe('auto');
+  await userEvent.click(button);
+  expect(visible(panel)).toBe(false);
+  expect(button.getAttribute('aria-expanded')).toBe('false');
+  expect(button.getAttribute('aria-label')).toBe('Show the side panel');
+  expect(first.player().getBoundingClientRect().width).toBeGreaterThan(wide);
+  expect(getComputedStyle(first.$('.frame')).overflowY).toBe('visible');
+  document.documentElement.removeAttribute('data-panel');
+  // The head's script puts it back before the page draws.
+  const again = await first.remount();
+  expect(visible(again.$('#options'))).toBe(false);
+  await userEvent.click(again.$('#panel-toggle'));
+  expect(visible(again.$('#options'))).toBe(true);
 });
