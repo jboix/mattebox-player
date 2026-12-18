@@ -25,7 +25,7 @@
 ::slotted(mbx-volume-slider[orientation="vertical"]) {
   position: absolute;
   z-index: 2;
-  bottom: 100%;
+  bottom: calc(100% + var(--mbx-volume-gap, 0px));
   left: 0;
   max-width: 100%;
   background: var(--mbx-surface);
@@ -37,6 +37,26 @@
 :host([touch]) ::slotted(mbx-volume-slider[orientation="vertical"]) {
   width: 5em;
   opacity: 1;
+}
+/* The air under a vertical slider. It is part of the group, so the pointer
+   goes through it without leaving the group. It takes the pointer only
+   while the slider is out: folded, a press there falls on what is under. */
+[part~="gap"] {
+  display: none;
+}
+:host([vertical]) [part~="gap"] {
+  display: block;
+  position: absolute;
+  z-index: 2;
+  bottom: 100%;
+  left: 0;
+  width: 100%;
+  height: var(--mbx-volume-gap, 0px);
+  pointer-events: none;
+}
+:host([vertical]:hover) [part~="gap"],
+:host([vertical][touch]) [part~="gap"] {
+  pointer-events: auto;
 }
 /* The mute button's name would show where the slider opens. */
 :host([vertical]) {

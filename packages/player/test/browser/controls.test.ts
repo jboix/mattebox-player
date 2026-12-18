@@ -1763,6 +1763,49 @@ describe('the volume group', () => {
     await expect.poll(wide).toBe(0);
   });
 
+  it('lifts a vertical slider by --mbx-volume-gap, and keeps the pointer in the group across the gap', async () => {
+    const player = await custom();
+    const group = control(player, 'mbx-volume');
+    const slider = control(player, 'mbx-volume-slider');
+    slider.setAttribute('orientation', 'vertical');
+    group.style.setProperty('--mbx-volume-gap', '12px');
+    const wide = () => slider.getBoundingClientRect().width;
+    const box = group.getBoundingClientRect();
+    const middle = box.left + box.width / 2;
+    // Folded, the gap takes no pointer: a press there falls on what is under it.
+    expect(group.contains(document.elementFromPoint(middle, box.top - 6))).toBe(false);
+    await userEvent.hover(control(player, 'mbx-mute-button'));
+    await expect.poll(wide).toBeGreaterThan(20);
+    expect(Math.round(slider.getBoundingClientRect().bottom)).toBe(Math.round(box.top - 12));
+    // The gap is the group's, so the slider stays out while the pointer crosses it.
+    expect(document.elementFromPoint(middle, box.top - 6)).toBe(group);
+    await userEvent.hover(group, { position: { x: box.width / 2, y: -6 } });
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    expect(group.matches(':hover')).toBe(true);
+    expect(wide()).toBeGreaterThan(20);
+    await userEvent.hover(slider);
+    expect(wide()).toBeGreaterThan(20);
+    await userEvent.hover(playButton(player));
+    await expect.poll(wide).toBe(0);
+  });
+
+  it('counts the gap in the room a vertical slider has under the top of a short player', async () => {
+    const player = await custom();
+    const group = control(player, 'mbx-volume');
+    const slider = control(player, 'mbx-volume-slider');
+    slider.setAttribute('orientation', 'vertical');
+    group.style.setProperty('--mbx-volume-gap', '20px');
+    player.style.height = '120px';
+    await laidOut();
+    inner(control(player, 'mbx-mute-button')).focus();
+    await expect.poll(() => slider.getBoundingClientRect().width).toBeGreaterThan(20);
+    const top = player.getBoundingClientRect().top;
+    expect(slider.getBoundingClientRect().top).toBeGreaterThan(top);
+    expect(Math.round(slider.getBoundingClientRect().bottom)).toBe(
+      Math.round(group.getBoundingClientRect().top - 20),
+    );
+  });
+
   it('holds a vertical slider open from a finger on the group until a press outside it', async () => {
     const player = await custom();
     const group = control(player, 'mbx-volume');
