@@ -7,6 +7,12 @@
  * which also gets it as a `report` event on every fatal error, so a page
  * sends it where its errors go.
  *
+ * The player knows no package, so the element says what it needs itself.
+ * In the bar it writes its `priority`, unless the page wrote one. It adds
+ * a button that opens the panel to the player's `<mbx-error-screen>`, as
+ * an action. While its panel shows, the player's child it sits in carries
+ * `persistent`, which keeps that child on screen over an error.
+ *
  * The sampler runs while the element is attached, panel open or not, so
  * the counts cover the session, and keeps the session's trace, slimmed,
  * from the engine's `trace` events, or off its ring where it emits none. The pages redraw twice a second while
@@ -47,6 +53,15 @@ const WINDOWS = [30, 60, 120, 300, 600];
 const PANEL_WIDTH = 35;
 /** Air between the panel's top and the picture's, and around it. */
 const AIR = 8;
+
+/** The player's error screen, where the element adds the button that opens the panel. */
+const ERROR_SCREEN = 'mbx-error-screen';
+/** Marks that button, so it is added once and found again. */
+const ACTION = 'data-mattebox-diagnostics';
+/** When the bar collapses the control: with the menus a viewer rarely opens. */
+const PRIORITY = '4';
+/** A child of the player with this attribute stays on screen over an error or a block. */
+const PERSISTENT = 'persistent';
 
 const TABS = ['playback', 'charts', 'engine', 'browser'] as const;
 type Tab = (typeof TABS)[number];
@@ -142,10 +157,16 @@ export class MbxDiagnostics extends HTMLElement {
   declare private readonly windowSelect: HTMLSelectElement;
   declare private readonly outside: (event: PointerEvent) => void;
   declare private readonly refit: () => void;
+  /** The button on the player's error screen, while there is one. */
+  declare private action: HTMLButtonElement | null;
+  /** The player's child this element marked `persistent`, to unmark it. */
+  declare private kept: Element | null;
 
   constructor() {
     super();
     this.player = null;
+    this.action = null;
+    this.kept = null;
     this.cancel = null;
     this.offs = [];
     this.sampler = createSampler();
@@ -270,7 +291,10 @@ export class MbxDiagnostics extends HTMLElement {
 
   connectedCallback(): void {
     // In the bar, a button and a popup; anywhere else, the panel in flow.
-    this.toggleAttribute('inline', this.parentElement?.localName !== 'mbx-control-bar');
+    const inline = this.parentElement?.localName !== 'mbx-control-bar';
+    this.toggleAttribute('inline', inline);
+    // The bar reads the attribute. It has no default for another package's control.
+    if (!inline && !this.hasAttribute('priority')) this.setAttribute('priority', PRIORITY);
     this.cancel?.();
     this.cancel = followPlayer(this, (player) => {
       this.detach();
@@ -307,6 +331,8 @@ export class MbxDiagnostics extends HTMLElement {
     });
     on(player, 'error', (event) => {
       const error = (event as CustomEvent<PlayerError>).detail;
+      // An error screen the page added after this element gets its button now.
+      this.offer();
       if (error.fatal) {
         this.dispatchEvent(
           new CustomEvent('report', { detail: this.report(), bubbles: true, composed: true }),
@@ -317,7 +343,45 @@ export class MbxDiagnostics extends HTMLElement {
       this.poll();
     }, POLL_MS);
     this.poll();
+    this.offer();
     if (this.hasAttribute('inline')) this.show();
+  }
+
+  /**
+   * Adds the button that opens the panel to the player's error screen,
+   * once. Not for a panel in flow, which is open already. A plain button
+   * in the page's own tree: the screen draws its children as actions.
+   */
+  private offer(): void {
+    const screen = this.player?.querySelector(ERROR_SCREEN) ?? null;
+    if (this.action?.parentNode === screen && screen !== null) return;
+    this.action?.remove();
+    this.action = null;
+    if (screen === null || this.hasAttribute('inline')) return;
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.setAttribute(ACTION, '');
+    button.addEventListener('click', () => {
+      this.show();
+    });
+    this.action = button;
+    this.renderLabels();
+    screen.append(button);
+  }
+
+  /** Keeps the player's child this element sits in on screen over an error, or lets it go. */
+  private keep(on: boolean): void {
+    if (!on) {
+      this.kept?.removeAttribute(PERSISTENT);
+      this.kept = null;
+      return;
+    }
+    let top: Element | null = this;
+    while (top !== null && top.parentElement !== this.player) top = top.parentElement;
+    // The page's own mark is left alone.
+    if (top === null || top.hasAttribute(PERSISTENT)) return;
+    top.setAttribute(PERSISTENT, '');
+    this.kept = top;
   }
 
   private detach(): void {
@@ -327,6 +391,8 @@ export class MbxDiagnostics extends HTMLElement {
     this.timer = undefined;
     this.sampler.release();
     this.hide();
+    this.action?.remove();
+    this.action = null;
     this.player = null;
   }
 
@@ -353,13 +419,15 @@ export class MbxDiagnostics extends HTMLElement {
 
   /**
    * Opens the panel, as the button does. The player carries `diagnostics`
-   * while it is open, so the error screen leaves the bar it sits in shown.
+   * while it is open, and the player's child the element sits in carries
+   * `persistent`, so an error leaves the bar or the panel in flow shown.
    */
   show(): void {
     if (!this.panel.hidden) return;
     this.panel.hidden = false;
+    // Before the fit below, which measures the bar the attribute shows.
+    this.keep(true);
     if (!this.hasAttribute('inline')) {
-      // Before the fit below, which measures the bar the attribute shows.
       this.player?.toggleAttribute('diagnostics', true);
       this.setAttribute('open', '');
       this.toggle.setAttribute('aria-expanded', 'true');
@@ -380,6 +448,7 @@ export class MbxDiagnostics extends HTMLElement {
     this.drawer = undefined;
     if (this.panel.hidden) return;
     this.panel.hidden = true;
+    this.keep(false);
     this.player?.removeAttribute('diagnostics');
     this.removeAttribute('open');
     this.toggle.setAttribute('aria-expanded', 'false');
@@ -436,6 +505,7 @@ export class MbxDiagnostics extends HTMLElement {
 
   private renderLabels(): void {
     const name = this.word('label', 'diagnostics', 'Diagnostics');
+    if (this.action !== null) this.action.textContent = name;
     this.toggle.setAttribute('aria-label', name);
     this.panel.setAttribute('aria-label', name);
     this.closer.setAttribute('aria-label', this.word('label-close', 'diagnosticsClose', 'Close'));

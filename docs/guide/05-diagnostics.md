@@ -41,9 +41,10 @@ Escape closes the panel, and so does a pointer press outside it.
 
 - `show()` and `hide()` open and close the panel from your script.
 - While the panel is open, the player carries `diagnostics`.
-- After a fatal error, `mbx-error-screen` shows a "Diagnostics" button
-  beside Retry. It opens the panel over the error, so you can copy the
-  report of the error that just happened.
+- The element adds a "Diagnostics" button to the player's `mbx-error-screen`, as a child of it. After a fatal error the button shows beside Retry. It opens the panel over the error, so you can copy the report of the error that just happened.
+- The button has the attribute `data-mattebox-diagnostics`, and its text is the element's `label`. The element removes it when it leaves the player.
+- While the panel shows, the bar carries `persistent`, which keeps it on screen over the error ([chapter 03](03-the-element.md#a-child-that-stays-over-an-error)).
+- In the bar the element writes `priority="4"` on itself, unless you wrote a `priority`. The bar collapses it with the menus a viewer rarely opens.
 
 ## Inline panel
 

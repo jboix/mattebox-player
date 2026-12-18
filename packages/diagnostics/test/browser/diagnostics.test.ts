@@ -570,19 +570,82 @@ describe('the element', () => {
     (player as unknown as { report(error: unknown): void }).report(fatal);
     await expect.poll(() => screen.hidden).toBe(false);
     expect(getComputedStyle(bar).display).toBe('none');
-    const open = inside(screen, 'diagnostics') as HTMLButtonElement;
-    expect(open.hidden).toBe(false);
+    // The element adds the button itself, as a child of the screen: the player knows no package.
+    const open = screen.querySelector('button[data-mattebox-diagnostics]') as HTMLButtonElement;
+    expect(open.parentElement).toBe(screen);
+    expect(open.getBoundingClientRect().width).toBeGreaterThan(0);
     expect(open.textContent).toBe('Diagnostics');
+    expect(screen.querySelectorAll('button').length).toBe(1);
 
     open.click();
     expect(inside(element, 'panel').hidden).toBe(false);
     expect(player.hasAttribute('diagnostics')).toBe(true);
+    // The bar the element sits in stays over the error while the panel is open.
+    expect(bar.hasAttribute('persistent')).toBe(true);
     expect(getComputedStyle(bar).display).not.toBe('none');
     expect(element.report().playback).toBeDefined();
 
     element.hide();
     expect(player.hasAttribute('diagnostics')).toBe(false);
+    expect(bar.hasAttribute('persistent')).toBe(false);
     expect(getComputedStyle(bar).display).toBe('none');
+    // The button follows the element's name, and leaves with the element.
+    element.setAttribute('label', 'Stats');
+    expect(open.textContent).toBe('Stats');
+    element.remove();
+    expect(screen.querySelector('button')).toBeNull();
+  });
+
+  it('writes its priority in the bar, and leaves the one the page wrote', async () => {
+    const { player, element } = await mount([nativeHandler()]);
+    expect(element.getAttribute('priority')).toBe('4');
+    const own = document.createElement('mbx-diagnostics');
+    own.setAttribute('priority', '9');
+    player.querySelector('mbx-control-bar')?.append(own);
+    expect(own.getAttribute('priority')).toBe('9');
+    // A panel in flow is no control of the bar.
+    const inline = document.createElement('mbx-diagnostics');
+    player.append(inline);
+    expect(inline.hasAttribute('priority')).toBe(false);
+  });
+
+  it('stays over an error as a panel in flow, and adds no button for it', async () => {
+    const player = new MatteboxPlayerElement({ handlers: [nativeHandler()] });
+    player.setAttribute('controls', 'custom');
+    const screen = document.createElement('mbx-error-screen');
+    const element = document.createElement('mbx-diagnostics');
+    player.append(screen, element);
+    document.body.append(player);
+    await expect.poll(() => element.hasAttribute('persistent')).toBe(true);
+    (player as unknown as { report(error: unknown): void }).report({
+      category: 'media',
+      code: 'MEDIA_DECODE_ERROR',
+      fatal: true,
+      recoverable: false,
+      handler: 'native',
+    });
+    await expect.poll(() => screen.hidden).toBe(false);
+    expect(getComputedStyle(element).display).not.toBe('none');
+    expect(screen.querySelector('button')).toBeNull();
+    element.remove();
+    expect(element.hasAttribute('persistent')).toBe(false);
+  });
+
+  it('adds its button to an error screen that came after it, when the error comes', async () => {
+    const { player } = await mount([nativeHandler()]);
+    expect(player.querySelector('mbx-error-screen')).toBeNull();
+    const screen = document.createElement('mbx-error-screen');
+    player.append(screen);
+    expect(screen.querySelector('button')).toBeNull();
+    (player as unknown as { report(error: unknown): void }).report({
+      category: 'media',
+      code: 'MEDIA_DECODE_ERROR',
+      fatal: true,
+      recoverable: false,
+      handler: 'native',
+    });
+    await expect.poll(() => screen.hidden).toBe(false);
+    expect(screen.querySelectorAll('button[data-mattebox-diagnostics]').length).toBe(1);
   });
 
   it('leaves the error screen without the button when the player has no diagnostics', async () => {
@@ -599,7 +662,8 @@ describe('the element', () => {
       handler: 'native',
     });
     await expect.poll(() => screen.hidden).toBe(false);
-    expect(inside(screen, 'diagnostics').hidden).toBe(true);
+    expect(screen.querySelector('button')).toBeNull();
+    expect(screen.shadowRoot?.querySelectorAll('button').length).toBe(1);
   });
 
   it('takes its words from attributes', async () => {

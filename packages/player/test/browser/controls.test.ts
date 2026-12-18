@@ -630,7 +630,7 @@ describe('the bar when narrow', () => {
     expect(collapsed(player)).not.toContain('mbx-volume-slider');
   });
 
-  it('knows the diagnostics by its tag, and takes it first', async () => {
+  it('knows no control of another package, and reads the priority it writes on itself', async () => {
     const player = await custom();
     const root = await wide(player);
     // The element is another package's; an unknown tag stands in, with a
@@ -642,7 +642,14 @@ describe('the bar when narrow', () => {
     root.append(diagnostics);
     await laidOut();
     player.style.width = `${need(root) - 4}px`;
-    await expect.poll(() => collapsed(player)).toEqual(['mbx-diagnostics']);
+    // Without a priority it never goes: the bar has no default for its tag.
+    await expect.poll(() => collapsed(player).length).toBeGreaterThan(0);
+    expect(collapsed(player)).not.toContain('mbx-diagnostics');
+    player.style.width = '1200px';
+    await expect.poll(() => collapsed(player)).toEqual([]);
+    diagnostics.setAttribute('priority', '4');
+    player.style.width = `${need(root) - 4}px`;
+    await expect.poll(() => collapsed(player)).toEqual(['4']);
   });
 
   it('counts a seek bar among the buttons at its minimum width, not at the width it grew to', async () => {

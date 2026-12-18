@@ -106,19 +106,18 @@ const SEEK_STEP = 5;
 /**
  * What goes first when the row is too narrow, by tag: the scans, which
  * suit a TV remote more than a small screen; then the slider, which takes
- * the most room for the least; then the diagnostics, the lock and the
+ * the most room for the least; then the lock and the
  * menus a viewer rarely opens; then the menus for the picture and the
  * sound; then the skips; then the mute, the subtitles and the video
  * menu. The subtitles and video menus go last of the menus because a
  * viewer may need them: the video menu holds the sign-language version.
  * The settings menu goes with them, since it may hold either.
- * The diagnostics is another package's, named here as a string. A
- * `priority` attribute on the control replaces its default.
+ * A `priority` attribute on the control replaces its default. A control
+ * of another package has no default here: it writes its own `priority`.
  */
 const PRIORITY: Readonly<Record<string, number>> = {
   [SCAN_BUTTON]: 6,
   [VOLUME_SLIDER]: 5,
-  'mbx-diagnostics': 4,
   [DRM_BADGE]: 4,
   [SPEED_MENU]: 4,
   [CHAPTERS_MENU]: 4,

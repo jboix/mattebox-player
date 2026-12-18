@@ -64,12 +64,10 @@
 }
 /* An error or a block leaves the video and the screen that says why. The
    bar, the title and the other screens would drive or describe a
-   programme that does not play. The diagnostics stay: the panel in flow,
-   and the bar while its panel is open, which the player says with
-   `diagnostics`. */
-:host([error]:not([diagnostics])) ::slotted(:not(video):not(mbx-error-screen):not(mbx-diagnostics)),
-:host([blocked]:not([diagnostics]))
-  ::slotted(:not(video):not(mbx-error-screen):not(mbx-diagnostics)) {
+   programme that does not play. A child with `persistent` stays, as a
+   diagnostics panel does, and the bar while that panel is open in it. */
+:host([error]) ::slotted(:not(video):not(mbx-error-screen):not([persistent])),
+:host([blocked]) ::slotted(:not(video):not(mbx-error-screen):not([persistent])) {
   display: none;
 }
 /* controls="none" hides every child but the video, so a page keeps its
@@ -149,8 +147,8 @@
 /* The captions are text over a programme. controls="none" leaves the video
    alone, and an error or a block leaves the screen that says why. */
 :host([controls="none"]) [part~="captions"],
-:host([error]:not([diagnostics])) [part~="captions"],
-:host([blocked]:not([diagnostics])) [part~="captions"] {
+:host([error]) [part~="captions"],
+:host([blocked]) [part~="captions"] {
   display: none;
 }
 /* A line break in the text is a line on screen. */

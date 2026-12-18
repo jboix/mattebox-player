@@ -114,6 +114,58 @@ describe('a block', () => {
     expect(player.hasAttribute('error')).toBe(false);
   });
 
+  it('keeps a child with persistent on screen over a block and an error', () => {
+    const player = mount('custom');
+    const bar = player.querySelector<HTMLElement>('mbx-control-bar');
+    if (bar === null) throw new Error('no bar');
+    const panel = document.createElement('div');
+    panel.setAttribute('persistent', '');
+    player.append(panel);
+    player.block(geo);
+    expect(getComputedStyle(panel).display).not.toBe('none');
+    expect(getComputedStyle(bar).display).toBe('none');
+    // On the bar too, as a panel open inside it asks.
+    bar.setAttribute('persistent', '');
+    expect(getComputedStyle(bar).display).not.toBe('none');
+    bar.removeAttribute('persistent');
+    expect(getComputedStyle(bar).display).toBe('none');
+    player.unblock();
+    const fatal = { category: 'network', code: 'NETWORK_ERROR', fatal: true, recoverable: true };
+    (player as unknown as { report(error: unknown): void }).report(fatal);
+    expect(getComputedStyle(panel).display).not.toBe('none');
+    expect(getComputedStyle(bar).display).toBe('none');
+  });
+
+  it('shows the children of the error screen as actions after Retry, and none over a block', async () => {
+    const player = mount('custom');
+    const screen = screenOf(player);
+    const own = document.createElement('button');
+    own.textContent = 'Contact support';
+    const link = document.createElement('a');
+    link.href = '#help';
+    link.textContent = 'Help';
+    screen.append(own, link);
+    const fatal = { category: 'network', code: 'NETWORK_ERROR', fatal: true, recoverable: true };
+    (player as unknown as { report(error: unknown): void }).report(fatal);
+    await expect.poll(() => screen.hidden).toBe(false);
+    const retry = part(screen.shadowRoot, 'retry').getBoundingClientRect();
+    const box = own.getBoundingClientRect();
+    // On Retry's row, after it, with its height and its border.
+    expect(box.width).toBeGreaterThan(0);
+    expect(box.left).toBeGreaterThan(retry.right);
+    expect(Math.round(box.height)).toBe(Math.round(retry.height));
+    expect(Math.round(box.top)).toBe(Math.round(retry.top));
+    expect(getComputedStyle(own).borderTopStyle).toBe('solid');
+    expect(Math.round(link.getBoundingClientRect().height)).toBe(Math.round(retry.height));
+    expect(link.getBoundingClientRect().left).toBeGreaterThan(box.right);
+    // A block has no retry and no action: neither lifts it.
+    player.media.dispatchEvent(new Event('playing'));
+    player.block(geo);
+    await expect.poll(() => screen.hidden).toBe(false);
+    expect(own.getBoundingClientRect().width).toBe(0);
+    expect(link.getBoundingClientRect().width).toBe(0);
+  });
+
   it('stops the video', () => {
     const player = mount('custom');
     player.media.play().catch(() => undefined);

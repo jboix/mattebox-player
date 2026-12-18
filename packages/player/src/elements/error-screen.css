@@ -40,7 +40,16 @@
 [part~="actions"] > :not([hidden]) ~ :not([hidden]) {
   margin-left: 0.5333em;
 }
-[part~="action"] {
+/* An action of the page or of a package has the look of Retry. */
+::slotted(*) {
+  display: inline-block;
+  box-sizing: border-box;
+  margin-left: 0.5333em;
+  line-height: calc(2.4em - 2px);
+  text-decoration: none;
+}
+[part~="action"],
+::slotted(*) {
   height: 2.4em;
   padding: 0 1.0667em;
   font: inherit;
@@ -51,10 +60,12 @@
   border-radius: var(--mbx-radius);
   cursor: pointer;
 }
-[part~="action"]:focus {
+[part~="action"]:focus,
+::slotted(:focus) {
   outline: 2px solid var(--mbx-focus, var(--mbx-accent));
   outline-offset: -2px;
 }
-[part~="action"]:focus:not(:focus-visible) {
+[part~="action"]:focus:not(:focus-visible),
+::slotted(:focus:not(:focus-visible)) {
   outline-style: var(--mbx-focus-ring, none);
 }
