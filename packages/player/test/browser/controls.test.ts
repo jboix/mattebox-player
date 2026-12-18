@@ -741,6 +741,32 @@ describe('the bar when narrow', () => {
     await expect.poll(() => collapsed(player)).toEqual([]);
   });
 
+  it('collapses a group whose controls all hide themselves, in a row that fits', async () => {
+    const { player, root } = await grouped();
+    // A pill around a control that hides itself, as the live button does on demand.
+    const pill = document.createElement('div');
+    pill.className = 'pill';
+    const live = document.createElement('mbx-live-button');
+    pill.append(live);
+    root.append(pill);
+    await laidOut();
+    expect(live.hidden).toBe(true);
+    // The row fits, and the pill has nothing to show.
+    await expect.poll(() => collapsed(player)).toEqual(['div']);
+    expect(getComputedStyle(pill).display).toBe('none');
+    // The control shows again, and its group with it.
+    live.hidden = false;
+    await expect.poll(() => collapsed(player)).toEqual([]);
+    expect(getComputedStyle(pill).display).not.toBe('none');
+    // A group inside a group goes with it.
+    const outer = document.createElement('div');
+    outer.className = 'pill';
+    root.append(outer);
+    outer.append(pill);
+    live.hidden = true;
+    await expect.poll(() => collapsed(player)).toEqual(['div', 'div']);
+  });
+
   it('keeps a group whose other control a rule of the page hides, since it may show again', async () => {
     const { player, groups } = await grouped();
     const other = document.createElement('mbx-play-button');

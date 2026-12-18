@@ -1154,6 +1154,7 @@ around a few buttons is. The bar collapses the controls inside a group too:
 
 - Each control inside a group has its `priority`, as a child of the bar has. The highest number goes first, whatever group it is in.
 - A group gets `collapsed` too once every child of it is collapsed or `hidden`. It comes back with its first control.
+- A group whose children are all `hidden` has `collapsed` at any width, so a pill around a live button draws nothing on demand.
 - The bar adds one rule to the document for a control inside a group: `mbx-control-bar [collapsed] { display: none }`. A rule of the page that sets `display` with a higher specificity wins over it.
 - A custom element of the page is one control, whatever it holds.
 

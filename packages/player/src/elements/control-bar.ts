@@ -61,7 +61,8 @@
  * A child that is not a custom element is a group, as a `<div>` around a
  * few buttons is. The controls inside it are candidates too, in the order
  * of the document, and a group goes with its last control, once every
- * child of it is collapsed or `hidden`.
+ * child of it is collapsed or `hidden`. A group whose children are all
+ * `hidden` goes at any width.
  *
  * `fade-children` keeps the bar opaque while it hides, and fades each
  * child and the `ground` part in its place, for a child with a
@@ -322,6 +323,9 @@ export class MbxControlBar extends Component {
         if (node.localName.includes('-') || node.childElementCount === 0) continue;
         hideNested(this);
         read(Array.from(node.children));
+        // A group whose controls all hide themselves has nothing to show at
+        // any width, so it goes before the row is measured.
+        if (Array.from(node.children).every(gone)) node.setAttribute('collapsed', '');
       }
     };
     read(children);
