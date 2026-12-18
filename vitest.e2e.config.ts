@@ -35,7 +35,13 @@ function browserProject(browser: Browser, order: number) {
     // bundles them before the first test, rather than finding them during
     // it and reloading the page.
     optimizeDeps: {
-      include: ['mattebox', ...PRESETS, 'mattebox/stages/eme-core', 'mattebox/stages/transcript'],
+      include: [
+        'mattebox',
+        'mattebox/eme',
+        ...PRESETS,
+        'mattebox/stages/eme-core',
+        'mattebox/stages/transcript',
+      ],
     },
     test: {
       name: browser,
