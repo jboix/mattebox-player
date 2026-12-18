@@ -68,7 +68,8 @@ shows its native controls by default.
 The player also draws the caption layer in shadow DOM: the text a package
 or the page gives through `player.captions`, by owner. The size, the
 background and the place above the bar are written there once, and agree
-with the native cues. Live captions and the 360° view write through it.
+with the native cues. Live captions, the 360° view and the notices of the
+subtitle translation write through it.
 The stream's own subtitles stay native cues.
 
 The controls are custom elements placed inside the player, next to the

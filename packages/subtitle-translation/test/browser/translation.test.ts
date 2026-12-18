@@ -210,10 +210,12 @@ function mount(attributes: Record<string, string> = {}): Mounted {
       player.dispatchEvent(new CustomEvent('sourcechange'));
       await media.metadata(120);
     },
+    // The element draws nothing itself: its words are in the player's caption layer.
     notice: () =>
-      element.hidden
-        ? ''
-        : (element.shadowRoot?.querySelector('[part~="text"]')?.textContent ?? ''),
+      player.captions.list
+        .filter((caption) => caption.notice)
+        .map((caption) => caption.text)
+        .join('\n'),
   };
 }
 
@@ -441,6 +443,26 @@ describe('<mbx-subtitle-translation>', () => {
     await expect.poll(() => cue.text).toBe('[de] The ferry leaves.');
     expect(player.hasAttribute('subtitle-translation-progress')).toBe(false);
     expect(notice()).toBe('Translated automatically by your browser');
+  });
+
+  it('draws its notice in the player’s caption layer, and takes it away with itself', async () => {
+    const { player, element, engine, source, notice } = mount();
+    const fake = engine([EN]);
+    await source(fake);
+    fake.show('subs:en');
+    await expect.poll(() => player.getAttribute('subtitle-translation')).toBe('off');
+    player.setAttribute('subtitle-translation', 'de');
+    await expect.poll(() => notice()).toBe('Translated automatically by your browser');
+    expect(player.captions.list).toEqual([
+      { text: 'Translated automatically by your browser', notice: true },
+    ]);
+    const layer = player.shadowRoot?.querySelector('[part~="captions"]');
+    expect(layer?.textContent).toContain('Translated automatically by your browser');
+    // The element has no box of its own.
+    expect(element.shadowRoot).toBeNull();
+    expect(element.hidden).toBe(true);
+    element.remove();
+    expect(player.captions.list).toEqual([]);
   });
 
   it('says why a translation could not start, and turns itself off', async () => {

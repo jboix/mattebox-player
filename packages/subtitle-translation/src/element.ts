@@ -18,7 +18,9 @@
  * playhead to a minute ahead. A cue it did not reach in time shows its
  * own words. Turning the translation off gives every cue its words back.
  * The cues stay the browser's own, so the player places and styles them as
- * it does any subtitle.
+ * it does any subtitle. The element's own words, such as the notice that a
+ * machine translated the subtitles, go to the player's caption layer,
+ * `player.captions`, which draws them as it draws any caption.
  *
  * In place, not in a second track, because the engine shows the selected
  * track and gives no cue of a track that does not show. Wanted: a track of
@@ -43,29 +45,12 @@ import type { CueSource } from './cue-text.js';
 import { compose, source } from './cue-text.js';
 import type { PlayerHost } from './host.js';
 import { CANDIDATES, primary, translatable } from './languages.js';
-import { LANGUAGES, PROGRESS, SOURCE, style, TRANSLATION } from './shared.js';
-import STYLE from './translation.css?inline';
+import { LANGUAGES, PROGRESS, SOURCE, TRANSLATION } from './shared.js';
 import type { Failure, Translation } from './translator.js';
 import { create, supported, translates } from './translator.js';
 
-/** The browser's cue size against the video's height, per WebVTT, which the player's subtitles use too. */
-const CUE_SIZE = 0.05;
-/** A cue's line height against its font size, as the browsers draw it. */
-const LINE_HEIGHT = 1.3;
-/** The player's subtitle sizes, as scales of the cue size. */
-const SCALES: Readonly<Record<string, number>> = {
-  small: 0.75,
-  medium: 1,
-  large: 1.5,
-  xlarge: 2,
-};
-/** The notice's font size against the cue's, and the smallest it gets, in pixels. */
-const NOTICE_SIZE = 0.6;
-const NOTICE_MIN = 12;
-/** The cue lines the notice leaves room for under itself. */
-const CUE_LINES = 2;
-/** Pixels between the bar, the subtitles and the notice. */
-const AIR = 6;
+/** The name the element's notices go under in the player's caption layer. */
+const OWNER = 'subtitle-translation';
 /** How long a notice stays, such as the one that says a machine translated the words. */
 const NOTICE_MS = 5000;
 /** How far ahead of the playhead cues are translated, in seconds. */
@@ -138,9 +123,6 @@ export class MbxSubtitleTranslation extends Component {
     return ['languages'];
   }
 
-  /** The paragraph the notice goes in, and its text. */
-  declare private readonly box: HTMLParagraphElement;
-  declare private readonly text: HTMLSpanElement;
   /** What the element says: preparing, that a machine translated the words, or why it stopped. */
   declare private notice: string | null;
   declare private noticeTimer: ReturnType<typeof setTimeout> | undefined;
@@ -194,19 +176,11 @@ export class MbxSubtitleTranslation extends Component {
     this.pump = () => {
       this.translateNext();
     };
-    const root = this.attachShadow({ mode: 'open' });
-    this.box = document.createElement('p');
-    this.box.setAttribute('part', 'notice');
-    this.text = document.createElement('span');
-    this.text.setAttribute('part', 'text');
-    this.box.append(this.text);
-    root.append(style(STYLE), this.box);
   }
 
   override connectedCallback(): void {
     // Not in the constructor: an element made by createElement may not add attributes there.
-    // The notice says how the subtitles are made, which a screen reader user learns from the menu's badge.
-    this.setAttribute('aria-hidden', 'true');
+    // The element has no box of its own: the player's caption layer draws its words.
     this.hidden = true;
     super.connectedCallback();
   }
@@ -224,9 +198,6 @@ export class MbxSubtitleTranslation extends Component {
     this.removeAttribute('unavailable');
     this.observe(player, [TRANSLATION], () => {
       this.sync();
-    });
-    this.observe(player, ['subtitle-size', 'subtitle-background', 'idle'], () => {
-      this.render();
     });
     const media = player.media;
     // New cues arrive as the buffer grows, and a seek moves the minute to translate.
@@ -257,15 +228,6 @@ export class MbxSubtitleTranslation extends Component {
         offChanged();
       };
     });
-    if (typeof ResizeObserver !== 'undefined') {
-      const observer = new ResizeObserver(() => {
-        this.render();
-      });
-      observer.observe(player);
-      this.keep(() => {
-        observer.disconnect();
-      });
-    }
     this.sync();
   }
 
@@ -286,7 +248,7 @@ export class MbxSubtitleTranslation extends Component {
       player.removeAttribute(SOURCE);
     }
     this.offered = false;
-    this.hidden = true;
+    player.captions.set(OWNER, []);
   }
 
   /** What the source has to translate from, and the languages it already has. */
@@ -653,33 +615,7 @@ export class MbxSubtitleTranslation extends Component {
   }
 
   protected override render(): void {
-    const player = this.player;
-    if (player === null) return;
     const text = this.notice;
-    this.hidden = text === null;
-    if (text === null) return;
-    if (this.text.textContent !== text) this.text.textContent = text;
-    const look = player.getAttribute('subtitle-background');
-    this.setAttribute('background', look === 'none' || look === 'solid' ? look : 'dark');
-    const box = player.media.getBoundingClientRect();
-    const scale = SCALES[player.getAttribute('subtitle-size') ?? ''] ?? 1;
-    const cue = box.height * CUE_SIZE * scale;
-    this.style.setProperty(
-      '--mbx-subtitle-translation-size',
-      `${Math.max(NOTICE_MIN, Math.round(cue * NOTICE_SIZE))}px`,
-    );
-    // Above the room of two subtitle lines, which sit above the bar while it shows, and a line off the edge otherwise.
-    // The player exposes no measure of what the bar covers or of where a cue is, so the bar's whole box counts.
-    const line = cue * LINE_HEIGHT;
-    const bar = player.querySelector('mbx-control-bar');
-    const shown =
-      bar !== null && player.getAttribute('controls') === 'custom' && !player.hasAttribute('idle');
-    const floor = shown
-      ? player.getBoundingClientRect().bottom - bar.getBoundingClientRect().top + AIR
-      : line;
-    this.style.setProperty(
-      '--mbx-subtitle-translation-lift',
-      `${Math.round(floor + CUE_LINES * line + AIR)}px`,
-    );
+    this.player?.captions.set(OWNER, text === null ? [] : [{ text, notice: true }]);
   }
 }

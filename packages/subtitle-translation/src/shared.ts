@@ -1,10 +1,3 @@
-/** A `<style>` with `text`, for a shadow root. */
-export function style(text: string): HTMLStyleElement {
-  const node = document.createElement('style');
-  node.textContent = text;
-  return node;
-}
-
 /**
  * The player's attribute that carries the translation: absent while no
  * subtitle track that the browser can translate shows, `off`, or the

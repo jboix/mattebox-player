@@ -55,7 +55,12 @@ The row opens a page with three lists:
   Translate row.
 
 When a translation starts, the element shows the notice "Translated
-automatically by your browser" over the video for five seconds.
+automatically by your browser" over the video for five seconds. The
+notices go to `player.captions` under the owner name
+`subtitle-translation`. The player draws them in the look of the
+subtitles, and the subtitles rest above them
+([chapter 03](03-the-element.md#text-over-the-picture-playercaptions)).
+The element has no box and no part of its own.
 
 ## Player attributes
 
