@@ -141,6 +141,24 @@ describe('<mattebox-player>', () => {
     expect(player?.shadowRoot).not.toBeNull();
   });
 
+  it('places its video first, so what the page wrote draws over it and over its cues', () => {
+    document.body.innerHTML =
+      '<mattebox-player><div class="over"></div><mbx-control-bar></mbx-control-bar></mattebox-player>';
+    const player = document.querySelector('mattebox-player') as MatteboxPlayerElement;
+    expect(player.firstElementChild?.localName).toBe('video');
+    expect([...player.children].map((child) => child.localName)).toEqual([
+      'video',
+      'div',
+      'mbx-control-bar',
+    ]);
+    // Moved in the page, it keeps its place and its video.
+    const video = player.firstElementChild;
+    document.body.append(document.createElement('main'));
+    document.querySelector('main')?.append(player);
+    expect(player.firstElementChild).toBe(video);
+    expect(player.querySelectorAll('video').length).toBe(1);
+  });
+
   it('creates the video inline, so an iPhone does not take it to fullscreen on play', () => {
     document.body.innerHTML = '<mattebox-player></mattebox-player>';
     const player = document.querySelector('mattebox-player') as MatteboxPlayerElement;

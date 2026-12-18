@@ -1680,6 +1680,10 @@ it takes the full width at 16:9 until the media's own ratio is known, so
 the box does not change size when the metadata arrives. A page that knows
 the ratio of its media sets `aspect-ratio` on the video.
 
+The player places the video first among its children. Every element you
+write inside the player draws over the picture and over the subtitles the
+browser draws, in the order of your markup.
+
 The box of the player is black, and the picture is centred in it.
 
 - With a height or an `aspect-ratio` on the player, `object-fit: contain` letterboxes or pillarboxes the picture inside the box. The bar stays at the bottom of the box, as in fullscreen.

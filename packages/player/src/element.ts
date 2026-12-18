@@ -1185,7 +1185,11 @@ export class MatteboxPlayerElement extends HTMLElement implements PlayerHost {
   }
 
   connectedCallback(): void {
-    if (this.node.parentNode !== this) this.append(this.node);
+    // First, so everything the page placed draws over it in the order of
+    // the document. Chromium draws a cue in a layer of the video's that is
+    // not held inside the video: after a child that covers the picture, as
+    // a 360° view does, the cue showed over that child.
+    if (this.node.parentNode !== this) this.prepend(this.node);
     for (const name of FORWARDED) this.forward(name);
     this.reflect();
     if (typeof ResizeObserver !== 'undefined') {
