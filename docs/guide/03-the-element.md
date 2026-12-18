@@ -1241,8 +1241,10 @@ shows, as on a phone's own players. The player tells a tap from a click by
 the pointer's type, not by the device, so a laptop with a touch screen
 gets both. `tap-plays` on the bar gives a tap the click's play and pause
 back. `click-shows` gives a click the tap's show and hide, and a click
-then never plays or pauses. During a cast a click and a tap play and
-pause, since the bar stays.
+then never plays or pauses. With a value it holds in the layouts it
+names only: `click-shows="compact"` keeps play and pause on a click at
+the other sizes. During a cast a click and a tap play and pause, since
+the bar stays.
 
 A press beside the picture counts as one on it. In a box taller or wider
 than the picture, the bands around the video take the click and the tap.

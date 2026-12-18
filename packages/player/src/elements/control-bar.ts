@@ -42,7 +42,7 @@
  * phone's own players. The pointer's `pointerType` tells the two apart,
  * not the device, since a laptop can have both. `tap-plays` gives a tap
  * the click's play and pause back, and `click-shows` gives a click the
- * tap's show and hide. During a cast the bar stays, so a press plays and
+ * tap's show and hide, at every size or in the layouts it names. During a cast the bar stays, so a press plays and
  * pauses there whatever the two say.
  * Fullscreen goes on the player itself, so the bar comes along.
  *
@@ -189,6 +189,19 @@ function panels(player: PlayerHost): Element[] {
   return Array.from(player.children).filter(
     (child) => child.hasAttribute('open') && child.localName.includes('-'),
   );
+}
+
+/**
+ * Whether `click-shows` holds for the player's size. Without a value it
+ * holds at every size. With one it holds in the layouts it names, as
+ * `click-shows="compact"` does: an attribute cannot follow `layout` from
+ * a stylesheet.
+ */
+function clickShows(bar: Element, player: PlayerHost): boolean {
+  const value = bar.getAttribute('click-shows');
+  if (value === null) return false;
+  const layouts = value.split(/\s+/).filter((name) => name !== '');
+  return layouts.length === 0 || layouts.indexOf(player.getAttribute('layout') ?? '') !== -1;
 }
 
 function toggle(video: HTMLVideoElement): void {
@@ -532,7 +545,7 @@ export class MbxControlBar extends Component {
         for (const panel of shown) panel.removeAttribute('open');
         return;
       }
-      const plays = this.touch ? this.hasAttribute('tap-plays') : !this.hasAttribute('click-shows');
+      const plays = this.touch ? this.hasAttribute('tap-plays') : !clickShows(this, player);
       if (!plays && !player.hasAttribute('casting')) {
         // The press showed a hidden bar already; a press on a shown one hides it.
         if (this.shownAtPress) this.rest(player);

@@ -1324,6 +1324,31 @@ describe('a tap on the picture', () => {
     expect(player.media.paused).toBe(false);
   });
 
+  it('holds click-shows in the layouts it names, and plays and pauses in the others', async () => {
+    const player = await ready();
+    bar(player)?.setAttribute('click-shows', 'compact');
+    player.setAttribute('layout', 'regular');
+    await player.media.play();
+    click(player);
+    expect(player.media.paused).toBe(true);
+    click(player);
+    await once(player.media, 'play');
+
+    player.setAttribute('layout', 'compact');
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    click(player);
+    vi.advanceTimersByTime(IDLE_MS);
+    expect(idle(player)).toBe(true);
+    click(player);
+    expect(idle(player)).toBe(false);
+    expect(player.media.paused).toBe(false);
+    // More than one layout, in any order.
+    bar(player)?.setAttribute('click-shows', 'wide  compact');
+    click(player);
+    expect(idle(player)).toBe(true);
+    expect(player.media.paused).toBe(false);
+  });
+
   it('plays and pauses on a click under click-shows during a cast, since the bar stays', async () => {
     const player = await ready();
     bar(player)?.setAttribute('click-shows', '');
