@@ -12,34 +12,38 @@
     href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600&family=Barlow:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap"
   />
   <script>
-    // Before the first paint, so the page never flashes the other theme.
+    // Before the first paint, so the page never flashes the other theme, or a panel folded away.
     try {
       const theme = localStorage.getItem('mattebox.demo.theme');
       if (theme === 'light' || theme === 'dark') document.documentElement.dataset.theme = theme;
+      if (localStorage.getItem('mattebox.demo.panel') === 'closed') document.documentElement.dataset.panel = 'closed';
     } catch {}
   </script>
-  <script type="module" crossorigin src="/assets/ads-DGXG5HSi.js"></script>
-  <link rel="modulepreload" crossorigin href="/assets/theme-DIfLFMXT.js">
+  <script type="module" crossorigin src="/assets/ads-WhbbyUR3.js"></script>
+  <link rel="modulepreload" crossorigin href="/assets/theme-BPHYwagB.js">
   <link rel="modulepreload" crossorigin href="/assets/mp4-box-C7HDo1ze.js">
-  <link rel="modulepreload" crossorigin href="/assets/scte35-wBN9WP2e.js">
-  <link rel="modulepreload" crossorigin href="/assets/event-log-CyYLsrKk.js">
-  <link rel="stylesheet" crossorigin href="/assets/theme-DRIwCNPe.css">
+  <link rel="modulepreload" crossorigin href="/assets/scte35-C3OmY6ly.js">
+  <link rel="modulepreload" crossorigin href="/assets/event-log-IQc3t2y9.js">
+  <link rel="stylesheet" crossorigin href="/assets/theme-ClKXUPKb.css">
 </head>
 <body>
   <header class="masthead">
     <a class="home" href="https://mattebox.ch/"><img class="logo" alt="Mattebox, the website"></a>
-    <h1>Mattebox ads</h1>
+    <h1>Mattebox player</h1>
     <nav class="pages" aria-label="Demo pages">
-      <button type="button" class="pages-toggle" popovertarget="pages-menu" aria-label="The other demo pages">
+      <button type="button" class="pages-toggle" popovertarget="pages-menu" aria-label="The demo pages">
         <svg viewBox="0 0 32 32" aria-hidden="true"><path fill-rule="evenodd" d="M4 13h24v14H4zM13.5 16v8l6.5-4zM7 8.5h18v2.5h-18zM10 4h12v2.5h-12z" /></svg>
       </button>
       <div id="pages-menu" class="pages-list" popover>
-        <a class="page-link" href="./">The element</a>
+        <a class="page-link" href="./">Player</a>
         <a class="page-link" href="./playlist.html">Playlist</a>
         <a class="page-link" href="./reels.html">Reels</a>
+        <a class="page-link" href="./ads.html" aria-current="page">Ads</a>
         <a class="page-link" href="./360.html">360°</a>
+        <a class="page-link" href="./tv.html">TV</a>
       </div>
     </nav>
+    <button type="button" id="panel-toggle" class="panel-toggle" aria-controls="options"></button>
     <button type="button" id="theme-toggle" class="theme-toggle"></button>
   </header>
 
@@ -77,7 +81,7 @@
       </section>
     </div>
 
-    <aside class="flag flag-right" aria-labelledby="options-title">
+    <aside class="flag flag-right" id="options" aria-labelledby="options-title">
       <div class="flag-head">
         <h2 id="options-title">The ads</h2>
       </div>
