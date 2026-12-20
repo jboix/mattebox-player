@@ -39,14 +39,7 @@ export interface Sample {
 }
 
 export type MarkKind =
-  | 'segment'
-  | 'stall'
-  | 'seek'
-  | 'nudge'
-  | 'flush'
-  | 'skip'
-  | 'gap-jump'
-  | 'switch';
+  'segment' | 'stall' | 'seek' | 'nudge' | 'flush' | 'skip' | 'gap-jump' | 'switch';
 
 export interface Mark {
   readonly t: number;
