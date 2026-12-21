@@ -34,4 +34,4 @@ npm install @mattebox/player-ads @mattebox/player mattebox
 </script>
 ```
 
-The [player guide, chapter 14](https://github.com/jboix/mattebox-player/blob/main/docs/guide/14-ads.md) explains the schedule, the beacons and the events.
+The [player guide, chapter 14](https://mattebox.ch/docs/ads/ads/) explains the schedule, the beacons and the events.

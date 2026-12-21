@@ -99,5 +99,5 @@ The messages go on the `urn:x-cast:ch.mattebox.license` namespace
 `receiver` on the button names the receiver application. Without it, the
 button uses the Default Media Receiver. With `sdk="none"`, the page loads
 the SDK instead of the button. The
-[guide](https://github.com/jboix/mattebox-player/blob/main/docs/guide/03-the-element.md#casting)
+[guide](https://mattebox.ch/docs/cast-sender/casting/)
 explains the rest.

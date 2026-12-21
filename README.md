@@ -149,6 +149,7 @@ The [guide](docs/guide/README.md) explains the rest, starting with
 ## Documentation
 
 - [Guide](docs/guide/README.md): how to use the packages, one chapter per topic.
+- [mattebox.ch](https://mattebox.ch/docs/): the guide on the website, one book per package and one version per release.
 - [Architecture](docs/architecture.md): the packages, the rules between them, and the handler chain.
 - [Stability](docs/stability.md): what you can rely on before 1.0, and what 1.0 promises.
 - [Demo](https://demo.mattebox.ch/): every kind of source, with the handler that played it.

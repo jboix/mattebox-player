@@ -25,5 +25,5 @@ const player = createPlayer(video, {
 const session = await player.load({ url: 'https://example.com/vod/master.m3u8' });
 ```
 
-The [guide](https://github.com/jboix/mattebox-player/blob/main/docs/guide/README.md)
+The [guide](https://mattebox.ch/docs/player-core/)
 explains the rest.

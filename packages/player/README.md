@@ -25,5 +25,5 @@ npm install @mattebox/player mattebox
 </script>
 ```
 
-The [guide](https://github.com/jboix/mattebox-player/blob/main/docs/guide/README.md)
+The [guide](https://mattebox.ch/docs/player/)
 explains the rest.

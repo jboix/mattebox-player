@@ -15,5 +15,5 @@ player.
 npm install @mattebox/player-transcript @mattebox/player mattebox
 ```
 
-The [guide](https://github.com/jboix/mattebox-player/blob/main/docs/guide/README.md)
+The [guide](https://mattebox.ch/docs/transcript/transcript/)
 documents the transcript.

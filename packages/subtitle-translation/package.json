@@ -8,7 +8,7 @@
     "url": "git+https://github.com/jboix/mattebox-player.git",
     "directory": "packages/subtitle-translation"
   },
-  "homepage": "https://github.com/jboix/mattebox-player#readme",
+  "homepage": "https://mattebox.ch/docs/subtitle-translation/",
   "bugs": {
     "url": "https://github.com/jboix/mattebox-player/issues"
   },

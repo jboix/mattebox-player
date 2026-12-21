@@ -53,5 +53,5 @@ player.addEventListener('report', (event) => {
 });
 ```
 
-The [guide](https://github.com/jboix/mattebox-player/blob/main/docs/guide/05-diagnostics.md)
+The [guide](https://mattebox.ch/docs/diagnostics/diagnostics/)
 explains the rest.

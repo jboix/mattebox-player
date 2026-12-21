@@ -36,5 +36,5 @@ npm install @mattebox/player-subtitle-translation @mattebox/player mattebox
 </script>
 ```
 
-The [guide chapter](https://github.com/jboix/mattebox-player/blob/main/docs/guide/18-subtitle-translation.md)
+The [guide chapter](https://mattebox.ch/docs/subtitle-translation/subtitle-translation/)
 lists the attributes, the target languages and the limits.

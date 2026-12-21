@@ -8,7 +8,7 @@
     "url": "git+https://github.com/jboix/mattebox-player.git",
     "directory": "packages/ads"
   },
-  "homepage": "https://github.com/jboix/mattebox-player#readme",
+  "homepage": "https://mattebox.ch/docs/ads/",
   "bugs": {
     "url": "https://github.com/jboix/mattebox-player/issues"
   },

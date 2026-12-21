@@ -38,5 +38,5 @@ The package needs mattebox 0.17.
 | `storage-key` | Stores the choices in localStorage under this key. Without it, they stay in memory |
 | `except`      | The keys the element leaves alone, such as `except="rate quality"`                 |
 
-The [player guide](https://github.com/jboix/mattebox-player/blob/main/docs/guide/08-preferences.md)
+The [player guide](https://mattebox.ch/docs/preferences/preferences/)
 explains the store and your own keys.

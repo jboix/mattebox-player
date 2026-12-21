@@ -38,5 +38,5 @@ npm install @mattebox/player-360 @mattebox/player mattebox
 </script>
 ```
 
-The [guide chapter](https://github.com/jboix/mattebox-player/blob/main/docs/guide/16-360-video.md)
+The [guide chapter](https://mattebox.ch/docs/360/360-video/)
 lists the attributes, the properties and the limits.

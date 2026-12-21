@@ -59,5 +59,5 @@ npm install @mattebox/player-spatial-nav @mattebox/player mattebox
 Your application registers the remote's media keys with the platform, for
 example `tizen.tvinputdevice.registerKey` on Tizen. The player never does.
 
-The [player guide](https://github.com/jboix/mattebox-player/blob/main/docs/guide/06-tv.md)
+The [player guide](https://mattebox.ch/docs/tv/tv/)
 covers the elements in chapter 06.
