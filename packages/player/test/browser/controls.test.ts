@@ -6144,6 +6144,40 @@ describe('the video menu', () => {
   });
 });
 
+describe('a version on a native session', () => {
+  it('starts where the source was, and ends the switch', async () => {
+    // A real video: the order of its `emptied` and `loadedmetadata` is what this is about.
+    const player = new MatteboxPlayerElement({ handlers: [nativeHandler()] });
+    for (const [name, value] of Object.entries({
+      controls: 'custom',
+      muted: '',
+      src: silence(4),
+      type: 'audio/wav',
+    })) {
+      player.setAttribute(name, value);
+    }
+    const version = document.createElement('mbx-video-track');
+    version.setAttribute('src', silence(4));
+    version.setAttribute('type', 'audio/wav');
+    version.setAttribute('kind', 'sign');
+    player.append(version);
+    document.body.append(player);
+    await expect.poll(() => player.player?.session?.handler).toBe('native');
+    await expect.poll(() => player.media.readyState).toBeGreaterThan(0);
+    player.media.currentTime = 2;
+    await expect.poll(() => player.media.currentTime).toBe(2);
+
+    const sign = player.videoSources[0];
+    if (sign === undefined) throw new Error('The player lists no version.');
+    player.selectVideoSource(sign);
+    expect(player.hasAttribute('switching')).toBe(true);
+    // The video fires `emptied` for the source it left after the new `src` is set.
+    await once(player.media, 'loadedmetadata');
+    await expect.poll(() => player.hasAttribute('switching')).toBe(false);
+    expect(player.media.currentTime).toBe(2);
+  });
+});
+
 describe('switchSource', () => {
   it('loads another source in place, holding the controls in the state from before', async () => {
     const loads: string[] = [];

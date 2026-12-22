@@ -46,24 +46,31 @@ export function versionSource(track: SourceVideoTrack, eme: boolean): Source {
  * Puts the new load where the old one was: the same position, and playing
  * when it played. A position on a live source means nothing on another
  * stream's timeline, so `at` is null there and the load joins at its edge.
- * A load that empties the video before its metadata drops the wait.
+ * `current` says whether the load is still the one on the video. A load
+ * that replaced it before its metadata gets nothing from this one.
+ *
+ * `emptied` cannot say that. The video fires it as a task, for the source
+ * this load replaced. A native session sets `src` without waiting, so that
+ * `emptied` arrives after this call and would drop the wait of every
+ * native load.
  */
-export function resume(media: HTMLMediaElement, at: number | null, playing: boolean): void {
+export function resume(
+  media: HTMLMediaElement,
+  at: number | null,
+  playing: boolean,
+  current: () => boolean,
+): void {
   const go = (): void => {
-    media.removeEventListener('emptied', drop);
+    if (!current()) return;
     // Apple's WebKit takes the seek at the first frame, not at the metadata.
     if (at !== null) seek(media, at);
     if (playing) media.play().catch(() => undefined);
-  };
-  const drop = (): void => {
-    media.removeEventListener('loadedmetadata', go);
   };
   if (media.readyState >= 1) {
     go();
     return;
   }
   media.addEventListener('loadedmetadata', go, { once: true });
-  media.addEventListener('emptied', drop, { once: true });
 }
 
 /** The audio and subtitle tracks a viewer had; text is null when subtitles were off. */

@@ -929,7 +929,8 @@ export class MatteboxPlayerElement extends HTMLElement implements PlayerHost {
       // On a device the new session took the position with it.
       if (this.away) release?.();
       else {
-        resume(media, at, playing);
+        const session = this.current;
+        resume(media, at, playing, () => this.current === session);
         if (release !== null) onNextFrame(media, at, release);
       }
       restore(this.current?.engine ?? null, had);
