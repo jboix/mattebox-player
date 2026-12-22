@@ -1059,6 +1059,8 @@ export class MatteboxPlayerElement extends HTMLElement implements PlayerHost {
     const files: TextFile[] = [];
     for (const track of Array.from(this.node.querySelectorAll<HTMLTrackElement>('track[src]'))) {
       if (track.kind !== 'subtitles' && track.kind !== 'captions') continue;
+      // The engine's own tracks are children too, each with this empty file.
+      if (track.src === 'data:text/vtt,WEBVTT') continue;
       files.push({ url: track.src, kind: track.kind, label: track.label, language: track.srclang });
     }
     return files;

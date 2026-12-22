@@ -205,6 +205,12 @@ describe('player.cast', () => {
     track.srclang = 'en';
     track.label = 'English';
     video.append(track);
+    // As the engine adds its own tracks. A device gets none of them.
+    const own = document.createElement('track');
+    own.kind = 'subtitles';
+    own.src = 'data:text/vtt,WEBVTT';
+    own.label = 'mattebox:as-1';
+    video.append(own);
     player.setAttribute('thumbnails', 'https://example.com/thumbs.vtt');
     player.markers.set([{ start: 1, end: 2, kind: 'blocked' }]);
     video.currentTime = 3;
