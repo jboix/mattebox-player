@@ -19,23 +19,23 @@
       if (localStorage.getItem('mattebox.demo.panel') === 'closed') document.documentElement.dataset.panel = 'closed';
     } catch {}
   </script>
-  <script type="module" crossorigin src="/assets/main-AwQ0f1Iy.js"></script>
-  <link rel="modulepreload" crossorigin href="/assets/theme-CMAUmlx7.js">
+  <script type="module" crossorigin src="/assets/main-BU1yl7X2.js"></script>
+  <link rel="modulepreload" crossorigin href="/assets/theme-Bph4QzyL.js">
   <link rel="modulepreload" crossorigin href="/assets/src-V84bCpPF.js">
   <link rel="modulepreload" crossorigin href="/assets/gamepad-index-QUn-IjOl.js">
   <link rel="modulepreload" crossorigin href="/assets/mp4-box-C7HDo1ze.js">
-  <link rel="modulepreload" crossorigin href="/assets/live-shared-Cf-w1yO-.js">
-  <link rel="modulepreload" crossorigin href="/assets/scte35-BH0YIy5F.js">
-  <link rel="modulepreload" crossorigin href="/assets/ts-DdQ-Pj2P.js">
-  <link rel="modulepreload" crossorigin href="/assets/demux-QTyFz7_a.js">
-  <link rel="modulepreload" crossorigin href="/assets/define-DDgMrVSn.js">
-  <link rel="modulepreload" crossorigin href="/assets/dash-live-Dl8I4HkG.js">
-  <link rel="modulepreload" crossorigin href="/assets/drm-8_M_-pYM.js">
-  <link rel="modulepreload" crossorigin href="/assets/aes-128-Dwe4BF53.js">
-  <link rel="modulepreload" crossorigin href="/assets/full-nUuvuYo-.js">
+  <link rel="modulepreload" crossorigin href="/assets/live-shared-xrIML8Qd.js">
+  <link rel="modulepreload" crossorigin href="/assets/scte35-DzA7Ys8l.js">
+  <link rel="modulepreload" crossorigin href="/assets/ts-DDWrlbJy.js">
+  <link rel="modulepreload" crossorigin href="/assets/demux-BGAqOtUy.js">
+  <link rel="modulepreload" crossorigin href="/assets/define-D0x2ctoD.js">
+  <link rel="modulepreload" crossorigin href="/assets/dash-live-BL-IOjOP.js">
+  <link rel="modulepreload" crossorigin href="/assets/drm-CHZcVF6j.js">
+  <link rel="modulepreload" crossorigin href="/assets/aes-128-CkwRRalX.js">
+  <link rel="modulepreload" crossorigin href="/assets/full-BRLyORfn.js">
   <link rel="modulepreload" crossorigin href="/assets/beside-OgsJphCx.js">
-  <link rel="modulepreload" crossorigin href="/assets/srgssr-BRVzqkUT.js">
-  <link rel="modulepreload" crossorigin href="/assets/event-log-XwASnQ7k.js">
+  <link rel="modulepreload" crossorigin href="/assets/srgssr-Dvztg0x4.js">
+  <link rel="modulepreload" crossorigin href="/assets/event-log-DIm8Wlix.js">
   <link rel="stylesheet" crossorigin href="/assets/theme-ClKXUPKb.css">
 </head>
 <body>
@@ -296,6 +296,7 @@
               <label class="field" title="rates on the fast forward and rewind buttons: the speeds each press steps through, separated by spaces. Each must be above 2. A press past the last returns to normal speed."><span>Scan rates</span><input type="text" data-knob="scan-rates" value="4 8 16" /></label>
               <div class="checks">
                 <label class="check" title="saver on the quality menu: adds the Data saver row, which opens three levels: Balanced, Strong and Maximum. A level is a cap on the bitrate. The viewer picks one. The level is the saver attribute of the player, which the Markup box shows."><input type="checkbox" data-knob="saver" /><span>Data saver row in the quality menu</span></label>
+                <label class="check" title="saver=&quot;only&quot; on the quality menu: the menu is Data saver alone, with Off and the levels, and no Auto and no renditions. The quality stays automatic."><input type="checkbox" data-knob="saver-only" /><span>Data saver only, without the qualities</span></label>
               </div>
               <label class="field" title="saver-balanced on the quality menu: the cap of the Balanced level, in kilobits per second. off takes the level off the page. Needs the Data saver row."><span>Balanced cap, kbit/s</span><input type="text" data-knob="saver-balanced" value="2500" /></label>
               <label class="field" title="saver-strong on the quality menu: the cap of the Strong level, in kilobits per second. off takes the level off the page. Needs the Data saver row."><span>Strong cap, kbit/s</span><input type="text" data-knob="saver-strong" value="1200" /></label>

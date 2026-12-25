@@ -1,0 +1,1 @@
+import{t as e}from"./define-D0x2ctoD.js";var t=e(`kernel`,()=>[]);export{t as default};
