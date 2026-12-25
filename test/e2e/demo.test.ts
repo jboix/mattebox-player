@@ -241,6 +241,11 @@ it('the Data saver tick writes saver on the quality menu, and the markup follows
   expect($('#markup').textContent).toContain(
     '<mbx-quality-menu saver saver-balanced="3000" saver-maximum="off">',
   );
+  await userEvent.click($('[data-knob="saver-only"]'));
+  expect(menu().getAttribute('saver')).toBe('only');
+  expect(menu().getAttribute('saver-balanced')).toBe('3000');
+  await userEvent.click($('[data-knob="saver-only"]'));
+  expect(menu().getAttribute('saver')).toBe('');
   await userEvent.click($('[data-knob="saver"]'));
   expect(menu().hasAttribute('saver')).toBe(false);
   expect(menu().hasAttribute('saver-balanced')).toBe(false);

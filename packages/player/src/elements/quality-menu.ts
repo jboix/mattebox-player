@@ -17,18 +17,22 @@
  * `saver` attribute, which holds the level: a page sets it in markup, and
  * a preferences package saves it. A choice of a level returns to Auto. A
  * pin still plays what it names.
+ *
+ * `saver="only"` makes the menu that page: Off and the levels, with no
+ * Auto and no renditions. The button, and the row in a settings menu,
+ * are then named and drawn as the Data saver. Hidden without a level.
  */
 import type { Mattebox } from 'mattebox';
 import type { IconName } from '../controls/icons.js';
 import { icon } from '../controls/icons.js';
-import type { MenuGroup, MenuPage } from '../controls/menu.js';
+import type { MenuGroup } from '../controls/menu.js';
 import { qualityLabels, qualityNames } from '../controls/quality-names.js';
 import type { SaverLevel } from '../controls/saver.js';
 import { hourly, SAVER_LEVELS, saverCap, saverHold } from '../controls/saver.js';
 import type { PlayerHost } from '../host.js';
 import { fill } from '../labels.js';
 import type { Messages } from '../messages.js';
-import { MenuElement, single } from './menu-element.js';
+import { MenuElement } from './menu-element.js';
 import { show } from './shared.js';
 
 const AUTO = 'auto';
@@ -38,6 +42,8 @@ const OFF = 'off';
  * that holds the viewer's level, and the name of the page.
  */
 const SAVER = 'saver';
+/** The value of the menu's `saver` that leaves the renditions out. */
+const ONLY = 'only';
 /** The message of each level, and its English name. */
 const LEVEL_NAMES: Readonly<Record<SaverLevel, readonly [keyof Messages, string]>> = {
   balanced: ['saverBalanced', 'Balanced'],
@@ -59,7 +65,7 @@ const MARKS: Readonly<Record<string, IconName>> = {
 const GLYPHS: Record<string, () => SVGSVGElement> = {};
 for (const mark of Object.keys(MARKS)) GLYPHS[mark] = () => icon(MARKS[mark] as IconName);
 
-export class MbxQualityMenu extends MenuElement {
+export class MbxQualityMenu extends MenuElement<'default' | 'saver'> {
   static get observedAttributes(): readonly string[] {
     return [
       'label',
@@ -86,7 +92,7 @@ export class MbxQualityMenu extends MenuElement {
   declare private capped: boolean;
 
   constructor() {
-    super(...single('quality'));
+    super(['default', 'saver'], (state) => icon(state === 'saver' ? 'data-saver' : 'quality'));
     // The device picks its own: nothing here reaches it.
     this.leaves = 'device';
     this.engine = null;
@@ -97,6 +103,19 @@ export class MbxQualityMenu extends MenuElement {
 
   protected override name(): readonly [keyof Messages, string] {
     return ['quality', 'Quality'];
+  }
+
+  /** Whether the menu is the Data saver alone, without the renditions. */
+  private only(): boolean {
+    return this.getAttribute(SAVER) === ONLY;
+  }
+
+  protected override caption(): string {
+    return this.only() && !this.hasAttribute('label') ? this.saverLabel() : super.caption();
+  }
+
+  private saverLabel(): string {
+    return this.word('label-saver', 'qualitySaver', 'Data saver');
   }
 
   protected override attach(player: PlayerHost): void {
@@ -136,6 +155,8 @@ export class MbxQualityMenu extends MenuElement {
 
   protected override render(): void {
     super.render();
+    const only = this.only();
+    show(this.slots, only ? 'saver' : 'default');
     const engine = this.engine;
     const player = this.player;
     if (engine === null || player === null) {
@@ -171,10 +192,19 @@ export class MbxQualityMenu extends MenuElement {
     // A pin plays what it names: the cap holds the automatic choice only.
     this.cap(quality, quality.pinned === null ? held : null);
     this.playing = this.playingName();
+    const list = this.levels(player, quality, levels, level?.[0]);
+    const force = this.levelName(level?.[0]);
+    if (only) {
+      const { added } = this.compose(levels.length > 0 ? list : { ...list, items: [] }, [], {
+        detail: levels.length > 0 && force,
+      });
+      this.hidden = levels.length === 0 && !added;
+      return;
+    }
     const auto = this.word('label-auto', 'qualityAuto', 'Auto');
     const first = [AUTO, auto, this.playing] as const;
     const rows = names.map(([id, name, marks]) => [id, name, undefined, undefined, marks] as const);
-    const list = (items: MenuGroup['items']): MenuGroup => ({
+    const renditions = (items: MenuGroup['items']): MenuGroup => ({
       name: 'rendition',
       items,
       badgeGlyphs: GLYPHS,
@@ -193,59 +223,64 @@ export class MbxQualityMenu extends MenuElement {
         : (qualityLabels(quality.selectable).find(([id]) => id === pinned)?.[3] ?? false);
     // With Data saver, Auto is a list of its own: the row comes after it, then a rule, then the renditions.
     const { added } = this.compose(
-      list(levels.length > 0 ? [first] : [first, ...rows]),
-      levels.length > 0 ? [this.saver(player, quality, levels, level?.[0]), list(rows)] : [],
+      renditions(levels.length > 0 ? [first] : [first, ...rows]),
+      levels.length > 0
+        ? [
+            {
+              name: SAVER,
+              label: this.saverLabel(),
+              glyph: () => icon('data-saver'),
+              detail: force,
+              entries: [list],
+            },
+            renditions(rows),
+          ]
+        : [],
       { detail },
     );
     this.hidden = names.length === 0 && !added;
   }
 
+  /** The name of a level, or the word for none. */
+  private levelName(level: SaverLevel | undefined): string {
+    return level === undefined
+      ? this.word('label-saver-off', 'saverOff', 'Off')
+      : this.word(`label-saver-${level}`, ...LEVEL_NAMES[level]);
+  }
+
   /**
-   * The Data saver row, which says Off or the name of the level in force,
-   * and its page: Off, then each of `levels` with what an hour at its cap
-   * takes. `level` is the one in force.
+   * The list of the Data saver: Off, then each of `levels` with what an
+   * hour at its cap takes. `level` is the one in force.
    */
-  private saver(
+  private levels(
     player: PlayerHost,
     quality: Mattebox['quality'],
     levels: ReadonlyArray<readonly [SaverLevel, number]>,
     level: SaverLevel | undefined,
-  ): MenuPage {
-    const label = this.word('label-saver', 'qualitySaver', 'Data saver');
-    const off = this.word('label-saver-off', 'saverOff', 'Off');
-    const name = (of: SaverLevel): string => this.word(`label-saver-${of}`, ...LEVEL_NAMES[of]);
+  ): MenuGroup {
     return {
       name: SAVER,
-      label,
-      glyph: () => icon('data-saver'),
-      detail: level === undefined ? off : name(level),
-      entries: [
-        {
-          name: SAVER,
-          label,
-          // The Back item says what the list is.
-          hideLabel: true,
-          items: [
-            [OFF, off],
-            // The amount goes under the name: at the end of the row, a long
-            // language does not fit the sheet of a narrow phone.
-            ...levels.map(
-              ([of, cap]) =>
-                [of, name(of), undefined, undefined, [], this.cost(cap * 1000)] as const,
-            ),
-          ],
-          value: level ?? OFF,
-          onSelect: (value) => {
-            if (value === OFF) player.removeAttribute(SAVER);
-            else {
-              player.setAttribute(SAVER, value);
-              // A level holds the automatic choice, so the pin goes.
-              quality.auto();
-            }
-            this.render();
-          },
-        },
+      label: this.saverLabel(),
+      // The Back item, or the menu's name, says what the list is.
+      hideLabel: true,
+      items: [
+        [OFF, this.levelName(undefined)],
+        // The amount goes under the name: at the end of the row, a long
+        // language does not fit the sheet of a narrow phone.
+        ...levels.map(
+          ([of, cap]) =>
+            [of, this.levelName(of), undefined, undefined, [], this.cost(cap * 1000)] as const,
+        ),
       ],
+      value: level ?? OFF,
+      onSelect: (value) => {
+        if (value === OFF) player.removeAttribute(SAVER);
+        else player.setAttribute(SAVER, value);
+        // A level holds the automatic choice, so the pin goes. Without the
+        // renditions no row shows a pin or takes it off, so Off does too.
+        if (value !== OFF || this.only()) quality.auto();
+        this.render();
+      },
     };
   }
 

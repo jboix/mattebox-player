@@ -680,6 +680,7 @@ const KNOB_DEFAULTS: Readonly<Record<string, string>> = {
   rates: '0.5 0.75 1 1.25 1.5 2',
   'scan-rates': '4 8 16',
   saver: '',
+  'saver-only': '',
   'saver-balanced': '2500',
   'saver-strong': '1200',
   'saver-maximum': '500',
@@ -826,9 +827,11 @@ function controlMarkup(name: string, row: Row): string {
     own['key-mode'] = knob('key-mode');
   }
   if (name === 'speed') own.rates = knob('rates');
-  // A tick is an attribute without a value. The caps of the levels go with the row.
-  if (name === 'quality' && knob('saver') !== null) {
-    own.saver = '';
+  // A tick is an attribute without a value, or `only` for the menu without
+  // the renditions. The caps of the levels go with either.
+  const only = knob('saver-only') !== null;
+  if (name === 'quality' && (only || knob('saver') !== null)) {
+    own.saver = only ? 'only' : '';
     for (const cap of ['saver-balanced', 'saver-strong', 'saver-maximum']) own[cap] = knob(cap);
   }
   if (name === 'cast')

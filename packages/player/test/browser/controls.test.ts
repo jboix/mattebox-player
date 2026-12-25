@@ -4189,6 +4189,84 @@ describe('the quality menu', () => {
     expect(cap()).toBe(500_000);
   });
 
+  it('is the Data saver alone under saver="only", without Auto and the renditions', async () => {
+    const quality = rated([1080, 6000], [720, 3000], [480, 1000]);
+    const { player, menu, names, checked, choose, cap } = await qualityMenu(quality);
+    const drawn = () =>
+      [...(menu.shadowRoot?.querySelectorAll('[part="button"] slot') ?? [])]
+        .filter((slot) => !(slot as HTMLSlotElement).hidden)
+        .map((slot) => (slot as HTMLSlotElement).name);
+    expect(drawn()).toEqual(['icon-default']);
+    menu.setAttribute('saver', 'only');
+    expect(names()).toEqual(['Off', 'Balanced', 'Strong', 'Maximum']);
+    expect(checked()).toBe('Off');
+    // The button says what the menu now is.
+    expect(inner(menu).getAttribute('aria-label')).toBe('Data saver');
+    expect(drawn()).toEqual(['icon-saver']);
+
+    choose('Strong');
+    expect(player.getAttribute('saver')).toBe('strong');
+    expect(cap()).toBe(1_200_000);
+    expect(checked()).toBe('Strong');
+
+    // No row takes a pin off here, so every choice does, Off included.
+    quality.pin(quality.renditions[0]?.id ?? '');
+    choose('Off');
+    expect(player.hasAttribute('saver')).toBe(false);
+    expect(quality.pinned).toBeNull();
+    expect(quality.constraints.size).toBe(0);
+
+    // The page's own names win, the menu's before the row's.
+    menu.setAttribute('label-saver', 'Save data');
+    expect(inner(menu).getAttribute('aria-label')).toBe('Save data');
+    menu.setAttribute('label', 'Mobile data');
+    expect(inner(menu).getAttribute('aria-label')).toBe('Mobile data');
+    menu.removeAttribute('label');
+
+    // The renditions come back with any other value.
+    menu.setAttribute('saver', '');
+    expect(names()).toEqual(['Auto', 'Save data', '1080p', '720p', '480p']);
+    expect(inner(menu).getAttribute('aria-label')).toBe('Quality');
+    expect(drawn()).toEqual(['icon-default']);
+  });
+
+  it('hides under saver="only" where no level is offered', async () => {
+    const one = await qualityMenu(rated([1080, 6000]));
+    expect(one.menu.hidden).toBe(false);
+    one.menu.setAttribute('saver', 'only');
+    expect(one.menu.hidden).toBe(true);
+
+    const { menu, names } = await qualityMenu(rated([1080, 6000], [480, 1000]));
+    menu.setAttribute('saver', 'only');
+    for (const level of ['balanced', 'strong']) menu.setAttribute(`saver-${level}`, 'off');
+    expect(names()).toEqual(['Off', 'Maximum']);
+    expect(menu.hidden).toBe(false);
+    menu.setAttribute('saver-maximum', 'off');
+    expect(menu.hidden).toBe(true);
+  });
+
+  it('is one row of a settings menu under saver="only", which opens the levels', async () => {
+    const { player, menu } = await qualityMenu(rated([1080, 6000], [720, 3000], [480, 1000]));
+    menu.setAttribute('saver', 'only');
+    const settings = document.createElement('mbx-settings-menu');
+    menu.replaceWith(settings);
+    settings.append(menu);
+    const row = () => items(settings).find((each) => rowName(each) === 'Data saver');
+    await expect.poll(() => row()).toBeDefined();
+    const detail = () => row()?.querySelector('[part~="item-detail"]')?.textContent;
+    expect(detail()).toBe('Off');
+    // The part names the menu, as for every row, whatever the row says.
+    expect(row()?.getAttribute('part')?.split(' ')).toEqual(
+      expect.arrayContaining(['page-item', 'glyph-item', 'quality-item']),
+    );
+    player.setAttribute('saver', 'balanced');
+    await expect.poll(detail).toBe('Balanced');
+    inner(settings).click();
+    row()?.click();
+    expect(items(settings)[0]?.getAttribute('aria-label')).toBe('Back from Data saver');
+    expect(items(settings).slice(1).map(rowName)).toEqual(['Off', 'Balanced', 'Strong', 'Maximum']);
+  });
+
   it('follows the saver attribute of the player, and caps each source again', async () => {
     const quality = rated([1080, 6000], [720, 3000], [480, 1000]);
     const { player, menu, item, names, checked, detail, emit, cap } = await qualityMenu(quality);

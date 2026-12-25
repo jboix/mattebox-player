@@ -146,13 +146,18 @@ export abstract class MenuElement<S extends string = 'default'>
   /** The id and the English of the button's default name. */
   protected abstract name(): readonly [keyof Messages, string];
 
+  /** What the menu is called: on its button, and on its row inside another menu. */
+  protected caption(): string {
+    return this.word('label', ...this.name());
+  }
+
   protected override detach(): void {
     this.menu.close();
     this.page = null;
   }
 
   protected override render(): void {
-    this.menu.label(this.word('label', ...this.name()));
+    this.menu.label(this.caption());
     this.tell();
   }
 
@@ -213,7 +218,7 @@ export abstract class MenuElement<S extends string = 'default'>
       entries: [
         {
           name: this.name()[0],
-          label: this.word('label', ...this.name()),
+          label: this.caption(),
           ...(drawn === null
             ? {}
             : {
