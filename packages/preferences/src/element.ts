@@ -46,10 +46,10 @@ const LIVE_LANGUAGE = 'live-captions-language';
 /** The kind a subtitle choice takes for live captions. */
 const LIVE_KIND = 'live';
 const BACKGROUND = 'subtitle-background';
-/** The player's attribute for the level of the quality menu's data saver. */
+/** The player's attribute for the level of the data saver. */
 const SAVER = 'saver';
 /**
- * The levels the quality menu knows. The list is written here again
+ * The levels the player knows. The list is written here again
  * because the element takes nothing from the player at runtime.
  */
 const LEVELS: readonly unknown[] = ['balanced', 'strong', 'maximum'] satisfies SaverLevel[];
@@ -214,12 +214,6 @@ export class MbxPreferences extends Component {
       }
       this.save('rate', video.playbackRate);
     });
-    // A pin comes from the quality menu, which a click or a key reaches; the engine announces none.
-    this.on(player, 'click', () => {
-      setTimeout(() => {
-        this.notePin();
-      }, 0);
-    });
     for (const name of ['audioTracks', 'textTracks'] as const) {
       const list = (video as unknown as Record<string, EventTarget | undefined>)[name];
       if (list !== undefined) this.on(list, 'change', () => this.noteNative(player));
@@ -241,6 +235,9 @@ export class MbxPreferences extends Component {
     if (engine === null) return;
     let offChanged = (): void => undefined;
     let offSelected = (): void => undefined;
+    const offPinned = engine.on('quality:pinned', () => {
+      this.notePin();
+    });
     const ready = (): void => {
       offChanged();
       this.restoreEngine(engine);
@@ -253,6 +250,7 @@ export class MbxPreferences extends Component {
     this.offEngine = () => {
       offChanged();
       offSelected();
+      offPinned();
     };
   }
 
@@ -299,8 +297,10 @@ export class MbxPreferences extends Component {
       const pick =
         fit.find((rendition) => (rendition.height as number) <= height) ?? fit[fit.length - 1];
       if (pick !== undefined) {
-        quality.pin(pick.id);
+        // Before the pin, which the engine announces: put back, not chosen.
+        // The stored height stays for a stream that has it.
         this.pinned = pick.id;
+        quality.pin(pick.id);
         return;
       }
     }

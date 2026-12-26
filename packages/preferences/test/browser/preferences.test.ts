@@ -54,9 +54,11 @@ function engineWith(listed: readonly Listed[], heights: readonly number[] = []) 
       },
       pin(id: string) {
         state.pinned = id;
+        emit('quality:pinned');
       },
       auto() {
         state.pinned = null;
+        emit('quality:pinned');
       },
     },
     tracks: {
@@ -272,6 +274,23 @@ describe('<mbx-preferences>', () => {
     localStorage.removeItem(key);
   });
 
+  it('saves a pin that a script sets, and keeps the stored height over the nearest it put back', async () => {
+    const key = freshKey();
+    const engine = engineWith(tracks, [360, 720, 1080]);
+    await mount(engine, { 'storage-key': key });
+    engine.quality.pin('r1080');
+    expect(preferences({ key }).get('quality')).toBe(1080);
+    // The next stream has no 1080: 720 plays, and the viewer's 1080 stays stored.
+    document.body.replaceChildren();
+    const next = engineWith(tracks, [360, 720]);
+    await mount(next, { 'storage-key': key });
+    await expect.poll(() => next.quality.pinned).toBe('r720');
+    expect(preferences({ key }).get('quality')).toBe(1080);
+    next.quality.auto();
+    expect(preferences({ key }).get('quality')).toBeNull();
+    localStorage.removeItem(key);
+  });
+
   it('keeps the pinned quality as a height, and pins the nearest under it', async () => {
     const key = freshKey();
     const first = await mount(engineWith(tracks, [360, 720, 1080]), { 'storage-key': key });
@@ -370,10 +389,9 @@ describe('<mbx-preferences>', () => {
           constraints.delete(source);
         },
       });
-      const player = await mount(engine, { 'storage-key': key });
+      const player = await mount(engine, { 'storage-key': key }, attributes);
       const menu = document.createElement('mbx-quality-menu');
       menu.setAttribute('saver', '');
-      for (const [name, value] of Object.entries(attributes)) menu.setAttribute(name, value);
       player.append(menu);
       const rows = () => [
         ...(menu.shadowRoot?.querySelectorAll<HTMLButtonElement>('[part~="popup"] button') ?? []),
