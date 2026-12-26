@@ -71,12 +71,12 @@ It keeps these keys:
   in that language (chapter 15). The element does not import the live
   captions package: it reads and writes the player's attribute.
 - Data saver is the player's `saver` attribute, which holds a level:
-  `balanced`, `strong` or `maximum`. The quality menu reads and writes it
-  when it has `saver` itself (chapter 03).
+  `balanced`, `strong` or `maximum`. The player applies it, and the quality
+  menu writes it when it has `saver` itself (chapter 03).
 - The stored choice, a level or off, replaces what the page's markup says.
-- A level is the same word on every stream. The quality menu holds the cap
+- A level is the same word on every stream. The player holds the cap
   on the bitrate that goes with it.
-- A level the quality menu has `off` stays stored. A page that offers the
+- A level the player has `off` stays stored. A page that offers the
   level puts it in force again.
 - A stored value that is no level is ignored, and the page's markup stays.
 

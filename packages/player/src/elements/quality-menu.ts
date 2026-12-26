@@ -8,15 +8,11 @@
  * plays, in its detail.
  *
  * `saver` adds a Data saver row after Auto, which opens a page. The page
- * lists Off and three levels: Balanced, Strong and Maximum. A level is a
- * cap on the bitrate, in kilobits per second: 2500, 1200 and 500, or what
- * `saver-balanced`, `saver-strong` and `saver-maximum` say, where `off`
- * takes the level away. A level shows the data an hour at its cap takes.
- * Nothing on the page or its row comes from the stream. The quality stays
- * automatic, at the cap or under. The viewer's choice is the player's
- * `saver` attribute, which holds the level: a page sets it in markup, and
- * a preferences package saves it. A choice of a level returns to Auto. A
- * pin still plays what it names.
+ * lists Off and the levels of the player's `dataSaver`. A level shows the
+ * data an hour at its cap takes. Nothing on the page or its row comes from
+ * the stream. A choice writes the player's `saver` attribute, and the
+ * player applies the cap: the menu shows the levels and holds nothing. A
+ * choice of a level returns to Auto. A pin still plays what it names.
  *
  * `saver="only"` makes the menu that page: Off and the levels, with no
  * Auto and no renditions. The button, and the row in a settings menu,
@@ -28,7 +24,7 @@ import { icon } from '../controls/icons.js';
 import type { MenuGroup } from '../controls/menu.js';
 import { qualityLabels, qualityNames } from '../controls/quality-names.js';
 import type { SaverLevel } from '../controls/saver.js';
-import { hourly, SAVER_LEVELS, saverCap, saverHold } from '../controls/saver.js';
+import { hourly, SAVER, SAVER_ATTRIBUTES } from '../controls/saver.js';
 import type { PlayerHost } from '../host.js';
 import { fill } from '../labels.js';
 import type { Messages } from '../messages.js';
@@ -37,11 +33,6 @@ import { show } from './shared.js';
 
 const AUTO = 'auto';
 const OFF = 'off';
-/**
- * The menu's attribute that offers Data saver, the player's attribute
- * that holds the viewer's level, and the name of the page.
- */
-const SAVER = 'saver';
 /** The value of the menu's `saver` that leaves the renditions out. */
 const ONLY = 'only';
 /** The message of each level, and its English name. */
@@ -50,8 +41,6 @@ const LEVEL_NAMES: Readonly<Record<SaverLevel, readonly [keyof Messages, string]
   strong: ['saverStrong', 'Strong'],
   maximum: ['saverMaximum', 'Maximum'],
 };
-/** The name of the menu's constraint in `engine.quality.constraints`. */
-const CAP = 'mbx-data-saver';
 
 /** The marks drawn as a glyph, by their text. Another frame rate, and Dolby Vision, stay text in a box. */
 const MARKS: Readonly<Record<string, IconName>> = {
@@ -74,9 +63,6 @@ export class MbxQualityMenu extends MenuElement<'default' | 'saver'> {
       SAVER,
       'label-saver',
       'label-saver-off',
-      'saver-balanced',
-      'saver-strong',
-      'saver-maximum',
       'label-saver-balanced',
       'label-saver-strong',
       'label-saver-maximum',
@@ -88,8 +74,6 @@ export class MbxQualityMenu extends MenuElement<'default' | 'saver'> {
   declare private engine: Mattebox | null;
   /** The name of what plays, as the Auto row last showed it. */
   declare private playing: string | undefined;
-  /** Whether the menu registered its cap in an engine, which it then releases. */
-  declare private capped: boolean;
 
   constructor() {
     super(['default', 'saver'], (state) => icon(state === 'saver' ? 'data-saver' : 'quality'));
@@ -97,7 +81,6 @@ export class MbxQualityMenu extends MenuElement<'default' | 'saver'> {
     this.leaves = 'device';
     this.engine = null;
     this.playing = undefined;
-    this.capped = false;
     show(this.slots, 'default');
   }
 
@@ -119,8 +102,8 @@ export class MbxQualityMenu extends MenuElement<'default' | 'saver'> {
   }
 
   protected override attach(player: PlayerHost): void {
-    // The page, or a preferences package, sets the level of the data saver here.
-    this.observe(player, [SAVER], () => {
+    // The page, or a preferences package, sets the level and the caps here.
+    this.observe(player, SAVER_ATTRIBUTES, () => {
       this.render();
     });
     this.follow(player, (engine) => {
@@ -143,12 +126,12 @@ export class MbxQualityMenu extends MenuElement<'default' | 'saver'> {
         // scrub and back, changes the renditions without changing the list.
         engine.on('tracks:selected', tick),
         engine.on('quality:constraints-unsatisfiable', tick),
+        // A script may pin too, and the check moves with it.
+        engine.on('quality:pinned', tick),
         engine.on('quality:pin-unsatisfiable', tick),
       ];
       return () => {
         for (const off of offs) off();
-        // The cap goes with the menu: without it, no item turns the data saver off.
-        this.cap(engine.quality, null);
       };
     });
   }
@@ -165,35 +148,11 @@ export class MbxQualityMenu extends MenuElement<'default' | 'saver'> {
     }
     const quality = engine.quality;
     const names = qualityNames(quality.selectable);
-    // The levels of this page with their caps, in kilobits per second. A
-    // stream of one bitrate has nothing to be held under: no level, so no
-    // row and no cap. A page that turned every level off has none either.
-    const levels: Array<readonly [SaverLevel, number]> = [];
-    if (this.hasAttribute(SAVER) && new Set(quality.selectable.map((r) => r.bitrate)).size > 1) {
-      for (const [name, fallback] of SAVER_LEVELS) {
-        const cap = saverCap(this.getAttribute(`${SAVER}-${name}`), fallback);
-        if (cap !== null) levels.push([name, cap]);
-      }
-    }
-    // The level is one of the words this page offers. Anything else is
-    // off here: a number, another word, a level the page turned off. The
-    // attribute stays as it is, for a page that offers the level.
-    const wanted = player.getAttribute(SAVER);
-    const level = levels.find(([name]) => name === wanted);
-    // Engine gap: a cap no rendition meets is dropped, and the whole ladder
-    // plays (engine guide chapter 05). A data saver wants the lowest
-    // rendition then, as a pin outside the allowed set takes the nearest.
-    // So the menu reads the bitrates and raises the cap to the lowest. It
-    // does so again when the list changes, so a level set on one stream
-    // holds on the next, and when the engine reports
-    // `quality:constraints-unsatisfiable`. A constraint that falls back to
-    // the nearest rendition would make this one call.
-    const held = level === undefined ? null : saverHold(quality.selectable, level[1] * 1000);
-    // A pin plays what it names: the cap holds the automatic choice only.
-    this.cap(quality, quality.pinned === null ? held : null);
+    const levels = this.hasAttribute(SAVER) ? player.dataSaver.levels : [];
+    const level = player.dataSaver.level ?? undefined;
     this.playing = this.playingName();
-    const list = this.levels(player, quality, levels, level?.[0]);
-    const force = this.levelName(level?.[0]);
+    const list = this.levels(player, quality, levels, level);
+    const force = this.levelName(level);
     if (only) {
       const { added } = this.compose(levels.length > 0 ? list : { ...list, items: [] }, [], {
         detail: levels.length > 0 && force,
@@ -304,22 +263,6 @@ export class MbxQualityMenu extends MenuElement<'default' | 'saver'> {
         : this.word('label-saver-mb', 'saverMegabytes', 'up to {amount} MB an hour'),
       { amount: text },
     );
-  }
-
-  /** Holds the automatic choice at `maxBitrate` or under, in bits per second, or lets it go for null. */
-  private cap(quality: Mattebox['quality'], maxBitrate: number | null): void {
-    if (maxBitrate === null) {
-      if (this.capped) quality.release(CAP);
-      this.capped = false;
-      return;
-    }
-    // Engine gap: `unload` drops every constraint, and a load takes none.
-    // The menu registers the cap again at each session, once the manifest
-    // is read, so the first segment may be fetched above it.
-    if (quality.constraints.get(CAP)?.maxBitrate !== maxBitrate) {
-      quality.constrain(CAP, { maxBitrate });
-    }
-    this.capped = true;
   }
 
   /** The name of the rendition that plays, under Auto only: a pin names itself by its tick. */

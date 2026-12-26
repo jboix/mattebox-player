@@ -768,6 +768,9 @@ function writeKnob(input: HTMLInputElement, value: string): void {
 }
 
 /** A knob's value, or null where it is empty or the default and needs no attribute. */
+/** The player's attributes that set the cap of each Data saver level. */
+const SAVER_CAPS = ['saver-balanced', 'saver-strong', 'saver-maximum'];
+
 function knob(name: string): string | null {
   const input = knobInputs.find((k) => k.dataset.knob === name);
   const value = input === undefined ? '' : readKnob(input).trim();
@@ -828,11 +831,10 @@ function controlMarkup(name: string, row: Row): string {
   }
   if (name === 'speed') own.rates = knob('rates');
   // A tick is an attribute without a value, or `only` for the menu without
-  // the renditions. The caps of the levels go with either.
+  // the renditions. The caps of the levels are the player's.
   const only = knob('saver-only') !== null;
   if (name === 'quality' && (only || knob('saver') !== null)) {
     own.saver = only ? 'only' : '';
-    for (const cap of ['saver-balanced', 'saver-strong', 'saver-maximum']) own[cap] = knob(cap);
   }
   if (name === 'cast')
     own.receiver = castReceiver.value.trim() === '' ? null : castReceiver.value.trim();
@@ -1038,6 +1040,7 @@ function applyElement(element: MatteboxPlayerElement): void {
   attribute(element, 'controls', controlsSelect.value === 'native' ? null : controlsSelect.value);
   // English is the controls' own; any other language comes from the packages.
   attribute(element, 'language', language.value === 'en' ? null : language.value);
+  for (const cap of SAVER_CAPS) attribute(element, cap, knob(cap));
   applyComposition(element);
   // What a package does with its own words: one call per change, and an empty list to remove them.
   for (const field of layerFields) {
@@ -1071,6 +1074,7 @@ function markupFor(element: MatteboxPlayerElement): string {
     'subtitle-background',
     // The level the viewer picked on the Data saver page.
     'saver',
+    ...SAVER_CAPS,
     'language',
   ]) {
     const value = element.getAttribute(name);

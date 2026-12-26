@@ -6,31 +6,32 @@ over the picture under `controls="custom"`.
 
 ## Attributes
 
-| Attribute                 | What it does                                                                                                                                                                               |
-| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `src`                     | Sets the source URL. A new value loads the new source. The same value again loads it again                                                                                                 |
-| `type`                    | Sets the MIME type of the source. Optional when the extension is known                                                                                                                     |
-| `preset`                  | Names the engine preset. The default is `full`                                                                                                                                             |
-| `license-url`             | Sets the DRM license URL. The player gives it to `engine.drm.setLicenseUrl`, or to `attachEme` for a native session                                                                        |
-| `certificate-url`         | Sets the FairPlay application certificate URL. The player gives it to `engine.drm.setCertificateUrl`, or to `attachEme` for a native session.                                              |
-| `native-hls`              | `off` keeps HLS on the engine in Safari, `on` plays it natively. Unset, Safari plays it, unless something needs the engine. Changes reload the source                                      |
-| `tooltips`                | `off` hides the name each button shows over itself on hover and keyboard focus. The name is the button's label, so a translated label translates it                                        |
-| `announce`                | `off` silences the live region, for a page that announces changes itself. See [Labels](#labels)                                                                                            |
-| `language`                | Sets the locale of the labels. It overrides the nearest `lang`. See [Localization](#localization). Changing it never reloads                                                               |
-| `thumbnails`              | Sets a thumbnail track URL. The player gives it to `engine.thumbnails.load`                                                                                                                |
-| `chapters`                | Sets a chapters file URL. A session with `engine.chapters` loads it there. Any other session gets a hidden `<track kind="chapters">` on the video. Changing it never reloads               |
-| `controls`                | Selects the controls: `native` (the default), `custom` for the control elements inside the player, or `none` to hide every child but the video. Changing it never reloads                  |
-| `subtitle-size`           | Sets the subtitle size: `small`, `medium`, `large` or `xlarge`. The subtitles menu writes it. The default is `medium`                                                                      |
-| `subtitle-background`     | Sets the subtitle background: `none` (transparent), `dark` (60% black) or `solid` (black). The default is `dark`                                                                           |
-| `saver`                   | Holds the level of Data saver: `balanced`, `strong` or `maximum`. The quality menu writes it when the viewer picks a level. See [Data saver](#data-saver-the-saver-attribute)              |
-| `layout`                  | The size tier the controls draw for: `compact`, `regular` or `wide`. The player sets it from its own size. A value you write stays. See [Layout tiers](#layout-tiers-compact-regular-wide) |
-| `drawer`                  | Opens a compact player's menus and playlist in a drawer over the page. A control takes it too. See [The drawer](#the-drawer)                                                               |
-| `playsinline`             | Plays inline on an iPhone. On by default. `playsinline="false"` lets the iPhone go to fullscreen on play. Changing it never reloads                                                        |
-| `autoplay`                | Copied onto the video as an attribute                                                                                                                                                      |
-| `muted`                   | Copied onto the video, as an attribute and as the muted state. The player also writes the video's muted state back to it                                                                   |
-| `poster`                  | Copied onto the video as an attribute                                                                                                                                                      |
-| `crossorigin`             | Copied onto the video as an attribute. A chapters track from another origin needs it                                                                                                       |
-| `disablepictureinpicture` | Copied onto the video as an attribute. The browser's own picture-in-picture toggle, which Firefox draws over the video, goes away, and so does `<mbx-pip-button>`                          |
+| Attribute                                         | What it does                                                                                                                                                                                              |
+| ------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `src`                                             | Sets the source URL. A new value loads the new source. The same value again loads it again                                                                                                                |
+| `type`                                            | Sets the MIME type of the source. Optional when the extension is known                                                                                                                                    |
+| `preset`                                          | Names the engine preset. The default is `full`                                                                                                                                                            |
+| `license-url`                                     | Sets the DRM license URL. The player gives it to `engine.drm.setLicenseUrl`, or to `attachEme` for a native session                                                                                       |
+| `certificate-url`                                 | Sets the FairPlay application certificate URL. The player gives it to `engine.drm.setCertificateUrl`, or to `attachEme` for a native session.                                                             |
+| `native-hls`                                      | `off` keeps HLS on the engine in Safari, `on` plays it natively. Unset, Safari plays it, unless something needs the engine. Changes reload the source                                                     |
+| `tooltips`                                        | `off` hides the name each button shows over itself on hover and keyboard focus. The name is the button's label, so a translated label translates it                                                       |
+| `announce`                                        | `off` silences the live region, for a page that announces changes itself. See [Labels](#labels)                                                                                                           |
+| `language`                                        | Sets the locale of the labels. It overrides the nearest `lang`. See [Localization](#localization). Changing it never reloads                                                                              |
+| `thumbnails`                                      | Sets a thumbnail track URL. The player gives it to `engine.thumbnails.load`                                                                                                                               |
+| `chapters`                                        | Sets a chapters file URL. A session with `engine.chapters` loads it there. Any other session gets a hidden `<track kind="chapters">` on the video. Changing it never reloads                              |
+| `controls`                                        | Selects the controls: `native` (the default), `custom` for the control elements inside the player, or `none` to hide every child but the video. Changing it never reloads                                 |
+| `subtitle-size`                                   | Sets the subtitle size: `small`, `medium`, `large` or `xlarge`. The subtitles menu writes it. The default is `medium`                                                                                     |
+| `subtitle-background`                             | Sets the subtitle background: `none` (transparent), `dark` (60% black) or `solid` (black). The default is `dark`                                                                                          |
+| `saver`                                           | Sets the level of Data saver: `balanced`, `strong` or `maximum`. The player caps the bitrate. The quality menu writes it when the viewer picks a level. See [Data saver](#data-saver-the-saver-attribute) |
+| `saver-balanced`, `saver-strong`, `saver-maximum` | Sets the cap of each Data saver level, in kilobits per second. `off` removes the level                                                                                                                    |
+| `layout`                                          | The size tier the controls draw for: `compact`, `regular` or `wide`. The player sets it from its own size. A value you write stays. See [Layout tiers](#layout-tiers-compact-regular-wide)                |
+| `drawer`                                          | Opens a compact player's menus and playlist in a drawer over the page. A control takes it too. See [The drawer](#the-drawer)                                                                              |
+| `playsinline`                                     | Plays inline on an iPhone. On by default. `playsinline="false"` lets the iPhone go to fullscreen on play. Changing it never reloads                                                                       |
+| `autoplay`                                        | Copied onto the video as an attribute                                                                                                                                                                     |
+| `muted`                                           | Copied onto the video, as an attribute and as the muted state. The player also writes the video's muted state back to it                                                                                  |
+| `poster`                                          | Copied onto the video as an attribute                                                                                                                                                                     |
+| `crossorigin`                                     | Copied onto the video as an attribute. A chapters track from another origin needs it                                                                                                                      |
+| `disablepictureinpicture`                         | Copied onto the video as an attribute. The browser's own picture-in-picture toggle, which Firefox draws over the video, goes away, and so does `<mbx-pip-button>`                                         |
 
 The player reports its state as attributes on itself, for the page's
 stylesheet and for the controls. `mattebox-player[playing]` matches while
@@ -121,6 +122,7 @@ version, with `<mbx-video-track>` children. See
 | `chapters`     | The programme's chapters in order, each with `start`, `end` and `title`: the engine's, else the video's chapters track                                                                                              |
 | `breaks`       | Where the programme's ad breaks are, which the seek bar draws as ticks. `breaks.set(owner, list)` sets one owner's list                                                                                             |
 | `spots`        | The moments a package points at, such as the matches of a search in the transcript, which the seek bar draws as ticks. `spots.set(owner, list)` sets one owner's list, each spot a `time` and an optional `current` |
+| `dataSaver`    | The levels of Data saver and the one in force: see [Data saver](#data-saver-the-saver-attribute)                                                                                                                    |
 | `captions`     | The text a package or the page draws over the picture, in the look of the subtitles. `captions.set(owner, list)` sets one owner's list: see [Text over the picture](#text-over-the-picture-playercaptions)          |
 | `interrupted`  | True while `interrupt()` plays a source in the programme's place                                                                                                                                                    |
 | `blocked`      | What `block()` set, or null: see [Blocks](#blocks)                                                                                                                                                                  |
@@ -449,7 +451,7 @@ subtitles menus read the video's own track lists. See
 | `mbx-live-button`       |                                                                              | `text`, `label-live`, `label-at-edge`                                                                                                                                                                                                   |                                          | Shows on a live stream and seeks to the edge. Disabled at the edge, where it has `at-edge`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
 | `mbx-speed-menu`        | `rates`, space-separated                                                     | `label`, `label-normal`, `label-back` with `{page}`                                                                                                                                                                                     | `icon-default`                           | Sets `video.playbackRate`. Works for every session. Its button holds the rate in its `value` part, in the words of its row in the menu, for a page rule to display. Hidden during a cast                                                                                                                                                                                                                                                                                                                                                                                                               |
 | `mbx-chapters-menu`     |                                                                              | `label`, `label-back`                                                                                                                                                                                                                   | `icon-default`                           | Lists the chapters with their start times, and checks the current one. Each item shows the chapter's picture when every chapter has one. A choice seeks. Hidden without chapters. Works for every session                                                                                                                                                                                                                                                                                                                                                                                              |
-| `mbx-quality-menu`      | `saver`, `saver-balanced`, `saver-strong`, `saver-maximum`                   | `label`, `label-auto`, `label-back`, `label-saver`, `label-saver-off`, `label-saver-balanced`, `label-saver-strong`, `label-saver-maximum`, `label-saver-gb` and `label-saver-mb` with `{amount}`                                       | `icon-default`, `icon-saver`             | Pins a rendition through `engine.quality`. Auto means no pin. Marks each rendition: see [Quality names](#quality-names). `saver` adds [Data saver](#data-saver-the-saver-attribute), `saver="only"` leaves Data saver alone, and the other three set the cap of each level                                                                                                                                                                                                                                                                                                                             |
+| `mbx-quality-menu`      | `saver`                                                                      | `label`, `label-auto`, `label-back`, `label-saver`, `label-saver-off`, `label-saver-balanced`, `label-saver-strong`, `label-saver-maximum`, `label-saver-gb` and `label-saver-mb` with `{amount}`                                       | `icon-default`, `icon-saver`             | Pins a rendition through `engine.quality`. Auto means no pin. Marks each rendition: see [Quality names](#quality-names). `saver` adds [Data saver](#data-saver-the-saver-attribute), `saver="only"` leaves Data saver alone, and the other three set the cap of each level                                                                                                                                                                                                                                                                                                                             |
 | `mbx-audio-menu`        |                                                                              | `label`, `label-back`, `label-ad`, `label-original`, `label-track`                                                                                                                                                                      | `icon-default`                           | Selects the audio track through `engine.tracks`, or `video.audioTracks` in a native session. Lists only tracks the engine can play. Shown when there is more than one. Marks an audio description track and the original language with a badge                                                                                                                                                                                                                                                                                                                                                         |
 | `mbx-video-menu`        |                                                                              | `label`, `label-back`, `label-track`, `label-main`, `label-alternative`, `label-sign`, `label-captions`, `label-subtitles`, `label-commentary`                                                                                          | `icon-default`                           | Selects the version of the picture: a video track through `engine.tracks`, or `video.videoTracks` in a native session, or a version at its own URL through `selectVideoSource`. One entry per version: the same picture in another codec is one entry. Not the quality menu: each version has its own bitrates. Shown when there is more than one                                                                                                                                                                                                                                                      |
 | `mbx-subtitles-menu`    |                                                                              | `label`, `label-back`, `label-off`, `label-track`, `label-settings`, `label-size`, `label-background`, `label-small`, `label-medium`, `label-large`, `label-xlarge`, `label-none`, `label-dark`, `label-solid`, `label-sdh`, `label-cc` | `icon-off`, `icon-on`                    | Selects the text track, or off, through `engine.tracks`, or `video.textTracks` in a native session. Draws what its children add: live captions after Off (chapter 15), the translation of the track that shows, after the tracks (chapter 18), or [items you add](#add-items-to-a-menu-menuaddition). Lists only tracks the engine can play, in-band captions included. Forced tracks are not listed, and the menu reads off while one shows. Marks SDH subtitles with a badge. Its Settings page sets the size and the background, and writes `subtitle-size` and `subtitle-background` on the player |
@@ -1409,11 +1411,11 @@ no such row.
 A level is a cap on the bitrate, in kilobits per second. The page lists
 `Off`, then three levels:
 
-| Level      | Value of `saver` | Default cap | Attribute of the menu |
-| ---------- | ---------------- | ----------- | --------------------- |
-| `Balanced` | `balanced`       | 2500        | `saver-balanced`      |
-| `Strong`   | `strong`         | 1200        | `saver-strong`        |
-| `Maximum`  | `maximum`        | 500         | `saver-maximum`       |
+| Level      | Value of `saver` | Default cap | Attribute of the player |
+| ---------- | ---------------- | ----------- | ----------------------- |
+| `Balanced` | `balanced`       | 2500        | `saver-balanced`        |
+| `Strong`   | `strong`         | 1200        | `saver-strong`          |
+| `Maximum`  | `maximum`        | 500         | `saver-maximum`         |
 
 A level shows its name, and the data an hour at its cap takes:
 
@@ -1437,19 +1439,19 @@ The row on the first page shows `Off`, or the name of the level in force.
 - The amount is in gigabytes with one decimal, and in megabytes under 0.1 GB. Its decimal mark follows the player's language.
 - A stream with no rendition at the cap or under plays its lowest bitrate. It then takes more than the amount.
 - A stream with one bitrate has nothing to be held under, and no row.
-- A native session has no quality menu, and no Data saver.
+- A native session has no quality menu, and no Data saver. The attributes do nothing there.
 
-Each level has an attribute on the menu that sets its cap:
+Each level has an attribute on the player that sets its cap:
 
 ```html
-<mbx-quality-menu saver saver-balanced="3000" saver-strong="1500" saver-maximum="off"></mbx-quality-menu>
+<mattebox-player saver-balanced="3000" saver-strong="1500" saver-maximum="off"></mattebox-player>
 ```
 
 - A positive number is the cap, in kilobits per second.
 - `off` takes the level off the page.
 - Any other value leaves the level at its default.
 - A change of the attribute draws the page again, and sets the cap again when its level is in force.
-- With every level `off`, the menu has no Data saver row.
+- With every level `off`, there is no Data saver, and the menu has no row.
 - The engine compares the cap with the peak bitrate of a rendition, which is `BANDWIDTH` in HLS.
 
 `saver="only"` makes the menu the Data saver alone. It lists `Off` and the
@@ -1474,13 +1476,13 @@ level:
 <mattebox-player saver="strong"></mattebox-player>
 ```
 
-- `saver` on the menu says what the menu offers: nothing, the row, or `only`. `saver` on the player holds the level. A level on the menu shows the row and sets no level, and `only` on the player is off.
+- `saver` on the menu says what the menu shows: nothing, the row, or `only`. `saver` on the player holds the level. A level on the menu shows the row and sets no level, and `only` on the player is off.
 - `saver` in the page's markup is the level the page starts with.
 - Any other value is off: a number, another word, an empty value.
-- A level the menu has `off` is off on that page. The row shows `Off`, and the attribute stays as it is until the viewer chooses.
+- A level that is `off` is off on that page. The row shows `Off`, and the attribute stays as it is until the viewer chooses.
 - `mattebox-player[saver="strong"]` matches while that level is set.
 - `<mbx-preferences>` saves the level ([chapter 08](08-preferences.md)).
-- Without `saver` on the quality menu, the player's `saver` does nothing: no row could turn it off.
+- The player applies the level itself, so it works without a quality menu. Give the viewer a way to turn it off.
 
 | Attribute              | Default                     | Names                                    |
 | ---------------------- | --------------------------- | ---------------------------------------- |
@@ -1495,9 +1497,15 @@ level:
 The row and the items of the page have the part `saver-item`. In the item
 of a level, the name is in `item-text` and the amount in `item-note`.
 
-The menu sets the cap with `engine.quality.constrain('mbx-data-saver', { maxBitrate })`,
+The player sets the cap with `engine.quality.constrain('mbx-data-saver', { maxBitrate })`,
 in bits per second. It sets it once the manifest is read, so the first
 segment of a source can be above the cap.
+
+A control of your own writes the `saver` attribute. It reads the rest from
+`player.dataSaver`:
+
+- `levels` lists the levels the page offers, each as `[level, cap]`, with the cap in kilobits per second. It is empty where there is no Data saver.
+- `level` is the level in force, or null.
 
 ## Chapters
 

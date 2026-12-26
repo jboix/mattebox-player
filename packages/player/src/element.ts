@@ -52,6 +52,7 @@ import { drawer } from './controls/drawer.js';
 import type { Marker, Markers } from './controls/markers.js';
 import { createMarkers } from './controls/markers.js';
 import { fraction, spans } from './controls/ranges.js';
+import { createDataSaver, type DataSaver, SAVER_ATTRIBUTES } from './controls/saver.js';
 import { live as liveOf, span } from './controls/session.js';
 import { createSpots, type Spots } from './controls/spots.js';
 import { languageName } from './controls/track-names.js';
@@ -330,6 +331,7 @@ export class MatteboxPlayerElement extends HTMLElement implements PlayerHost {
       LANGUAGE,
       'lang',
       SEEKABLE,
+      ...SAVER_ATTRIBUTES,
     ];
   }
 
@@ -387,6 +389,7 @@ export class MatteboxPlayerElement extends HTMLElement implements PlayerHost {
   declare private readonly marks: Markers;
   declare private readonly breakMarks: BreakMarks;
   declare private readonly spotMarks: Spots;
+  declare private readonly saving: ReturnType<typeof createDataSaver>;
   /** The chapters track element, while the `chapters` attribute names one and the engine takes none. */
   declare private track: HTMLTrackElement | null;
   /** The chapters URL the current session's engine was given, or null. */
@@ -550,6 +553,7 @@ export class MatteboxPlayerElement extends HTMLElement implements PlayerHost {
     this.marks = createMarkers(this.playback.media, (name, detail) => this.emit(name, detail));
     this.breakMarks = createBreakMarks((list) => this.emit('breakschange', list));
     this.spotMarks = createSpots((list) => this.emit('spotschange', list));
+    this.saving = createDataSaver(this);
     this.tracking = createTrackers(this, () => this.emit('trackerschange', this.tracking.list));
     this.stage = document.createElement('div');
     this.stage.setAttribute('part', 'stage');
@@ -611,6 +615,11 @@ export class MatteboxPlayerElement extends HTMLElement implements PlayerHost {
   /** The moments add-ons point at, which the seek bar draws: each add-on gives its own. */
   get spots(): Spots {
     return this.spotMarks;
+  }
+
+  /** The levels of Data saver, the one in force, and its cap: the `saver` attributes. */
+  get dataSaver(): DataSaver {
+    return this.saving;
   }
 
   /** The text add-ons draw over the picture, in the look of the subtitles: each add-on gives its own. */
@@ -776,6 +785,7 @@ export class MatteboxPlayerElement extends HTMLElement implements PlayerHost {
       const core = await this.ensure();
       await core.interrupt(source);
       this.current = core.session;
+      this.saving.follow(this.engine);
       if (this.away) this.hand(source, null, true, false);
       else this.node.play().catch(() => undefined);
     });
@@ -797,6 +807,7 @@ export class MatteboxPlayerElement extends HTMLElement implements PlayerHost {
       await core.resume(at ?? undefined);
       this.current = core.session;
       restore(this.current?.engine ?? null, left.had);
+      this.saving.follow(this.engine);
       const session = this.current;
       // A cast that started during the interruption takes the programme here.
       if (this.device !== null && session !== null) this.hand(session.source, at, playing, true);
@@ -1431,6 +1442,10 @@ export class MatteboxPlayerElement extends HTMLElement implements PlayerHost {
       this.place();
       return;
     }
+    if (SAVER_ATTRIBUTES.includes(name)) {
+      this.saving.apply();
+      return;
+    }
     if (name === LANGUAGE || name === 'lang') {
       this.relocale();
       return;
@@ -1698,6 +1713,7 @@ export class MatteboxPlayerElement extends HTMLElement implements PlayerHost {
         this.offTracks?.();
         this.offTracks = session?.engine?.on('tracks:selected', () => this.tracks()) ?? null;
         if (session !== null && this.isConnected) this.adopt(session);
+        this.saving.follow(this.engine);
         const handoff = this.handoff;
         this.handoff = null;
         // During a cast every session goes to the device, and plays there.

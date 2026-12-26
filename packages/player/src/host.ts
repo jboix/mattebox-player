@@ -22,6 +22,7 @@ import type { BreakMarks } from './controls/breaks.js';
 import type { Captions } from './controls/captions.js';
 import type { DrawerOptions } from './controls/drawer.js';
 import type { Markers } from './controls/markers.js';
+import type { DataSaver } from './controls/saver.js';
 import type { Spots } from './controls/spots.js';
 import type { Messages } from './messages.js';
 import type { CastOptions, CastTarget, Remote } from './remote.js';
@@ -78,6 +79,8 @@ export interface PlayerHost extends HTMLElement {
   readonly breaks: BreakMarks;
   /** The moments add-ons point at on the seek bar, such as what a search found, by owner. */
   readonly spots: Spots;
+  /** The levels of Data saver and the one in force. A control writes the player's `saver` attribute to change it. */
+  readonly dataSaver: DataSaver;
   /** The text add-ons draw over the picture, such as live captions, in the look of the subtitles, by owner. */
   readonly captions: Captions;
   /** What the current load resolved to, with what a connector said of the programme; null without one. */

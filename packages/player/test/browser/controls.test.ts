@@ -3886,6 +3886,19 @@ describe('the quality menu', () => {
     attributes: Readonly<Record<string, string>> = {},
   ) {
     const events = new Map<string, Set<() => void>>();
+    const emit = (name: string): void => {
+      for (const fn of events.get(name) ?? []) fn();
+    };
+    // The engine announces a pin and its release.
+    const { pin, auto } = quality;
+    quality.pin = (id) => {
+      pin.call(quality, id);
+      emit('quality:pinned');
+    };
+    quality.auto = () => {
+      auto.call(quality);
+      emit('quality:pinned');
+    };
     const engine = { ...fakeEngine({ events }), quality } as unknown as Mattebox;
     const player = await over([fakeHandler(engine)], { muted: '', ...attributes });
     await media(player.media).metadata(10);
@@ -3905,9 +3918,7 @@ describe('the quality menu', () => {
       choose: (name: string): void => {
         item(name)?.click();
       },
-      emit: (name: string): void => {
-        for (const fn of events.get(name) ?? []) fn();
-      },
+      emit,
       note: (name: string) => item(name)?.querySelector('[part~="item-note"]')?.textContent ?? null,
       cap: () => quality.constraints.get('mbx-data-saver')?.maxBitrate,
     };
@@ -4189,6 +4200,16 @@ describe('the quality menu', () => {
     expect(cap()).toBe(500_000);
   });
 
+  it('moves the check with a pin that a script sets', async () => {
+    const quality = rated([1080, 6000], [720, 3000]);
+    const { checked } = await qualityMenu(quality);
+    expect(checked()).toBe('Auto');
+    quality.pin('v-720');
+    expect(checked()).toBe('720p');
+    quality.auto();
+    expect(checked()).toBe('Auto');
+  });
+
   it('is the Data saver alone under saver="only", without Auto and the renditions', async () => {
     const quality = rated([1080, 6000], [720, 3000], [480, 1000]);
     const { player, menu, names, checked, choose, cap } = await qualityMenu(quality);
@@ -4236,13 +4257,13 @@ describe('the quality menu', () => {
     one.menu.setAttribute('saver', 'only');
     expect(one.menu.hidden).toBe(true);
 
-    const { menu, names } = await qualityMenu(rated([1080, 6000], [480, 1000]));
+    const { player, menu, names } = await qualityMenu(rated([1080, 6000], [480, 1000]));
     menu.setAttribute('saver', 'only');
-    for (const level of ['balanced', 'strong']) menu.setAttribute(`saver-${level}`, 'off');
-    expect(names()).toEqual(['Off', 'Maximum']);
+    for (const level of ['balanced', 'strong']) player.setAttribute(`saver-${level}`, 'off');
+    await expect.poll(names).toEqual(['Off', 'Maximum']);
     expect(menu.hidden).toBe(false);
-    menu.setAttribute('saver-maximum', 'off');
-    expect(menu.hidden).toBe(true);
+    player.setAttribute('saver-maximum', 'off');
+    await expect.poll(() => menu.hidden).toBe(true);
   });
 
   it('is one row of a settings menu under saver="only", which opens the levels', async () => {
@@ -4298,18 +4319,65 @@ describe('the quality menu', () => {
     expect(checked()).toBe('No limit');
     items(menu)[0]?.click();
 
-    // Without the row there is no cap, whatever the player says.
+    // The player holds the cap: it stays without the row, and without the menu.
     player.setAttribute('saver', 'strong');
-    await expect.poll(cap).toBe(1_200_000);
+    expect(cap()).toBe(1_200_000);
     menu.removeAttribute('saver');
     expect(names()).toEqual(['Auto', '1080p', '720p', '480p']);
-    expect(quality.constraints.size).toBe(0);
-
-    // The cap leaves with the menu.
-    menu.setAttribute('saver', '');
     expect(cap()).toBe(1_200_000);
     menu.remove();
-    expect(quality.constraints.size).toBe(0);
+    expect(cap()).toBe(1_200_000);
+  });
+
+  it('applies the saver attribute of the player without a quality menu', async () => {
+    const quality = rated([1080, 6000], [720, 3000], [480, 1000]);
+    const { player, menu, emit, cap } = await qualityMenu(quality, {
+      saver: 'strong',
+      'saver-balanced': '2000',
+    });
+    menu.remove();
+    expect(cap()).toBe(1_200_000);
+    expect(player.dataSaver.level).toBe('strong');
+    expect(player.dataSaver.levels).toEqual([
+      ['balanced', 2000],
+      ['strong', 1200],
+      ['maximum', 500],
+    ]);
+    player.setAttribute('saver', 'balanced');
+    expect(cap()).toBe(2_000_000);
+    player.setAttribute('saver-balanced', '3500');
+    expect(cap()).toBe(3_500_000);
+    // The next source: an unload drops the engine's constraints.
+    quality.constraints.clear();
+    emit('tracks:changed');
+    expect(cap()).toBe(3_500_000);
+
+    // A script's pin plays what it names, and the cap comes back with Auto.
+    quality.pin('v-1080');
+    expect(cap()).toBeUndefined();
+    quality.auto();
+    expect(cap()).toBe(3_500_000);
+
+    player.setAttribute('saver-balanced', 'off');
+    expect(cap()).toBeUndefined();
+    expect(player.dataSaver.level).toBeNull();
+    player.removeAttribute('saver-balanced');
+    expect(cap()).toBe(2_500_000);
+    player.removeAttribute('saver');
+    expect(cap()).toBeUndefined();
+  });
+
+  it('applies the level again to an ad in the place of the programme, and after it', async () => {
+    const quality = rated([1080, 6000], [720, 3000], [480, 1000]);
+    const { player, menu, cap } = await qualityMenu(quality, { saver: 'strong' });
+    menu.remove();
+    // Each load drops the engine's constraints, and no `sourcechange` says so.
+    quality.constraints.clear();
+    await player.interrupt({ url: 'https://cdn.test/ad.m3u8' });
+    expect(cap()).toBe(1_200_000);
+    quality.constraints.clear();
+    await player.resume();
+    expect(cap()).toBe(1_200_000);
   });
 
   it('takes the cap of each level from the page, and leaves out a level that is off', async () => {
@@ -4317,9 +4385,12 @@ describe('the quality menu', () => {
     const { player, menu, item, names, checked, detail, note, choose, cap } =
       await qualityMenu(quality);
     menu.setAttribute('saver', '');
-    menu.setAttribute('saver-balanced', '3000');
-    menu.setAttribute('saver-strong', '1500');
-    menu.setAttribute('saver-maximum', 'off');
+    player.setAttribute('saver-balanced', '3000');
+    player.setAttribute('saver-strong', '1500');
+    player.setAttribute('saver-maximum', 'off');
+    /** The menu draws a change of the player's attributes a microtask later. */
+    const drawn = () => Promise.resolve();
+    await drawn();
     /** The rows of the Data saver page after Back, each with its amount. */
     const page = (): Array<readonly [string | undefined, string | null]> => {
       item('Data saver')?.click();
@@ -4341,10 +4412,12 @@ describe('the quality menu', () => {
     expect(cap()).toBe(3_000_000);
 
     // A change of the cap of the level in force reaches the engine, and the page.
-    menu.setAttribute('saver-balanced', '2000');
+    player.setAttribute('saver-balanced', '2000');
+    await drawn();
     expect(cap()).toBe(2_000_000);
     expect(page()[1]).toEqual(['Balanced', 'up to 0.9 GB an hour']);
-    menu.removeAttribute('saver-balanced');
+    player.removeAttribute('saver-balanced');
+    await drawn();
     expect(cap()).toBe(2_500_000);
 
     // A level the page turned off is off here, whoever set it. The attribute stays for a page that offers it.
@@ -4356,11 +4429,13 @@ describe('the quality menu', () => {
     items(menu)[0]?.click();
     expect(player.getAttribute('saver')).toBe('maximum');
     // The page offers it again: the level is in force, at its default.
-    menu.removeAttribute('saver-maximum');
+    player.removeAttribute('saver-maximum');
+    await drawn();
     expect(cap()).toBe(500_000);
     expect(detail('Data saver')).toBe('Maximum');
     // Turned off while in force: the cap goes.
-    menu.setAttribute('saver-maximum', 'off');
+    player.setAttribute('saver-maximum', 'off');
+    await drawn();
     expect(quality.constraints.size).toBe(0);
     expect(detail('Data saver')).toBe('Off');
     expect(player.getAttribute('saver')).toBe('maximum');
@@ -4373,22 +4448,26 @@ describe('the quality menu', () => {
 
     // A value that is no cap leaves the level at its default.
     for (const value of ['fast', '0', '-300', '', 'OFF']) {
-      menu.setAttribute('saver-strong', value);
+      player.setAttribute('saver-strong', value);
+      await drawn();
       expect(cap()).toBe(1_200_000);
       expect(page()[2]).toEqual(['Strong', 'up to 0.5 GB an hour']);
     }
     // A cap under 0.1 GB an hour is in megabytes.
-    menu.setAttribute('saver-maximum', '150');
+    player.setAttribute('saver-maximum', '150');
+    await drawn();
     expect(page()[3]).toEqual(['Maximum', 'up to 68 MB an hour']);
 
     // Every level off: no row, and no cap.
     for (const level of ['balanced', 'strong', 'maximum']) {
-      menu.setAttribute(`saver-${level}`, 'off');
+      player.setAttribute(`saver-${level}`, 'off');
     }
+    await drawn();
     expect(names()).toEqual(['Auto', '1080p', '720p', '480p', '360p', '234p']);
     expect(quality.constraints.size).toBe(0);
     expect(player.getAttribute('saver')).toBe('strong');
-    menu.removeAttribute('saver-strong');
+    player.removeAttribute('saver-strong');
+    await drawn();
     expect(cap()).toBe(1_200_000);
     expect(page()).toEqual([
       ['Off', null],
@@ -4401,7 +4480,7 @@ describe('the quality menu', () => {
     const quality = rated([1080, 6000], [480, 1400], [234, 180]);
     const { player, menu, item, names, detail, note } = await qualityMenu(quality, { lang: 'de' });
     menu.setAttribute('saver', '');
-    menu.setAttribute('saver-maximum', '180');
+    player.setAttribute('saver-maximum', '180');
     await expect.poll(() => item('Datensparmodus')).toBeDefined();
     expect(detail('Datensparmodus')).toBe('Aus');
     player.setAttribute('saver', 'balanced');

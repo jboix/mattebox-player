@@ -219,9 +219,9 @@ it('the Data saver tick writes saver on the quality menu, and the markup follows
   const { $, bar, player } = await mount({ row: 'none' });
   const menu = () => $('mbx-quality-menu', bar());
   expect(menu().hasAttribute('saver')).toBe(false);
-  // Without the row, a cap writes nothing.
+  // A cap is the player's, so it needs no row in the menu.
   await userEvent.fill($('[data-knob="saver-strong"]'), '1500');
-  expect(menu().hasAttribute('saver-strong')).toBe(false);
+  expect(player().getAttribute('saver-strong')).toBe('1500');
   expect($('#markup').textContent).toContain('<mbx-quality-menu>');
   await userEvent.fill($('[data-knob="saver-strong"]'), '1200');
   await userEvent.click($('[data-knob="saver"]'));
@@ -235,20 +235,17 @@ it('the Data saver tick writes saver on the quality menu, and the markup follows
   // The caps of the levels, in kilobits per second, and a level taken off the page.
   await userEvent.fill($('[data-knob="saver-balanced"]'), '3000');
   await userEvent.fill($('[data-knob="saver-maximum"]'), 'off');
-  expect(menu().getAttribute('saver-balanced')).toBe('3000');
-  expect(menu().hasAttribute('saver-strong')).toBe(false);
-  expect(menu().getAttribute('saver-maximum')).toBe('off');
-  expect($('#markup').textContent).toContain(
-    '<mbx-quality-menu saver saver-balanced="3000" saver-maximum="off">',
-  );
+  expect(player().getAttribute('saver-balanced')).toBe('3000');
+  expect(player().hasAttribute('saver-strong')).toBe(false);
+  expect(player().getAttribute('saver-maximum')).toBe('off');
+  expect($('#markup').textContent).toContain('\n  saver-balanced="3000"\n  saver-maximum="off"');
+  expect($('#markup').textContent).toContain('<mbx-quality-menu saver>');
   await userEvent.click($('[data-knob="saver-only"]'));
   expect(menu().getAttribute('saver')).toBe('only');
-  expect(menu().getAttribute('saver-balanced')).toBe('3000');
   await userEvent.click($('[data-knob="saver-only"]'));
   expect(menu().getAttribute('saver')).toBe('');
   await userEvent.click($('[data-knob="saver"]'));
   expect(menu().hasAttribute('saver')).toBe(false);
-  expect(menu().hasAttribute('saver-balanced')).toBe(false);
   expect($('#markup').textContent).toContain('<mbx-quality-menu>');
 });
 

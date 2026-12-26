@@ -575,20 +575,28 @@ describe('the menus over an engine session', () => {
     // The cap hides no rendition: a pin may go past it.
     expect(texts(quality)).toEqual(['Auto', 'Data saverMaximum', '720pHD', '270p']);
 
+    // The engine announces a script's pin and its release: the cap goes, and comes back.
+    const top = engine.quality.selectable.find((rendition) => rendition.height === 720);
+    engine.quality.pin(top?.id ?? '');
+    expect(engine.quality.constraints.has('mbx-data-saver')).toBe(false);
+    engine.quality.auto();
+    expect(engine.quality.constraints.get('mbx-data-saver')).toEqual({ maxBitrate: 500_000 });
+    await expect.poll(allowed).toEqual([270]);
+
     // Strong is 1200 or under, which is the whole of this stream.
     limit('Strong');
     expect(player.getAttribute('saver')).toBe('strong');
     await expect.poll(allowed).toEqual([270, 720]);
     expect(texts(quality)).toEqual(['Auto', 'Data saverStrong', '720pHD', '270p']);
     // The page's own cap for the level in force.
-    quality.setAttribute('saver-strong', '600');
+    player.setAttribute('saver-strong', '600');
     expect(engine.quality.constraints.get('mbx-data-saver')).toEqual({ maxBitrate: 600_000 });
     await expect.poll(allowed).toEqual([270]);
-    quality.removeAttribute('saver-strong');
+    player.removeAttribute('saver-strong');
     await expect.poll(allowed).toEqual([270, 720]);
 
-    // No rendition is at 200 or under: the menu holds the lowest, and the engine drops no constraint.
-    quality.setAttribute('saver-maximum', '200');
+    // No rendition is at 200 or under: the player holds the lowest, and the engine drops no constraint.
+    player.setAttribute('saver-maximum', '200');
     limit('Maximum');
     expect(engine.quality.constraints.get('mbx-data-saver')).toEqual({ maxBitrate: 300_000 });
     await expect.poll(allowed).toEqual([270]);
