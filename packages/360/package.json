@@ -58,6 +58,6 @@
     "mattebox": "^0.22.0"
   },
   "devDependencies": {
-    "@mattebox/player-core": "^0.11.4"
+    "@mattebox/player-core": "^0.11.5"
   }
 }
