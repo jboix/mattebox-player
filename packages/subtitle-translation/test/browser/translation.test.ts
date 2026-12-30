@@ -134,17 +134,18 @@ function fakeEngine(video: HTMLVideoElement, tracks: readonly FakeTrack[], audio
       return () => set.delete(listener);
     },
     tracks: {
-      available: tracks,
-      active: (type: string) =>
-        type === 'text'
-          ? (tracks.find((track) => track.id === showing) ?? null)
-          : type === 'audio'
-            ? { lang: audio }
-            : null,
-      selectable: () => true,
-      select: show,
-      deselect: () => {
-        show(null);
+      all: tracks,
+      video: { available: [], active: null },
+      audio: { available: [], active: { lang: audio } },
+      text: {
+        available: tracks,
+        get active() {
+          return tracks.find((track) => track.id === showing) ?? null;
+        },
+        select: show,
+        off: () => {
+          show(null);
+        },
       },
     },
   };

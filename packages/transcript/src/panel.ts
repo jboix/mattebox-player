@@ -46,7 +46,7 @@ import { nearest, occurrences, searchLines } from './search.js';
 import { button, el, fill, style, TranscriptControl } from './ui.js';
 
 /** A text track of the engine. */
-type Track = Mattebox['tracks']['available'][number];
+type Track = Mattebox['tracks']['all'][number];
 
 /** The name the panel gives its matches on the seek bar. */
 const OWNER = 'transcript';
@@ -414,7 +414,7 @@ export class MbxTranscript extends TranscriptControl {
       this.forget();
       const engine = player.engine;
       this.engine = engine;
-      this.subtitles = engine?.tracks.active('text')?.id ?? null;
+      this.subtitles = engine?.tracks.text.active?.id ?? null;
       if (engine !== null) {
         const offs = [
           engine.on('tracks:changed', () => {
@@ -489,7 +489,7 @@ export class MbxTranscript extends TranscriptControl {
 
   /** The viewer changed a track: when it is the subtitles, the panel follows them again. */
   private selected(): void {
-    const now = this.engine?.tracks.active('text')?.id ?? null;
+    const now = this.engine?.tracks.text.active?.id ?? null;
     if (now !== this.subtitles) {
       this.subtitles = now;
       this.follows = true;
@@ -503,7 +503,7 @@ export class MbxTranscript extends TranscriptControl {
     if (player === null) return;
     const engine = this.engine;
     const api = engine?.transcript;
-    const every = engine?.tracks.available ?? [];
+    const every = engine?.tracks.all ?? [];
     const tracks: Track[] = [];
     for (const id of api?.tracks ?? []) {
       const track = every.find((each) => each.id === id);
@@ -519,7 +519,7 @@ export class MbxTranscript extends TranscriptControl {
     if (!this.follows && this.picked !== null && !tracks.some((t) => t.id === this.picked)) {
       this.follows = true;
     }
-    const showing = engine?.tracks.active('text')?.id ?? null;
+    const showing = engine?.tracks.text.active?.id ?? null;
     const languages = [player.locale, ...(navigator.languages ?? [navigator.language])];
     const wanted = !available
       ? null
@@ -715,7 +715,7 @@ export class MbxTranscript extends TranscriptControl {
 
   /** The viewer's pick in the menu. It changes the panel and not the subtitles. */
   private pick(id: string | null): void {
-    const showing = this.engine?.tracks.active('text')?.id ?? null;
+    const showing = this.engine?.tracks.text.active?.id ?? null;
     // The subtitles' own language: the panel follows them again.
     this.follows = id !== null && id === showing;
     this.picked = id;
@@ -937,7 +937,7 @@ export class MbxTranscript extends TranscriptControl {
     const none = this.word('label-none', 'transcriptNone', 'None');
     const subtitles = this.word('label-subtitles', 'transcriptSubtitles', 'Subtitles');
     const language = this.word('label-language', 'transcriptLanguage', 'Language');
-    const showing = this.engine?.tracks.active('text')?.id ?? null;
+    const showing = this.engine?.tracks.text.active?.id ?? null;
     const names = this.names();
     const item = (id: string | null, name: string): HTMLButtonElement => {
       const node = button('item');

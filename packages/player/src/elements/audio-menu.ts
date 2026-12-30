@@ -9,7 +9,7 @@
  * (`label-original`, "Original"), from the engine's standard
  * characteristics (guide chapter 06), or from the native track's `kind`.
  */
-import type { ContentType, Mattebox, Track } from 'mattebox';
+import type { Mattebox, Track } from 'mattebox';
 import { isAudioDescription, isOriginal } from 'mattebox';
 import { icon } from '../controls/icons.js';
 import type { NativeTrack } from '../controls/native-tracks.js';
@@ -37,15 +37,13 @@ function channels(track: Track, words: Readonly<Record<string, string>>): string
  */
 export function trackItems(
   engine: Mattebox,
-  contentType: ContentType,
+  contentType: 'audio' | 'text',
   badges: (track: Track) => readonly string[] = () => [],
   listed: (track: Track) => boolean = () => true,
   words: Readonly<Record<string, string>> = {},
 ): [TrackEntry[], string | null] {
-  const tracks = engine.tracks;
-  const available = tracks.available.filter(
-    (track) => track.contentType === contentType && tracks.selectable(track.id) && listed(track),
-  );
+  const tracks = engine.tracks[contentType];
+  const available = tracks.available.filter(listed);
   const entries = available.map(
     (track): TrackEntry => [
       track.id,
@@ -56,7 +54,7 @@ export function trackItems(
       [channels(track, words), track.role === 'main' ? undefined : track.role],
     ],
   );
-  const active = tracks.active(contentType)?.id;
+  const active = tracks.active?.id;
   return [entries, available.some((track) => track.id === active) ? (active as string) : null];
 }
 
@@ -177,7 +175,7 @@ export class MbxAudioMenu extends MenuElement {
           tracks.forEach((track, index) => {
             track.enabled = String(index) === value;
           });
-        } else engine?.tracks.select(value);
+        } else engine?.tracks.audio.select(value);
         this.render();
       },
     });

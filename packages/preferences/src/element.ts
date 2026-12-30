@@ -245,7 +245,7 @@ export class MbxPreferences extends Component {
         this.noteEngine(engine);
       });
     };
-    if (engine.tracks.available.length > 0) ready();
+    if (engine.tracks.all.length > 0) ready();
     else offChanged = engine.on('tracks:changed', ready);
     this.offEngine = () => {
       offChanged();
@@ -255,21 +255,19 @@ export class MbxPreferences extends Component {
   }
 
   private restoreEngine(engine: Mattebox): void {
-    const tracks = engine.tracks;
+    const subtitles = engine.tracks.text;
     for (const kind of ['audio', 'subtitles'] as const) {
-      const type = kind === 'audio' ? 'audio' : 'text';
-      const list = tracks.available.filter(
-        (track) => track.contentType === type && tracks.selectable(track.id) && !track.forced,
-      );
+      const tracks = kind === 'audio' ? engine.tracks.audio : subtitles;
+      const list = tracks.available.filter((track) => !track.forced);
       const wanted = this.stored(kind);
       // Inside the engine's own listener a selection queues, so what the
       // element put back is what it asked for, not what `active` says yet.
       this.put[kind] = this.engineActive(engine, kind);
       if (wanted === null) {
-        if (!(tracks.active('text')?.forced ?? false)) tracks.deselect('text');
+        if (!(subtitles.active?.forced ?? false)) subtitles.off();
         this.put[kind] = null;
       } else if (wanted !== undefined) {
-        const active = tracks.active(type);
+        const active = tracks.active;
         const index = best(
           list.map(engineChoice),
           wanted,
@@ -281,7 +279,7 @@ export class MbxPreferences extends Component {
           this.put[kind] = engineChoice(pick);
         } else if (wanted.kind === LIVE_KIND) {
           // No subtitles in the language: live captions, where the audio is in it.
-          if (!(tracks.active('text')?.forced ?? false)) tracks.deselect('text');
+          if (!(subtitles.active?.forced ?? false)) subtitles.off();
           this.put[kind] = null;
           this.wantLive(wanted.language);
         }
@@ -323,7 +321,7 @@ export class MbxPreferences extends Component {
 
   /** The active track of `kind` as a choice: null for subtitles off, or for a forced track. */
   private engineActive(engine: Mattebox, kind: Kind): TrackChoice | null {
-    const track = engine.tracks.active(kind === 'audio' ? 'audio' : 'text');
+    const track = engine.tracks[kind === 'audio' ? 'audio' : 'text'].active;
     return track === null || track.forced === true ? null : engineChoice(track);
   }
 
@@ -331,7 +329,7 @@ export class MbxPreferences extends Component {
     for (const kind of ['audio', 'subtitles'] as const) {
       const now = this.engineActive(engine, kind);
       // A forced track replaces "off" on its own; the viewer's "off" came first.
-      if (kind === 'subtitles' && now === null && engine.tracks.active('text') !== null) continue;
+      if (kind === 'subtitles' && now === null && engine.tracks.text.active !== null) continue;
       if (kind === 'audio' && now === null) continue;
       if (kind === 'subtitles' && now === null && this.live()) continue;
       if (same(now, this.put[kind])) continue;

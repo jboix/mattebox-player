@@ -110,7 +110,7 @@ function fakeEngine(): Mattebox & { switched: boolean; emit: (entry: unknown) =>
       pin() {},
     },
     tracks: {
-      available: [
+      all: [
         {
           id: 'video:main',
           contentType: 'video',
@@ -128,14 +128,10 @@ function fakeEngine(): Mattebox & { switched: boolean; emit: (entry: unknown) =>
           renditions: [],
         },
       ],
-      active: (type: string) =>
-        type === 'audio'
-          ? fake.tracks.available[1]
-          : type === 'video'
-            ? fake.tracks.available[0]
-            : null,
-      select() {},
-      deselect() {},
+      video: { active: { id: 'video:main' } },
+      audio: { active: { id: 'audio:de' } },
+      text: { active: null },
+      metadata: { active: null },
     },
     stats: {
       throughput: 3_000_000,

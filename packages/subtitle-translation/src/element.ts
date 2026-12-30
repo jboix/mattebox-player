@@ -90,11 +90,10 @@ function textTracks(player: PlayerHost): TextTrack[] {
 function engineSurvey(engine: Mattebox): Survey {
   const sources: Subtitle[] = [];
   const covered = new Set<string>();
-  const tracks = engine.tracks;
-  const active = tracks.active('text')?.id;
-  for (const track of tracks.available) {
-    if (track.contentType !== 'text' || track.forced === true) continue;
-    if (!tracks.selectable(track.id)) continue;
+  const subtitles = engine.tracks.text;
+  const active = subtitles.active?.id;
+  for (const track of subtitles.available) {
+    if (track.forced === true) continue;
     const lang = translatable(track.lang);
     if (lang === '') continue;
     covered.add(primary(lang));

@@ -92,11 +92,9 @@ export class MbxVideoMenu extends MenuElement {
    * when it is among them.
    */
   private tracks(engine: Mattebox): [TrackEntry[], string | null] {
-    const active = engine.tracks.active('video')?.id ?? null;
+    const active = engine.tracks.video.active?.id ?? null;
     const versions = new Map<string, Track>();
-    for (const track of engine.tracks.available) {
-      if (track.contentType !== 'video' || track.role === 'trick') continue;
-      if (!engine.tracks.selectable(track.id)) continue;
+    for (const track of engine.tracks.video.available) {
       const key = [videoKind(track), track.lang, track.name].join('|');
       const held = versions.get(key);
       if (held === undefined || track.id === active) versions.set(key, track);
@@ -183,7 +181,7 @@ export class MbxVideoMenu extends MenuElement {
           // Setting one track's `selected` clears the others'.
           const track = tracks[Number(picked)];
           if (track !== undefined) track.selected = true;
-        } else engine?.tracks.select(picked);
+        } else engine?.tracks.video.select(picked);
         this.render();
       },
     });

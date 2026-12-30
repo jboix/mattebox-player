@@ -209,8 +209,8 @@ export class MbxSubtitlesMenu extends MenuElement<State> {
         for (const track of listed) track.mode = 'disabled';
         const chosen = listed[Number(value)];
         if (chosen !== undefined) chosen.mode = 'showing';
-      } else if (value === OFF) engine?.tracks.deselect('text');
-      else engine?.tracks.select(value);
+      } else if (value === OFF) engine?.tracks.text.off();
+      else engine?.tracks.text.select(value);
     };
     const { added, active: taken } = this.compose(
       {

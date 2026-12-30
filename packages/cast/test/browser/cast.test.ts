@@ -274,7 +274,7 @@ function engineHandler(live = false): { handler: Handler; engine: Record<string,
     on: () => () => undefined,
     error: null,
     stats: { snapshot: () => ({ presentation: null }) },
-    tracks: { active: () => null },
+    tracks: { all: [], video: { active: null }, audio: { active: null }, text: { active: null } },
     ...(live ? { live: { edge: 10, latency: 2, atEdge: true, seekToEdge: () => {} } } : {}),
   };
   const handler: Handler = {

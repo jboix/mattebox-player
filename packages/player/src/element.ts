@@ -841,7 +841,7 @@ export class MatteboxPlayerElement extends HTMLElement implements PlayerHost {
     if (this.version !== null) return null;
     const given = this.original?.projection;
     if (given !== undefined) return given;
-    const track = this.current?.engine?.tracks.active('video');
+    const track = this.current?.engine?.tracks.video.active;
     for (const rendition of track?.renditions ?? []) {
       if (rendition.projection !== undefined) return rendition.projection;
     }
@@ -857,7 +857,7 @@ export class MatteboxPlayerElement extends HTMLElement implements PlayerHost {
     if (this.version !== null) return null;
     const given = this.original?.framePacking;
     if (given !== undefined) return given;
-    const track = this.current?.engine?.tracks.active('video');
+    const track = this.current?.engine?.tracks.video.active;
     for (const rendition of track?.renditions ?? []) {
       if (rendition.framePacking !== undefined) return rendition.framePacking;
     }
@@ -1302,8 +1302,8 @@ export class MatteboxPlayerElement extends HTMLElement implements PlayerHost {
     let audio: string;
     let text: string | null;
     if (engine !== null) {
-      const sound = engine.tracks.active('audio');
-      const words = engine.tracks.active('text');
+      const sound = engine.tracks.audio.active;
+      const words = engine.tracks.text.active;
       audio = sound === null ? '' : trackName(sound.name, sound.lang, this.locale);
       text =
         words === null || words.forced === true

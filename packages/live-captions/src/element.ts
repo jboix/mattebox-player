@@ -65,15 +65,12 @@ function primary(tag: string): string {
 function subtitlesIn(player: PlayerHost, tag: string): (() => void) | null {
   const engine = player.engine;
   if (engine !== null) {
-    const tracks = engine.tracks;
-    const track = tracks.available.find(
+    const subtitles = engine.tracks.text;
+    const track = subtitles.available.find(
       (candidate) =>
-        candidate.contentType === 'text' &&
-        candidate.forced !== true &&
-        tracks.selectable(candidate.id) &&
-        primary(normalize(candidate.lang)) === primary(tag),
+        candidate.forced !== true && primary(normalize(candidate.lang)) === primary(tag),
     );
-    return track === undefined ? null : () => tracks.select(track.id);
+    return track === undefined ? null : () => subtitles.select(track.id);
   }
   const list = (player.media as { textTracks?: ArrayLike<TextTrack> }).textTracks;
   const native = list === undefined ? [] : Array.from(list);
@@ -92,8 +89,8 @@ function subtitlesIn(player: PlayerHost, tag: string): (() => void) | null {
 
 /** Turns off the subtitle track that shows, unless the source forced it, so live captions show alone. */
 function subtitlesOff(player: PlayerHost): void {
-  const tracks = player.engine?.tracks;
-  if (tracks !== undefined && tracks.active('text')?.forced !== true) tracks.deselect('text');
+  const subtitles = player.engine?.tracks.text;
+  if (subtitles !== undefined && subtitles.active?.forced !== true) subtitles.off();
 }
 
 /**
@@ -108,7 +105,7 @@ function nodeOf(player: PlayerHost): HTMLMediaElement | null {
 /** The language of the playing audio, from the engine or from Safari's own tracks. */
 function audioLanguage(player: PlayerHost): string {
   const engine = player.engine;
-  if (engine !== null) return engine.tracks.active('audio')?.lang ?? '';
+  if (engine !== null) return engine.tracks.audio.active?.lang ?? '';
   const tracks = (
     player.media as { audioTracks?: ArrayLike<{ enabled: boolean; language: string }> }
   ).audioTracks;
@@ -311,7 +308,7 @@ export class MbxLiveCaptions extends Component {
     this.acted = true;
     if (covered !== null) {
       if (this.running) this.turn('off');
-      if (player.engine?.tracks.active('text') == null) covered();
+      if (player.engine?.tracks.text.active == null) covered();
     } else if (ready && !this.running) {
       subtitlesOff(player);
       this.turn('on');

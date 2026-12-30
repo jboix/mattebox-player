@@ -481,11 +481,11 @@ describe('the menus over an engine session', () => {
   it('says an audio switch in the live region, by the name of the track', async () => {
     const player = await engineReady('https://cdn.test/hls/alt.m3u8');
     const engine = player.engine as Mattebox;
-    await expect.poll(() => engine.tracks.active('audio')?.name).toBe('English');
+    await expect.poll(() => engine.tracks.audio.active?.name).toBe('English');
     // The region speaks once the video has played; this one has no media to play.
     player.media.dispatchEvent(new Event('playing'));
-    const french = engine.tracks.available.find((track) => track.name === 'French');
-    engine.tracks.select(french?.id as string);
+    const french = engine.tracks.audio.available.find((track) => track.name === 'French');
+    engine.tracks.audio.select(french?.id as string);
     const region = player.shadowRoot?.querySelector('[part~="announcer"]');
     await expect.poll(() => region?.textContent).toBe('Audio: French');
   });

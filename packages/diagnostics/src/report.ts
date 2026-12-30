@@ -224,10 +224,10 @@ export function engineFacts(engine: Mattebox): EngineReport {
       active: Object.fromEntries(
         (['video', 'audio', 'text'] as const).map((type) => [
           type,
-          engine.tracks.active(type)?.id ?? null,
+          engine.tracks[type].active?.id ?? null,
         ]),
       ),
-      available: engine.tracks.available.map((track) => ({
+      available: engine.tracks.all.map((track) => ({
         id: track.id,
         contentType: track.contentType,
         mimeType: track.mimeType,

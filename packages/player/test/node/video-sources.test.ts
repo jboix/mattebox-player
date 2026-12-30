@@ -12,6 +12,14 @@ function track(id: string, contentType: Track['contentType'], extra: Partial<Tra
 function engine(available: Track[], active: Record<string, string | null> = {}) {
   const listeners: Array<() => void> = [];
   const picked: string[] = [];
+  const typed = (type: string) => ({
+    // The list changes in place when a manifest arrives, so each find reads it then.
+    available: {
+      find: (fn: (t: Track) => boolean) => available.filter((t) => t.contentType === type).find(fn),
+    },
+    active: available.find((t) => t.id === active[type]) ?? null,
+    select: (id: string) => picked.push(id),
+  });
   const fake = {
     picked,
     list(tracks: Track[]): void {
@@ -23,11 +31,9 @@ function engine(available: Track[], active: Record<string, string | null> = {}) 
       return () => undefined;
     },
     tracks: {
-      available,
-      active: (type: string) => available.find((t) => t.id === active[type]) ?? null,
-      selectable: () => true,
-      select: (id: string) => picked.push(id),
-      deselect: (type: string) => picked.push(`off:${type}`),
+      all: available,
+      audio: typed('audio'),
+      text: { ...typed('text'), off: () => picked.push('off:text') },
     },
   };
   return fake as unknown as Mattebox & typeof fake;

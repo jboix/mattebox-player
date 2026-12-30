@@ -36,6 +36,18 @@ function engineWith(listed: readonly Listed[], heights: readonly number[] = []) 
     text: null as string | null,
     pinned: null as string | null,
   };
+  const selected = (type: 'audio' | 'text') =>
+    available.find((track) => track.id === state[type]) ?? null;
+  const typed = (type: 'audio' | 'text') => ({
+    available: available.filter((track) => track.contentType === type),
+    get active() {
+      return selected(type);
+    },
+    select(id: string) {
+      state[type] = id;
+      emit('tracks:selected');
+    },
+  });
   const fake = {
     on(name: string, fn: () => void) {
       const set = listeners.get(name) ?? new Set();
@@ -62,19 +74,18 @@ function engineWith(listed: readonly Listed[], heights: readonly number[] = []) 
       },
     },
     tracks: {
-      available,
-      active: (type: 'audio' | 'text') =>
-        available.find((track) => track.id === state[type]) ?? null,
-      selectable: () => true,
-      select(id: string) {
-        const track = available.find((each) => each.id === id);
-        if (track === undefined) return;
-        state[track.contentType] = id;
-        emit('tracks:selected');
-      },
-      deselect() {
-        state.text = null;
-        emit('tracks:selected');
+      all: available,
+      video: { available: [], active: null },
+      audio: typed('audio'),
+      text: {
+        ...typed('text'),
+        get active() {
+          return selected('text');
+        },
+        off() {
+          state.text = null;
+          emit('tracks:selected');
+        },
       },
     },
   };
@@ -146,8 +157,8 @@ describe('<mbx-preferences>', () => {
     const key = freshKey();
     const first = await mount(engineWith(tracks), { 'storage-key': key });
     const engine = first.engine as unknown as FakeEngine;
-    engine.tracks.select('a-de-ad');
-    engine.tracks.select('t-de-sdh');
+    engine.tracks.audio.select('a-de-ad');
+    engine.tracks.text.select('t-de-sdh');
     const store = preferences({ key });
     expect(store.get('audio')).toEqual({ language: 'de', kind: 'description' });
     expect(store.get('subtitles')).toEqual({ language: 'de', kind: 'captions' });
@@ -155,8 +166,8 @@ describe('<mbx-preferences>', () => {
 
     document.body.replaceChildren();
     const next = await mount(engineWith(tracks), { 'storage-key': key });
-    expect(next.engine?.tracks.active('audio')?.id).toBe('a-de-ad');
-    expect(next.engine?.tracks.active('text')?.id).toBe('t-de-sdh');
+    expect(next.engine?.tracks.audio.active?.id).toBe('a-de-ad');
+    expect(next.engine?.tracks.text.active?.id).toBe('t-de-sdh');
     localStorage.removeItem(key);
   });
 
@@ -164,7 +175,7 @@ describe('<mbx-preferences>', () => {
     const key = freshKey();
     preferences({ key }).set('audio', { language: 'en', kind: 'description' });
     const player = await mount(engineWith(tracks), { 'storage-key': key });
-    expect(player.engine?.tracks.active('audio')?.id).toBe('a-de-ad');
+    expect(player.engine?.tracks.audio.active?.id).toBe('a-de-ad');
     // What the element put back itself is not the viewer's choice.
     expect(preferences({ key }).get('audio')).toEqual({ language: 'en', kind: 'description' });
     localStorage.removeItem(key);
@@ -174,17 +185,17 @@ describe('<mbx-preferences>', () => {
     const key = freshKey();
     const first = await mount(engineWith(tracks), { 'storage-key': key });
     const engine = first.engine as unknown as FakeEngine;
-    engine.tracks.select('t-de');
-    engine.tracks.deselect();
+    engine.tracks.text.select('t-de');
+    engine.tracks.text.off();
     // The forced-subtitles stage then selects a forced track on its own.
-    engine.tracks.select('t-fr-forced');
+    engine.tracks.text.select('t-fr-forced');
     expect(preferences({ key }).get('subtitles')).toBeNull();
 
     document.body.replaceChildren();
     const fresh = engineWith(tracks);
-    fresh.tracks.select('t-de');
+    fresh.tracks.text.select('t-de');
     const next = await mount(fresh, { 'storage-key': key });
-    expect(next.engine?.tracks.active('text')).toBeNull();
+    expect(next.engine?.tracks.text.active).toBeNull();
     localStorage.removeItem(key);
   });
 
@@ -192,10 +203,10 @@ describe('<mbx-preferences>', () => {
     const key = freshKey();
     const player = await mount(engineWith(tracks), { 'storage-key': key });
     const engine = player.engine as unknown as FakeEngine;
-    engine.tracks.select('t-de');
+    engine.tracks.text.select('t-de');
     // What the menu and a live captions package do: the subtitles off, live captions on in Italian.
     player.setAttribute('live-captions', 'on');
-    engine.tracks.deselect();
+    engine.tracks.text.off();
     player.setAttribute('live-captions-language', 'it');
     await expect
       .poll(() => preferences({ key }).get('subtitles'))
@@ -211,10 +222,10 @@ describe('<mbx-preferences>', () => {
     const key = freshKey();
     preferences({ key }).set('subtitles', { language: 'it', kind: 'live' });
     const fresh = engineWith(tracks);
-    fresh.tracks.select('t-de');
+    fresh.tracks.text.select('t-de');
     const player = await mount(fresh, { 'storage-key': key });
     expect(player.getAttribute('live-captions-language')).toBe('it');
-    expect(player.engine?.tracks.active('text')).toBeNull();
+    expect(player.engine?.tracks.text.active).toBeNull();
     await new Promise((resolve) => setTimeout(resolve, 0));
     expect(preferences({ key }).get('subtitles')).toEqual({ language: 'it', kind: 'live' });
     localStorage.removeItem(key);
@@ -224,7 +235,7 @@ describe('<mbx-preferences>', () => {
     const key = freshKey();
     preferences({ key }).set('subtitles', { language: 'de', kind: 'live' });
     const player = await mount(engineWith(tracks), { 'storage-key': key });
-    expect(player.engine?.tracks.active('text')?.id).toBe('t-de');
+    expect(player.engine?.tracks.text.active?.id).toBe('t-de');
     expect(player.hasAttribute('live-captions-language')).toBe(false);
     await new Promise((resolve) => setTimeout(resolve, 0));
     expect(preferences({ key }).get('subtitles')).toEqual({ language: 'de', kind: 'live' });
@@ -475,7 +486,7 @@ describe('<mbx-preferences>', () => {
     const player = await mount(engineWith(tracks));
     const prefs = player.querySelector('mbx-preferences') as MbxPreferences;
     expect(preferencesOf(player)).toBe(preferences());
-    (player.engine as unknown as FakeEngine).tracks.select('a-de');
+    (player.engine as unknown as FakeEngine).tracks.audio.select('a-de');
     expect(localStorage.length).toBe(before);
 
     const key = freshKey();
@@ -492,7 +503,7 @@ describe('<mbx-preferences>', () => {
     const key = freshKey();
     preferences({ key }).set('audio', { language: 'de', kind: 'main' });
     const player = await mount(engineWith(tracks), { 'storage-key': key, except: 'audio volume' });
-    expect(player.engine?.tracks.active('audio')?.id).toBe('a-fr');
+    expect(player.engine?.tracks.audio.active?.id).toBe('a-fr');
     player.media.volume = 0.5;
     await new Promise((resolve) => setTimeout(resolve, 0));
     expect(preferences({ key }).get('volume')).toBeUndefined();

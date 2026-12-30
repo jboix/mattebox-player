@@ -2382,6 +2382,9 @@ interface FakeParts {
   bufferGoal?: number;
 }
 
+/** The tracks of a content type the stream has none of. */
+const NO_TRACKS = { available: [], active: null, select() {}, off() {} };
+
 /** An engine of the namespaces the bar's controls read. */
 function fakeEngine(parts: FakeParts): Mattebox {
   return {
@@ -2392,7 +2395,7 @@ function fakeEngine(parts: FakeParts): Mattebox {
       return () => set.delete(fn);
     },
     quality: { renditions: [], selectable: [], pinned: null, playing: null, auto() {}, pin() {} },
-    tracks: { available: [], active: () => null, select() {} },
+    tracks: { all: [], video: NO_TRACKS, audio: NO_TRACKS, text: NO_TRACKS },
     stats: { snapshot: () => ({ scheduling: { bufferGoal: parts.bufferGoal ?? 30 } }) },
     ...(parts.live === undefined ? {} : { live: parts.live }),
     ...(parts.pdt === undefined ? {} : { pdt: parts.pdt }),
@@ -5208,6 +5211,24 @@ function tracksEngine(
   }>,
 ): Mattebox & { active: string | null; chosen: string[] } {
   const available = listed.map((track) => ({ renditions: [], ...track }));
+  const typed = (contentType: string) => {
+    const own = available.filter((track) => track.contentType === contentType);
+    return {
+      // As the engine: neither a track it cannot play nor an I-frame track.
+      available: own.filter((track) => track.playable !== false && track.role !== 'trick'),
+      get active() {
+        return own.find((track) => track.id === fake.active) ?? null;
+      },
+      select(id: string): void {
+        fake.chosen.push(id);
+        fake.active = id;
+      },
+      off(): void {
+        fake.chosen.push('off');
+        fake.active = null;
+      },
+    };
+  };
   const fake = {
     active: null as string | null,
     chosen: [] as string[],
@@ -5215,19 +5236,10 @@ function tracksEngine(
     quality: { renditions: [], selectable: [], pinned: null, playing: null, auto() {}, pin() {} },
     stats: { snapshot: () => ({ scheduling: { bufferGoal: 30 } }) },
     tracks: {
-      available,
-      active: (contentType: string) =>
-        available.find((track) => track.id === fake.active && track.contentType === contentType) ??
-        null,
-      selectable: (id: string) => available.find((track) => track.id === id)?.playable !== false,
-      select(id: string): void {
-        fake.chosen.push(id);
-        fake.active = id;
-      },
-      deselect(): void {
-        fake.chosen.push('off');
-        fake.active = null;
-      },
+      all: available,
+      video: typed('video'),
+      audio: typed('audio'),
+      text: typed('text'),
     },
   };
   return fake as unknown as Mattebox & { active: string | null; chosen: string[] };
@@ -6499,7 +6511,7 @@ describe('the DRM badge', () => {
     const fake = {
       drm: { keySystem, sessions, setLicenseUrl(): void {} },
       quality: { renditions: [], selectable: [], pinned: null, playing: null, auto() {}, pin() {} },
-      tracks: { available: [], active: () => null, select() {} },
+      tracks: { all: [], video: NO_TRACKS, audio: NO_TRACKS, text: NO_TRACKS },
       stats: { snapshot: () => ({ scheduling: { bufferGoal: 30 } }) },
       on(_name: string, fn: () => void): () => void {
         listeners.push(fn);

@@ -712,8 +712,13 @@ export class MbxDiagnostics extends HTMLElement {
       `${buffer.codecs}: ${ranges(buffer.ranges)}${buffer.pendingAppends > 0 ? `, ${buffer.pendingAppends} pending` : ''}`,
     ]);
 
-    const tracks: Pair[] = engine.tracks.available.map((track) => {
-      const active = engine.tracks.active(track.contentType)?.id === track.id;
+    const selected = new Set(
+      (['video', 'audio', 'text', 'metadata'] as const).map(
+        (type) => engine.tracks[type].active?.id,
+      ),
+    );
+    const tracks: Pair[] = engine.tracks.all.map((track) => {
+      const active = selected.has(track.id);
       const name = [track.lang, track.role].filter((v) => v !== undefined).join(' · ');
       return [
         `${track.contentType}${active ? ' ●' : ''}`,

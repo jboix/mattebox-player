@@ -81,7 +81,7 @@ export interface Chosen {
 
 export function chosen(engine: Mattebox | null): Chosen | null {
   if (engine === null) return null;
-  return { audio: engine.tracks.active('audio'), text: engine.tracks.active('text') };
+  return { audio: engine.tracks.audio.active, text: engine.tracks.text.active };
 }
 
 /** The same language, and the same audio description or SDH flag. */
@@ -101,22 +101,20 @@ function same(a: Track, b: Track): boolean {
 export function restore(engine: Mattebox | null, had: Chosen | null): void {
   if (engine === null || had === null) return;
   const apply = (): void => {
-    const { available } = engine.tracks;
     for (const [contentType, track] of [
       ['audio', had.audio],
       ['text', had.text],
     ] as const) {
       if (track === null) {
-        if (contentType === 'text') engine.tracks.deselect('text');
+        if (contentType === 'text') engine.tracks.text.off();
         continue;
       }
-      const match = available.find(
-        (t) => t.contentType === contentType && engine.tracks.selectable(t.id) && same(t, track),
-      );
-      if (match !== undefined) engine.tracks.select(match.id);
+      const tracks = engine.tracks[contentType];
+      const match = tracks.available.find((t) => same(t, track));
+      if (match !== undefined) tracks.select(match.id);
     }
   };
-  if (engine.tracks.available.length > 0) {
+  if (engine.tracks.all.length > 0) {
     apply();
     return;
   }

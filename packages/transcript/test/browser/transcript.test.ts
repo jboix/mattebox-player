@@ -71,11 +71,17 @@ function fakeEngine(options: {
       return () => set.delete(listener);
     },
     tracks: {
-      available: tracks,
-      active: (type: string) =>
-        type === 'text' ? (tracks.find((track) => track.id === showing) ?? null) : null,
-      select(id: string): void {
-        selects.push(id);
+      all: tracks,
+      video: { available: [], active: null },
+      audio: { available: [], active: null },
+      text: {
+        available: tracks,
+        get active() {
+          return tracks.find((track) => track.id === showing) ?? null;
+        },
+        select(id: string): void {
+          selects.push(id);
+        },
       },
     },
     transcript: {
